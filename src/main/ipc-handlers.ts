@@ -35,7 +35,7 @@ import {
 import { directoryFromSelectedFile, resolveDialogDefaultPath } from './dialog-path'
 import { syncCustomLists } from './custom-list-service'
 import { getSyncedPrefs, inboxChosenAtSetup, readSetupPreferences, setSyncedPreference } from './synced-preferences'
-import { readSyncedPlaces } from '../shared/synced-prefs'
+import { locationReminderKey, readLocationReminderPref, readSyncedPlaces } from '../shared/synced-prefs'
 import { quickEntryLocationReminder } from './quick-entry/location-reminder'
 
 import { hasVicuMetadataMarker } from './custom-list-protocol'
@@ -52,7 +52,7 @@ import { invalidateProjectCounts } from './project-counts-service'
 import { dueToday } from '../shared/due-dates'
 import { withDueChangeRules } from '../shared/time-blocks'
 import { COLLAB_SIGNALS_PARAM, KEEP_NESTED_SUBTASKS_PARAM } from './api-v2'
-import { hasCollaborationCondition, needsCommentSignals, type CustomListContext } from '../shared/custom-list-filter'
+import { hasCollaborationCondition, hasReminderCondition, needsCommentSignals, type CustomListContext } from '../shared/custom-list-filter'
 import { fetchPositionSortedTasks } from './quick-entry/position-sort'
 import { activeProjects, projectListViewIds, viewerCollab } from './quick-entry/viewer-caches'
 import { cachedFallback } from './quick-entry/fetch-fallback'
@@ -639,6 +639,14 @@ export function registerIpcHandlers(): void {
         await refreshKnownUser()
         const me = knownUserIdFor(config.vikunja_url) ?? null
         context = await viewerCollab.contextFor(config.vikunja_url, me, fetched.map((task) => task.project_id))
+      }
+      // A list that asks for reminders also counts location reminders (section 3.2, 11.7).
+      if (fromCustomList && hasReminderCondition(effectiveFilter)) {
+        const prefs = getSyncedPrefs().values
+        context = {
+          ...context,
+          hasLocationReminder: (taskId) => readLocationReminderPref(prefs[locationReminderKey(taskId)]) !== null,
+        }
       }
       // Work and Personal (contract 22.4): the mode narrows the list after the viewer's own rules.
       const mode = currentWorkMode(config)

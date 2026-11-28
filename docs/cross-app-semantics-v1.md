@@ -127,6 +127,7 @@ these fields:
 | `comments` | string, optional | `unread` or `any` (section 3.3). Absent means no condition. |
 | `shared_only` | boolean, optional | Only tasks of shared projects (section 3.3). Absent means `false`. |
 | `changed_within_days` | whole number, optional | Only tasks changed on the last N local days, today included (section 3.3). Absent means no condition. |
+| `reminder` | string, optional | `any` or `none` (section 3.2). Absent means no condition. |
 | `rule` | string, optional | A condition in Vikunja's filter language (section 3.5). Absent or empty means no rule. |
 | `rule_include_nulls` | boolean, optional | Whether a condition of the rule also matches a task without a value for its field (section 3.5). Absent means `false`. |
 | `then_by` | array, optional | Further sort keys after `sort_by` and `order_by`, each `{ "sort_by", "order_by" }` (section 3.6). Absent means none. |
@@ -138,10 +139,10 @@ object `{ "project_id", "view_id" }` of whole numbers, when it was imported from
 custom-list document gains `imported_saved_filters` at its top level: the ids of every saved filter
 any device imported, as an array of whole numbers (section 3.7).
 
-Apps write `assigned`, `comments`, `shared_only`, `changed_within_days`, `rule`,
+Apps write `assigned`, `comments`, `shared_only`, `changed_within_days`, `reminder`, `rule`,
 `rule_include_nulls`, `then_by`, `saved_filter_id`, `project_view` and `import_base` only when they
-are set. A string value of `assigned` or `comments` that this version does not know is kept as it
-is and is no condition, like a `due_date_filter` from a newer app.
+are set. A string value of `assigned`, `comments` or `reminder` that this version does not know is
+kept as it is and is no condition, like a `due_date_filter` from a newer app.
 
 Both apps' protocol normalizers must **preserve unknown fields** in list values and filters
 from now on, so a future field added by one app survives a round trip through the other.
@@ -180,6 +181,15 @@ with a local due date before T are included too. `overdue`, `has_due_date`, `no_
   window still applies to every task.
 - `priority_filter` keeps tasks whose priority is in the list.
 - `label_ids` keeps tasks with at least one of the labels.
+- `reminder: any` keeps tasks with a reminder: at least one entry in the task's `reminders` (a
+  date and time, or one relative to the due, start or end date, whether or not that date is set),
+  or a location reminder this device knows (section 11.7: the synced `location_reminder.<taskId>`
+  entry, and on a phone a reminder at a spot kept only on that phone). These are the tasks whose
+  rows show the bell. `reminder: none` keeps tasks with neither. Another string is no condition.
+  The server cannot see location reminders, so the condition adds no server clause and is
+  applied on the device only. Vectors: the `customListReminders` block of the fixture (its tasks
+  with `reminders` in Vikunja's shape, and `located`, the ids of the tasks with a location
+  reminder; a vector's own `located` replaces the block's).
 - Evaluate all conditions on the full task set **before** hiding nested subtasks. A subtask
   that matches is shown even when its parent doesn't. The same applies to Tag views.
 
@@ -322,13 +332,20 @@ lists rules that must be rejected.
 A list sorts by `sort_by` and `order_by`, then by each `then_by` entry in turn; tasks that tie on
 every key keep their order. Sort keys: `due_date`, `start_date`, `end_date`, `done_at`, `created`,
 `updated` (dates: a task without the date comes last whichever the order), `priority`,
-`percent_done`, `done` (open before done when ascending), `id`, `title` (ignoring case) and
-`position`. A `then_by` entry with a key this version does not know is skipped; a `sort_by` it
+`percent_done`, `done` (open before done when ascending), `id`, `title` (ignoring case),
+`position` and `reminder`. A `then_by` entry with a key this version does not know is skipped; a `sort_by` it
 does not know keeps the fallback (most recently updated first). `order_by` is `asc` or `desc`, and
 anything else is `asc`.
 
-Vectors: `customListSort` gives tasks, a filter's `sort_by`, `order_by` and `then_by`, and the
-order of ids.
+`reminder` sorts by the task's earliest reminder. A reminder relative to a date is that date plus
+`relative_period` seconds, worked out on the device (the `reminder` the server stores next to it
+goes stale when the date moves, so it is not read), and has no time while that date is not set; any
+other reminder is its `reminder`. Like the dates, a task without a reminder time comes last
+whichever the order; a location reminder (section 11.7) has no time. It is sorted on the device
+only, as the server cannot sort by it.
+
+Vectors: `customListSort` gives tasks (`reminders` in Vikunja's shape), a filter's `sort_by`,
+`order_by` and `then_by`, and the order of ids.
 
 ### 3.7 Saved filters
 

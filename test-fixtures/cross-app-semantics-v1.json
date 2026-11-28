@@ -322,6 +322,30 @@
       { "name": "assigned to me due today", "today": "2026-10-06", "filter": { "due_date_filter": "today", "assigned": "me" }, "expect": [1] }
     ]
   },
+  "customListReminders": {
+    "about": "Section 3.2, the reminder condition. Every task is in project 20. A reminder is in Vikunja's shape: a date and time, or relative_to and relative_period. located lists the tasks with a location reminder; a vector's own located replaces it. Times are local wall-clock times.",
+    "located": [4, 6, 8],
+    "tasks": [
+      { "id": 1, "due": "2026-10-06T23:59:59", "done": false, "reminders": [{ "reminder": "2026-10-06T09:00:00" }] },
+      { "id": 2, "due": "2026-10-07T23:59:59", "done": false, "reminders": [{ "relative_to": "due_date", "relative_period": -3600 }] },
+      { "id": 3, "due": null, "done": false, "reminders": [] },
+      { "id": 4, "due": null, "done": false, "reminders": [] },
+      { "id": 5, "due": null, "done": false, "reminders": [{ "relative_to": "due_date", "relative_period": 0 }] },
+      { "id": 6, "due": null, "done": true, "reminders": [] },
+      { "id": 7, "due": "2026-10-06T23:59:59", "done": false, "reminders": [] },
+      { "id": 8, "due": null, "done": false, "reminders": [{ "reminder": "2026-10-01T08:00:00" }] }
+    ],
+    "vectors": [
+      { "name": "has a reminder", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "any" }, "expect": [1, 2, 4, 5, 8] },
+      { "name": "has a reminder including done", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "any", "include_done": true }, "expect": [1, 2, 4, 5, 6, 8] },
+      { "name": "no reminder", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "none" }, "expect": [3, 7] },
+      { "name": "no reminder including done", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "none", "include_done": true }, "expect": [3, 7] },
+      { "name": "unknown reminder value is no condition", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "soon" }, "expect": [1, 2, 3, 4, 5, 7, 8] },
+      { "name": "has a reminder without location reminders", "today": "2026-10-06", "located": [], "filter": { "due_date_filter": "all", "reminder": "any" }, "expect": [1, 2, 5, 8] },
+      { "name": "no reminder without location reminders", "today": "2026-10-06", "located": [], "filter": { "due_date_filter": "all", "reminder": "none" }, "expect": [3, 4, 7] },
+      { "name": "has a reminder due today", "today": "2026-10-06", "filter": { "due_date_filter": "today", "reminder": "any" }, "expect": [1] }
+    ]
+  },
   "customListRule": {
     "about": "Section 3.5. Times are local wall-clock times; now is the vector's now in the zone under test. expect lists ids in task order.",
     "tasks": [
@@ -400,13 +424,13 @@
     ]
   },
   "customListSort": {
-    "about": "Section 3.6. Times are local wall-clock times. expect is the order of ids.",
+    "about": "Section 3.6. Times are local wall-clock times. expect is the order of ids. A reminder is in Vikunja's shape; task 3's stored reminder is stale and is not read.",
     "tasks": [
-      {"id": 1, "title": "beta", "done": false, "priority": 2, "due": "2026-10-08T23:59:59", "position": 3},
-      {"id": 2, "title": "Alpha", "done": false, "priority": 2, "due": null, "position": 1},
-      {"id": 3, "title": "gamma", "done": true, "priority": 5, "due": "2026-10-07T23:59:59", "position": 2},
-      {"id": 4, "title": "delta", "done": false, "priority": 0, "due": "2026-10-07T23:59:59", "position": 5},
-      {"id": 5, "title": "Epsilon", "done": false, "priority": 5, "due": null, "position": 4}
+      {"id": 1, "title": "beta", "done": false, "priority": 2, "due": "2026-10-08T23:59:59", "position": 3, "reminders": [{"reminder": "2026-10-06T09:00:00"}]},
+      {"id": 2, "title": "Alpha", "done": false, "priority": 2, "due": null, "position": 1, "reminders": [{"relative_to": "due_date", "relative_period": 0}]},
+      {"id": 3, "title": "gamma", "done": true, "priority": 5, "due": "2026-10-07T23:59:59", "position": 2, "reminders": [{"reminder": "2026-10-01T08:00:00", "relative_to": "due_date", "relative_period": -86400}]},
+      {"id": 4, "title": "delta", "done": false, "priority": 0, "due": "2026-10-07T23:59:59", "position": 5, "reminders": [{"reminder": "2026-10-09T08:00:00"}, {"relative_to": "due_date", "relative_period": -3600}]},
+      {"id": 5, "title": "Epsilon", "done": false, "priority": 5, "due": null, "position": 4, "reminders": [{"relative_to": "start_date", "relative_period": 0}]}
     ],
     "vectors": [
       {"name": "priority, then due date", "filter": {"sort_by": "priority", "order_by": "desc", "then_by": [{"sort_by": "due_date", "order_by": "asc"}]}, "expect": [3, 5, 1, 2, 4]},
@@ -415,7 +439,10 @@
       {"name": "an unknown then_by key is skipped", "filter": {"sort_by": "priority", "order_by": "asc", "then_by": [{"sort_by": "hex_color", "order_by": "asc"}, {"sort_by": "title", "order_by": "desc"}]}, "expect": [4, 1, 2, 3, 5]},
       {"name": "title only", "filter": {"sort_by": "title", "order_by": "asc"}, "expect": [2, 1, 4, 5, 3]},
       {"name": "an unknown order is ascending, ties keep their order", "filter": {"sort_by": "priority", "order_by": "sideways"}, "expect": [4, 1, 2, 3, 5]},
-      {"name": "position", "filter": {"sort_by": "position", "order_by": "asc"}, "expect": [2, 3, 1, 5, 4]}
+      {"name": "position", "filter": {"sort_by": "position", "order_by": "asc"}, "expect": [2, 3, 1, 5, 4]},
+      {"name": "earliest reminder first, without one last", "filter": {"sort_by": "reminder", "order_by": "asc"}, "expect": [1, 3, 4, 2, 5]},
+      {"name": "latest reminder first, without one still last", "filter": {"sort_by": "reminder", "order_by": "desc"}, "expect": [4, 3, 1, 2, 5]},
+      {"name": "open first, then reminder", "filter": {"sort_by": "done", "order_by": "asc", "then_by": [{"sort_by": "reminder", "order_by": "asc"}]}, "expect": [1, 4, 2, 5, 3]}
     ]
   },
   "savedFilterImport": {

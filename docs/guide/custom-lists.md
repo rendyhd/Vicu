@@ -42,6 +42,7 @@ A task has to match all the conditions you set. Leave a condition on "any" to ig
 | **Priority** | Only tasks with the priorities you tick: None, Low, Medium, High or Urgent |
 | **Due Date** | A window, described below |
 | **Changed** | Tasks changed today, or in the last 3, 7 or 30 days |
+| **Reminder** | **Has a reminder** keeps tasks with a reminder at a time or at a place; **No reminder** keeps the tasks without one |
 | **Include completed tasks** | Adds done tasks to the list |
 | **Include tasks due today from all projects** | Pulls today's tasks in from every project |
 | **Add tasks to** | The project that new tasks from this list go to, and the Inbox by default |
@@ -64,7 +65,7 @@ Assigned and unread comments match tasks in shared projects only. **Has comments
 
 ### Sort and Then by
 
-**Sort by** sets the main order, with **Order** for ascending or descending. The options are **Due date**, **Start date**, **End date**, **Created**, **Updated**, **Completed**, **Priority**, **Progress**, **Title**, **Done**, **Order created** and **Position**. The order names follow the field, such as "Soonest first" and "A to Z". Tasks without the date come last in both directions.
+**Sort by** sets the main order, with **Order** for ascending or descending. The options are **Due date**, **Start date**, **End date**, **Created**, **Updated**, **Completed**, **Priority**, **Progress**, **Title**, **Done**, **Order created**, **Position** and **Reminder**. The order names follow the field, such as "Soonest first" and "A to Z". Tasks without the date come last in both directions. **Reminder** goes by each task's earliest reminder time; a reminder at a place has no time, so a task with only that one comes last.
 
 **Then by** adds a second sort for tasks that tie on the first. Leave it as **None** if you do not need one.
 

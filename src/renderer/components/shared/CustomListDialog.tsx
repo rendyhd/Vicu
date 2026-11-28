@@ -12,6 +12,7 @@ import { DEFAULT_CUSTOM_LIST_ICON } from '@/lib/custom-list-icons'
 import {
   ASSIGNED_VALUES,
   COMMENTS_VALUES,
+  REMINDER_VALUES,
   changedWithinDays,
   windowHonorsIncludeOverdue,
 } from '@/lib/custom-list-filter'
@@ -44,13 +45,14 @@ export const SORT_OPTIONS = [
   sortOption('done', 'customLists.sort.done'),
   sortOption('id', 'customLists.sort.id'),
   sortOption('position', 'customLists.sort.position'),
+  sortOption('reminder', 'customLists.sort.reminder'),
 ]
 
 /** The two orders of `sortBy`, named for the field ("Soonest first", "A to Z"); the same on Android. */
 export function orderOptions(sortBy: string): Array<{ value: 'asc' | 'desc'; label: string }> {
   const [asc, desc] = ((): [string, string] => {
     switch (sortBy) {
-      case 'due_date': case 'start_date': case 'end_date': return [t('customLists.order.soonestFirst'), t('customLists.order.latestFirst')]
+      case 'due_date': case 'start_date': case 'end_date': case 'reminder': return [t('customLists.order.soonestFirst'), t('customLists.order.latestFirst')]
       case 'created': case 'updated': case 'done_at': case 'id': return [t('customLists.order.oldestFirst'), t('customLists.order.newestFirst')]
       case 'priority': return [t('customLists.order.lowestFirst'), t('customLists.order.highestFirst')]
       case 'percent_done': return [t('customLists.order.leastDoneFirst'), t('customLists.order.mostDoneFirst')]
@@ -94,6 +96,12 @@ const COMMENTS_OPTIONS: ReadonlyArray<{ value: (typeof COMMENTS_VALUES)[number] 
   { value: '', labelKey: 'customLists.dialog.commentsAny' },
   { value: 'unread', labelKey: 'customLists.dialog.commentsUnread' },
   { value: 'any', labelKey: 'customLists.dialog.commentsHas' },
+]
+
+const REMINDER_OPTIONS: ReadonlyArray<{ value: (typeof REMINDER_VALUES)[number] | ''; labelKey: TranslationKey }> = [
+  { value: '', labelKey: 'customLists.dialog.reminderAny' },
+  { value: 'any', labelKey: 'customLists.dialog.reminderHas' },
+  { value: 'none', labelKey: 'customLists.dialog.reminderNone' },
 ]
 
 /** A value this version does not offer (from a newer app) stays selectable, so saving keeps it. */
@@ -253,6 +261,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
   const changedDays = changedWithinDays(filter)
   const assigned = typeof filter.assigned === 'string' ? filter.assigned : ''
   const comments = typeof filter.comments === 'string' ? filter.comments : ''
+  const reminder = typeof filter.reminder === 'string' ? filter.reminder : ''
   // The collaboration conditions only mean something once a project is shared; a list that
   // already has one (synced from another device) shows them so they can be changed.
   const showCollaboration = sharedProjectIds.size > 0 || assigned !== '' || comments !== '' || filter.shared_only === true
@@ -421,6 +430,22 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
             {changedDays !== null && !CHANGED_OPTIONS.some((days) => days === changedDays) && (
               <option value={changedDays}>{changedLabel(changedDays)}</option>
             )}
+          </select>
+        </div>
+
+        {/* Reminder */}
+        <div>
+          <label htmlFor={`${titleId}-reminder`} className="mb-1 block text-xs text-[var(--text-secondary)]">{t('customLists.dialog.reminder')}</label>
+          <select
+            id={`${titleId}-reminder`}
+            value={reminder}
+            onChange={(e) => setFilter((f) => ({ ...f, reminder: e.target.value || undefined }))}
+            className="w-full rounded-control border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-primary)]"
+          >
+            {REMINDER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
+            ))}
+            {!isOffered(reminder, REMINDER_OPTIONS) && <option value={reminder}>{t('customLists.dialog.newerVersion')}</option>}
           </select>
         </div>
 

@@ -5,7 +5,8 @@
  * meaning outside a project view (`GET /tasks?sort_by=position` is a 400).
  *
  * - Sort keys (section 3.6): due_date, start_date, end_date, created, updated, done_at, priority,
- *   percent_done, title, done, id, position. Any other first key means last updated first; a
+ *   percent_done, title, done, id, position, reminder (the earliest reminder time; a relative one is
+ *   its date plus its period). Any other first key means last updated first; a
  *   further key (`then_by`) this version does not know is skipped.
  * - Dates compare as instants, not as text ("...:00.500Z" is after "...:00Z"). A task without that
  *   date (empty, the Vikunja null date, or unreadable) comes last in both directions, so tasks
@@ -32,6 +33,7 @@ export interface CustomListSortable {
   created?: string | null
   updated?: string | null
   done_at?: string | null
+  reminders?: ReadonlyArray<{ reminder?: string | null; relative_to?: string; relative_period?: number }> | null
 }
 
 /** A further sort key (section 3.6). */
@@ -40,7 +42,7 @@ export interface CustomListSortKey { sort_by: string; order_by?: string }
 /** The keys the sort understands, in the order the list editor offers them. */
 export const CUSTOM_LIST_SORT_KEYS = [
   'due_date', 'start_date', 'end_date', 'created', 'updated', 'done_at', 'priority',
-  'percent_done', 'title', 'done', 'id', 'position',
+  'percent_done', 'title', 'done', 'id', 'position', 'reminder',
 ] as const
 
 /** The instant of Vikunja's null date; no real date is at or before it. */
@@ -53,15 +55,42 @@ function instantOf(value: string | null | undefined): number | null {
   return Number.isNaN(ms) || ms <= NULL_DATE_MS ? null : ms
 }
 
+/**
+ * The task's earliest reminder in milliseconds, or null when no reminder has a time (section 3.6).
+ * A relative reminder is its date plus its period, and has no time while that date is not set; the
+ * `reminder` the server stores next to it goes stale when the date moves, so it is not read.
+ */
+export function earliestReminderMs(task: CustomListSortable): number | null {
+  let earliest: number | null = null
+  for (const entry of task.reminders ?? []) {
+    let ms: number | null
+    if (entry.relative_to) {
+      const base = entry.relative_to === 'start_date' ? task.start_date
+        : entry.relative_to === 'end_date' ? task.end_date
+          : entry.relative_to === 'due_date' ? task.due_date : null
+      const at = instantOf(base)
+      ms = at === null ? null : at + (entry.relative_period ?? 0) * 1000
+    } else {
+      ms = instantOf(entry.reminder)
+    }
+    if (ms !== null && (earliest === null || ms < earliest)) earliest = ms
+  }
+  return earliest
+}
+
 type Comparator<T> = (a: T, b: T) => number
 
-function byDate<T>(descending: boolean, date: (task: T) => string | null | undefined): Comparator<T> {
+function byInstant<T>(descending: boolean, instant: (task: T) => number | null): Comparator<T> {
   return (a, b) => {
-    const left = instantOf(date(a))
-    const right = instantOf(date(b))
+    const left = instant(a)
+    const right = instant(b)
     if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1
     return descending ? right - left : left - right
   }
+}
+
+function byDate<T>(descending: boolean, date: (task: T) => string | null | undefined): Comparator<T> {
+  return byInstant(descending, (task) => instantOf(date(task)))
 }
 
 function byKey<T, K extends number | string>(descending: boolean, key: (task: T) => K): Comparator<T> {
@@ -101,6 +130,8 @@ function comparatorFor<T extends CustomListSortable>(sortBy: string, orderBy: st
       return byKey(descending, (task) => task.id ?? 0)
     case 'position':
       return byKey(descending, (task) => task.position ?? 0)
+    case 'reminder':
+      return byInstant(descending, earliestReminderMs)
     default:
       return null
   }

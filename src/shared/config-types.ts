@@ -61,6 +61,8 @@ export interface CustomListWireFilter {
   shared_only?: boolean
   /** Only tasks changed on the last N local days, today included. Written only when a whole number of 1 or more. */
   changed_within_days?: number
+  /** 'any' (has a reminder) or 'none' (section 3.2); another string is kept and is no condition. */
+  reminder?: string
   /** A condition in Vikunja's filter language (section 3.5). Written only when not empty. */
   rule?: string
   /** Whether the rule's terms also match a task without a value. Written only when true. */
@@ -125,6 +127,8 @@ export interface CustomListFilter {
   shared_only?: boolean
   /** Only tasks changed on the last N local days, today included. Written only when a whole number of 1 or more. */
   changed_within_days?: number
+  /** 'any' (has a reminder) or 'none' (section 3.2); another string is kept and is no condition. */
+  reminder?: string
   /** A condition in Vikunja's filter language (section 3.5). */
   rule?: string
   /** Whether the rule's terms also match a task without a value. */
@@ -205,6 +209,7 @@ export interface ViewerFilter {
   comments?: string
   shared_only?: boolean
   changed_within_days?: number
+  reminder?: string
   rule?: string
   rule_include_nulls?: boolean
   then_by?: Array<{ sort_by: string; order_by: string }>

@@ -59,9 +59,11 @@ export function buildViewerFilterParams(viewerFilter: ViewerFilter, now: Date = 
   const sortBy = viewerFilter.sort_by || 'due_date'
   const orderBy = viewerFilter.order_by || 'asc'
 
+  // The server cannot sort by reminder (section 3.6); the tasks are sorted on the device either way.
+  const serverSortBy = sortBy === 'reminder' ? 'updated' : sortBy
   const params: FilterParams = {
     filter: buildCustomListServerFilter(viewerFilter, now),
-    sort_by: sortBy,
+    sort_by: serverSortBy,
     order_by: orderBy,
     per_page: MAX_PAGE_SIZE,
   }

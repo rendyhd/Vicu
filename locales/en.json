@@ -3749,7 +3749,8 @@
       "title": "Title",
       "done": "Done",
       "id": "Order created",
-      "position": "Position"
+      "position": "Position",
+      "reminder": "Reminder"
     },
     "order": {
       "soonestFirst": "Soonest first",
@@ -3786,6 +3787,9 @@
       "commentsAny": "Any task",
       "commentsUnread": "Unread comments",
       "commentsHas": "Has comments",
+      "reminderAny": "Any task",
+      "reminderHas": "Has a reminder",
+      "reminderNone": "No reminder",
       "priorityNone": "None",
       "priorityLow": "Low",
       "priorityMedium": "Medium",
@@ -3808,6 +3812,7 @@
       "dueDate": "Due Date",
       "includeOverdue": "Include overdue tasks",
       "changed": "Changed",
+      "reminder": "Reminder",
       "projects": "Projects",
       "projectsAll": "Projects (all)",
       "projectsNoneExcluded": "Projects (none excluded)",
