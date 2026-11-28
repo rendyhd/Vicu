@@ -1626,6 +1626,8 @@
       "people": "People",
       "rowsShow": "Rows show",
       "usualFields": "Usual fields",
+      "tableShows": "Table shows",
+      "usualColumns": "Usual columns",
       "matches_one": "{{count}} open task matches",
       "matches_other": "{{count}} open tasks match",
       "startFrom": "Start from"
@@ -3110,6 +3112,8 @@
       "showAs": "Show as",
       "rows": "Rows",
       "table": "Table",
+      "columns": "Columns",
+      "usualColumns": "Usual columns",
       "importedTitle": "Imported from your server",
       "importedFromView": "This list is a copy of the project view “{{name}}”. Changes you make here stay in Vicu and won't update it on your server.",
       "importedFromFilter": "This list is a copy of the saved filter “{{name}}”. Changes you make here stay in Vicu and won't update it on your server.",
@@ -3565,12 +3569,14 @@
       "project": "Project",
       "due": "Due",
       "start": "Start",
+      "reminder": "Reminder",
       "estimate": "Estimate",
       "priority": "Priority",
       "flag": "Flag",
       "tasks": "Tasks",
-      "sortTip": "Click to sort, Shift-click for a second key",
-      "secondKey": "second key"
+      "sortTipInOrder": "Click to sort. Columns you click next sort after it; a third click stops sorting by a column.",
+      "sortPlace": "sort key {{n}}",
+      "resetSort": "Reset sort"
     },
     "template": {
       "edit": "Edit template",

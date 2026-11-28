@@ -147,6 +147,8 @@ export interface CustomListFilter {
   group_by?: string
   /** What rows show, in order: 'project', 'labels', 'due', 'start', 'estimate', 'flag', 'notes'. */
   row_fields?: string[]
+  /** The table's columns after the title: 'project', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'. */
+  table_columns?: string[]
   /** 'theirs', 'mine' or 'any'. */
   promise?: string
   /** Label ids of people. */

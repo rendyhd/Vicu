@@ -142,8 +142,12 @@ For work that is agreed in a recurring meeting: a leadership team, a project tea
   Estimate at most, Project status, Promise, People, Group by and Rows show, with a live count of
   the open tasks that match. On a new list, Start from offers Next actions, Waiting on, Quick wins
   and Flagged by project. These conditions are kept and read by every device, Pro on or off.
-- **Table.** A list can show as a table (Rows or Table at the top): click a column to sort, Shift and
-  click for a second key. Rows select like list rows.
+- **Table.** A list can show as a table (Rows or Table at the top). Columns sort in the order you
+  click them: a click adds a column after the ones already sorting, the next click turns it around,
+  the one after takes it out, and the small reset button beside Task clears the sort. **Columns**
+  (next to Rows and Table, or "Table shows" in the list editor) picks the columns after the title:
+  Project, Due, Start, Reminder, Estimate, Priority and Flag; Reminder is off until you tick it. The
+  choice belongs to the list and syncs with it. Rows select like list rows.
 - **Inspector** (Mod+I with two or more tasks selected, or Inspector in the selection bar): set the
   start date, the estimate and the flag of all of them at once.
 - **Plan my day** uses estimates as lengths and proposes a **focus block** first: 60 to 90 minutes

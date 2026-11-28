@@ -465,6 +465,7 @@ not (section 10.8), and never sent to the server: the server filter stays a supe
 | `person` | label ids | the open promise's person, or one of the task's labels, is one of them |
 | `group_by` | `project`, `label`, `person`, `due`, `start`, `flagged`, `none` | how the list groups its rows; another value is `none` |
 | `row_fields` | an array of `project`, `labels`, `due`, `start`, `estimate`, `flag`, `notes` | what rows show, in that order; unknown entries are left out |
+| `table_columns` | an array of `project`, `due`, `start`, `reminder`, `estimate`, `priority`, `flag` | the columns a task table shows after the title, always in that order; unknown entries are left out. Absent: all but `reminder`. `reminder` is the earliest reminder time (section 3.6); a task with only a location reminder shows its place. Only desktop has the table; Android keeps the key |
 
 A device that does not have what a condition reads yet (the ledger, the synced preferences) treats
 it as no condition, like a version that does not know it (O5). The list editor shows the Pro section

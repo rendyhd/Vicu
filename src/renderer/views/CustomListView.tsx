@@ -7,7 +7,7 @@ import { api } from '@/lib/api'
 import { SAVED_FILTERS_QUERY_KEY, useSavedFilters } from '@/hooks/use-saved-filters'
 import { useTasks } from '@/hooks/use-tasks'
 import { useProjects } from '@/hooks/use-projects'
-import { useCustomList } from '@/hooks/use-custom-lists'
+import { useCustomList, useUpsertCustomList } from '@/hooks/use-custom-lists'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { usePrintable } from '@/stores/print-store'
 import { useDayKey } from '@/stores/day-store'
@@ -22,7 +22,7 @@ import { useProLedger } from '@/hooks/use-pro-ledger'
 import { useCustomListContext } from '@/hooks/use-custom-list-context'
 import { HiddenSummary, ViewSwitch } from '@/components/pro/ViewSwitch'
 import { readAvailabilityView } from '../../shared/pro/availability'
-import { readGroupBy, readRowFields } from '../../shared/pro/list-conditions'
+import { readGroupBy, readRowFields, shownTableColumns } from '../../shared/pro/list-conditions'
 import { finalVerdictOf, recordValue } from '../../shared/pro/ledger'
 import { groupListTasks } from '@/lib/pro/list-groups'
 import { usePersonLabels } from '@/hooks/use-people'
@@ -30,6 +30,7 @@ import { TaskRowGroup } from '@/components/task-list/TaskRowGroup'
 import { TaskRow } from '@/components/task-list/TaskRow'
 import { ListSectionHeader } from '@/components/task-list/ListSectionHeader'
 import { TaskTable } from '@/components/task-list/TaskTable'
+import { TableColumnsMenu } from '@/components/task-list/TableColumnsMenu'
 import { usePro } from '@/hooks/use-pro'
 import { useSelectionStore } from '@/stores/selection-store'
 import { cn } from '@/lib/cn'
@@ -161,6 +162,15 @@ export function CustomListView() {
       // Remembering the mode is a convenience.
     }
   }
+  // The table's columns are the list's (3.8), so a change is saved with the list and syncs.
+  const tableColumns = useMemo(() => shownTableColumns(customList?.filter.table_columns), [customList?.filter.table_columns])
+  const upsertList = useUpsertCustomList()
+  const setTableColumns = (next: string[] | undefined) => {
+    if (!customList) return
+    const filter = { ...customList.filter, table_columns: next }
+    if (next === undefined) delete filter.table_columns
+    upsertList.mutate({ ...customList, filter })
+  }
   const groups = useMemo(() => {
     const projectsById = new Map((projects?.flat ?? []).map((project) => [project.id, project]))
     return groupListTasks(shownTasks, groupBy, {
@@ -221,7 +231,10 @@ export function CustomListView() {
       headerContent={creationNotice || showImportNotice || switchOn || powerOn ? (
         <>
           {powerOn && (
-            <div className="mx-4 mb-2 flex justify-end">
+            <div className="mx-4 mb-2 flex items-center justify-end gap-2">
+              {table && (
+                <TableColumnsMenu value={customList?.filter.table_columns} shown={tableColumns} onChange={setTableColumns} />
+              )}
               <div role="radiogroup" aria-label={t('views.customList.showAs')} className="flex rounded-control border border-border p-0.5">
                 {(['rows', 'table'] as const).map((mode) => (
                   <button
@@ -270,6 +283,7 @@ export function CustomListView() {
       {table && shownTasks.length > 0 && (
         <TaskTable
           tasks={shownTasks}
+          columns={tableColumns}
           onOpen={(task) => {
             setTable(false)
             useSelectionStore.getState().requestOpenTask(task.id)
