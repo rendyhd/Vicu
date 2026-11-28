@@ -116,7 +116,9 @@ HEIC and TIFF images open in your default app instead.
 
 ## Subtasks and checklists
 
-Add subtasks in the task card. Add several in a row. Click a subtask's title to rename it. Right-click it for **Rename**, **Open subtask**, **Remove from parent** and **Delete subtask**. **Open subtask** opens it as its own card. Deleting asks whether to delete nested subtasks too, when you have confirmation on.
+Add subtasks in the task card. Add several in a row. Click a subtask's title to rename it. Right-click it, or use its **More** button, for **Open subtask**, **Rename**, the moves, **Duplicate**, **Remove from parent** and **Delete subtask**. **Open subtask** opens it as its own card. **Duplicate** copies it as a subtask of the same task, right after the original. Deleting asks whether to delete nested subtasks too, when you have confirmation on.
+
+The subtasks of a task work well as a list of their own, such as a shopping list per store that two people share. The header above them says how many are done, for example **Subtasks · 2 of 7**.
 
 ### Make an existing task a subtask
 
@@ -133,7 +135,20 @@ A task has one parent: moving it under a new parent takes it out of the old one.
 
 On the desktop, **Settings, General, Subtasks in task lists** chooses whether subtasks show **Inside task** or are **Expandable** in lists.
 
-To change the order of subtasks, drag the grip that appears on hover, or use **Move up** and **Move down** in the row's menu. On a phone, press and hold. The order is yours and syncs. Other Vikunja apps keep the server's order.
+To change the order of subtasks, drag the grip that appears on hover, or use **Move to top**, **Move up**, **Move down** and **Move to bottom** in the row's menu (**Alt+Shift+Up** and **Alt+Shift+Down** on a focused subtask). On a phone, press and hold. The order is kept on the server, in the project's table view, so everyone who shares the project sees the same order. You need permission to change the project to move subtasks. A subtask in another project than its task stays where it is.
+
+The sort button in the subtask header has:
+
+- **Sort A to Z** and **Done to the end**, which put the list in that order for everyone.
+- **Keep done at the end**, which shows done subtasks under a **Done** heading, and **Hide done**, which leaves them out with a line such as **3 done** to show them. These two are your own choice for that task, synced to your other devices.
+
+A subtask you add in Vicu goes to the end of the list. One added in another app, such as Vikunja's own web app, comes first until you move it.
+
+A subtask you tick while the card is open stays where it is until you open the card again.
+
+The field that adds a subtask also finds one: as you type, the subtasks that match are listed under it. A done one has **Untick**, which brings it back instead of adding it twice. **Enter** still adds what you typed. **Find** in the subtask header shows only the subtasks that match; **Escape** closes it.
+
+While a task's card is open, Vicu reads the task and the order of its subtasks again every 15 seconds, so what someone else adds or ticks shows up. It waits while you are typing in the card or dragging a subtask. On a shared project, a subtask someone else adds while the card is open shows their name after its title.
 
 A checklist in the phone's quick add becomes subtasks.
 

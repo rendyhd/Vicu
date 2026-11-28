@@ -135,6 +135,10 @@ export const api = {
   fetchViewTasks: (projectId: number, viewId: number, params: TaskQueryParams) =>
     window.api.fetchViewTasks(projectId, viewId, withCollabSignals(params)) as Promise<ApiResult<Task[]>>,
 
+  /** A view's tasks for their positions only (subtask order, section 19.1): no comment or unread counts. */
+  fetchViewTaskPositions: (projectId: number, viewId: number, params: TaskQueryParams) =>
+    window.api.fetchViewTasks(projectId, viewId, params) as Promise<ApiResult<Task[]>>,
+
   // Collaboration (docs/cross-app-semantics-v1.md section 9)
   searchProjectUsers: (projectId: number) =>
     window.api.searchProjectUsers(projectId) as Promise<ApiResult<PersonRef[]>>,

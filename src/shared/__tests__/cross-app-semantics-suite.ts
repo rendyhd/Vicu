@@ -110,6 +110,14 @@ interface ActivityTask {
 }
 interface ActivityVector extends CustomListVector { signedOut?: boolean }
 interface ActivityBlock { me: number; shared: number[]; tasks: ActivityTask[]; vectors: ActivityVector[] }
+interface ReminderFixtureTask {
+  id: number
+  due: string | null
+  done: boolean
+  reminders: Array<{ reminder?: string; relative_to?: string; relative_period?: number }>
+}
+interface ReminderVector extends CustomListVector { located?: number[] }
+interface ReminderBlock { located: number[]; tasks: ReminderFixtureTask[]; vectors: ReminderVector[] }
 interface SmartListVector { today: string; todayOverdue: number[]; todayToday: number[]; upcoming: number[] }
 interface ReviewVector {
   name: string
@@ -146,7 +154,15 @@ interface RuleBlock {
   invalid: string[]
 }
 interface SortBlock {
-  tasks: Array<{ id: number; title: string; done: boolean; priority: number; due: string | null; position: number }>
+  tasks: Array<{
+    id: number
+    title: string
+    done: boolean
+    priority: number
+    due: string | null
+    position: number
+    reminders?: Array<{ reminder?: string; relative_to?: string; relative_period?: number }>
+  }>
   vectors: Array<{ name: string; filter: { sort_by: string; order_by: string; then_by?: Array<{ sort_by: string; order_by: string }> }; expect: number[] }>
 }
 interface ImportedListVector {
@@ -202,6 +218,7 @@ interface Fixture {
   smartLists: SmartListVector[]
   customLists: CustomListVector[]
   customListActivity: ActivityBlock
+  customListReminders: ReminderBlock
   review: ReviewVector[]
 }
 
@@ -398,6 +415,32 @@ export function runCrossAppSemanticsSuite(options: { zone: string; expectedOffse
       }
     })
 
+    describe('customListReminders (section 3.2)', () => {
+      const block = fixture.customListReminders
+      const tasks = block.tasks.map((task) => ({
+        id: task.id,
+        project_id: 20,
+        done: task.done,
+        due_date: task.due === null ? '0001-01-01T00:00:00Z' : local(task.due).toISOString(),
+        priority: 0,
+        labels: [],
+        reminders: task.reminders.map((entry) => (entry.reminder ? { ...entry, reminder: local(entry.reminder).toISOString() } : entry)),
+      }))
+
+      for (const vector of block.vectors) {
+        it(vector.name, () => {
+          const located = vector.located ?? block.located
+          const context: CustomListContext = { hasLocationReminder: (taskId) => located.includes(taskId) }
+          expect(filterCustomList(tasks, vector.filter, vector.today, context).map((task) => task.id)).toEqual(vector.expect)
+          // No server clause: the server filter keeps every task the condition accepts.
+          const serverFilter = buildCustomListServerFilter(vector.filter, local(`${vector.today}T10:00:00`))
+          for (const task of filterCustomList(tasks, vector.filter, vector.today, context)) {
+            expect(evaluateServerFilter(serverFilter, task), `task ${task.id} vs ${serverFilter}`).toBe(true)
+          }
+        })
+      }
+    })
+
     describe('customListRule (section 3.5)', () => {
       const iso = (value: string | null) => (value ? local(value).toISOString() : null)
       const ruleTasks = (): RuleTask[] => fixture.customListRule.tasks.map((t) => ({
@@ -451,6 +494,7 @@ export function runCrossAppSemanticsSuite(options: { zone: string; expectedOffse
             priority: t.priority,
             position: t.position,
             due_date: t.due ? local(t.due).toISOString() : '0001-01-01T00:00:00Z',
+            reminders: (t.reminders ?? []).map((r) => (r.reminder ? { ...r, reminder: local(r.reminder).toISOString() } : r)),
           }))
           const { sort_by: sortBy, order_by: orderBy, then_by: thenBy } = vector.filter
           expect(sortCustomListTasks(tasks, sortBy, orderBy, thenBy ?? []).map((task) => task.id)).toEqual(vector.expect)

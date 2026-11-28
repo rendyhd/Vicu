@@ -13,6 +13,7 @@ import { addLocalDays, localDateOf, toLocalDate } from '../../../shared/due-date
 import { blockStartsOn } from '../../../shared/time-blocks'
 import { projectsShownInMode, shownInWorkMode, workModeClause, type WorkMode, type WorkScope } from '../../../shared/work-scope'
 import { resolveTaskOrder, sortTasksByOrder } from '../../../shared/task-order'
+import { locationReminderKey, readLocationReminderPref } from '../../../shared/synced-prefs'
 import { parseReviewFooter, computeStatus } from '../review-metadata'
 import type { Task, TaskQueryParams } from '../vikunja-types'
 import { isVisibleTask, notesPlainText, summariseTask, type TaskSummary } from './task-summary'
@@ -67,8 +68,13 @@ function inMode<T extends Task>(tasks: T[], ctx: ToolContext): T[] {
   return shownInWorkMode(tasks, work.scope, work.mode, (task) => task.related_tasks?.parenttask?.[0]?.id)
 }
 
-function customListContext(ws: AiWorkspace) {
-  return { me: ws.me?.id ?? null, isShared: (projectId: number) => ws.access(projectId).shared }
+function customListContext(ws: AiWorkspace, values: ToolContext['syncedValues']) {
+  return {
+    me: ws.me?.id ?? null,
+    isShared: (projectId: number) => ws.access(projectId).shared,
+    // A location reminder counts for a list's reminder condition (section 3.2).
+    hasLocationReminder: (taskId: number) => readLocationReminderPref(values[locationReminderKey(taskId)]) !== null,
+  }
 }
 
 function orderOf(ws: AiWorkspace, values: ToolContext['syncedValues'], projectId: number) {
@@ -163,7 +169,7 @@ export async function findTasks(args: Args, ctx: ToolContext): Promise<{ tasks: 
   const active = activeProjectIds(ws)
   const known = new Set(ws.projects.map((project) => project.id))
   const words = typeof args.text === 'string' ? args.text.toLowerCase().split(/\s+/).filter(Boolean) : []
-  const matches = filterCustomList(tasks, filter, toLocalDate(now), customListContext(ws)).filter((task) => {
+  const matches = filterCustomList(tasks, filter, toLocalDate(now), customListContext(ws, ctx.syncedValues)).filter((task) => {
     if (!known.has(task.project_id)) return false
     if (!active.has(task.project_id) && !(projectIds ?? []).includes(task.project_id)) return false
     if (status === 'done' && !task.done) return false
@@ -243,7 +249,7 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
         ...customListRuleParams(list.filter),
         keep_nested_subtasks: true,
       }))
-      const matching = filterCustomList(inMode(tasks, ctx), list.filter, today, customListContext(ws), now).filter((task) => active.has(task.project_id))
+      const matching = filterCustomList(inMode(tasks, ctx), list.filter, today, customListContext(ws, ctx.syncedValues), now).filter((task) => active.has(task.project_id))
       ordered = sortCustomListTasks(matching, list.filter.sort_by, list.filter.order_by, list.filter.then_by ?? [])
       break
     }

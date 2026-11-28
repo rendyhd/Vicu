@@ -7,10 +7,11 @@ import { useSyncedPrefs } from './use-synced-prefs'
 import type { CustomListContext } from '@/lib/custom-list-filter'
 import { projectOnHold } from '../../shared/pro/prefs'
 import { WEEK_START_KEY, readWeekStart } from '../../shared/week-start'
+import { locationReminderKey, readLocationReminderPref } from '../../shared/synced-prefs'
 
 /**
  * What a custom list's conditions read besides the task: who you are and which projects are shared
- * (cross-app semantics 3.3), and Pro's data (3.8). Pro's conditions are read Pro on or off, with what
+ * (cross-app semantics 3.3), the location reminders (3.2), and Pro's data (3.8). Pro's conditions are read Pro on or off, with what
  * this device has: off, the ledger and availability are not loaded, so they count as none (O5).
  */
 export function useCustomListContext(): CustomListContext {
@@ -34,6 +35,8 @@ export function useCustomListContext(): CustomListContext {
       // Where "this week" ends and what `/w` rounds to (section 2.1). A change of the setting is a new
       // context, so every list that reads it is evaluated again.
       weekStart: readWeekStart(prefsSnapshot.values[WEEK_START_KEY]),
+      // A location reminder counts as a reminder, as the row's bell shows (section 3.2).
+      hasLocationReminder: (taskId) => taskId > 0 && readLocationReminderPref(prefsSnapshot.values[locationReminderKey(taskId)]) !== null,
     }),
     [me, sharedProjectIds, availabilityState, ledger, proOn, prefsSnapshot.values],
   )

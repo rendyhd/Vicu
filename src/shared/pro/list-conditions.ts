@@ -14,6 +14,11 @@ export const GROUP_BY_VALUES = ['project', 'label', 'person', 'due', 'start', 'f
 export type GroupBy = (typeof GROUP_BY_VALUES)[number]
 export const ROW_FIELDS = ['project', 'labels', 'due', 'start', 'estimate', 'flag', 'notes'] as const
 export type RowField = (typeof ROW_FIELDS)[number]
+/** The table's columns after the task's title (section 3.8), in the order the table shows them. */
+export const TABLE_COLUMN_KEYS = ['project', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'] as const
+export type TableColumnKey = (typeof TABLE_COLUMN_KEYS)[number]
+/** What the table shows without `table_columns`: every column but the reminder. */
+export const USUAL_TABLE_COLUMNS: readonly TableColumnKey[] = TABLE_COLUMN_KEYS.filter((key) => key !== 'reminder')
 
 export interface ProListFilter {
   availability?: string
@@ -22,6 +27,7 @@ export interface ProListFilter {
   project_status?: string
   group_by?: string
   row_fields?: string[]
+  table_columns?: string[]
   promise?: string
   person?: number[]
 }
@@ -59,6 +65,18 @@ export function readGroupBy(value: unknown): GroupBy {
 export function readRowFields(value: unknown): RowField[] | null {
   if (!Array.isArray(value)) return null
   return value.filter((field): field is RowField => (ROW_FIELDS as readonly unknown[]).includes(field))
+}
+
+/** The table's chosen columns, unknown ones left out; null when the list does not say. */
+export function readTableColumns(value: unknown): TableColumnKey[] | null {
+  if (!Array.isArray(value)) return null
+  return value.filter((key): key is TableColumnKey => (TABLE_COLUMN_KEYS as readonly unknown[]).includes(key))
+}
+
+/** The columns the table shows, in the table's order: the list's choice, else the usual ones. */
+export function shownTableColumns(value: unknown): TableColumnKey[] {
+  const chosen = readTableColumns(value)
+  return chosen === null ? [...USUAL_TABLE_COLUMNS] : TABLE_COLUMN_KEYS.filter((key) => chosen.includes(key))
 }
 
 /**

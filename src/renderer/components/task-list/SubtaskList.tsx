@@ -1,23 +1,63 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useMemo, useState, useRef, type KeyboardEvent, type MutableRefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ArrowUpRight, CornerLeftUp, GripVertical, ListPlus, Pencil, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowDownToLine,
+  ArrowUp,
+  ArrowUpDown,
+  ArrowUpRight,
+  ArrowUpToLine,
+  Copy,
+  CornerLeftUp,
+  GripVertical,
+  ListPlus,
+  MoreHorizontal,
+  Pencil,
+  RotateCcw,
+  Search,
+  Trash2,
+} from 'lucide-react'
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSyncedPrefs, writeSyncedPrefs } from '@/hooks/use-synced-prefs'
 import { isTempTaskId } from '@/lib/pending-cache'
-import { movedId, readSubtaskOrder, sortSubtasks, subtaskOrderKey } from '../../../shared/subtask-order'
+import {
+  doneLayout,
+  filterSubtasks,
+  findSubtasks,
+  hasLegacyOrder,
+  hasSubtaskPosition,
+  orderSubtasks,
+  planDoneToEnd,
+  planSortAZ,
+  planSubtaskMove,
+  readSubtaskDone,
+  subtaskDoneKey,
+  subtaskOrderKey,
+  titleCompare,
+  type ShownSubtask,
+  type SubtaskDoneSetting,
+  type SubtaskOrderPlan,
+} from '../../../shared/subtask-order'
 import { useSubtasks } from '@/hooks/use-subtasks'
+import { useMoveSubtasks, useSubtaskPositions } from '@/hooks/use-subtask-positions'
 import { useCreateSubtask, useCompleteTask, useDeleteTask, useUncompleteTask, useUpdateTask } from '@/hooks/use-task-mutations'
+import { useDuplicateTasks } from '@/hooks/use-duplicate-tasks'
+import { useCollabMe, useProjectAccess } from '@/hooks/use-project-access'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { displayName } from '@/lib/collaboration'
 import { confirmDelete } from '@/lib/confirm-bridge'
+import { shortcutHint } from '@/lib/shortcut-hint'
+import { moveTargetInOrder, stepTarget, type SubtaskStep } from '@/lib/subtask-moves'
 import { renamedSubtaskTitle, taskDescendants } from '@/lib/task-hierarchy'
 import type { Task } from '@/lib/vikunja-types'
 import { confirmTaskCompletion } from '@/lib/task-completion'
 import { useSelectionStore } from '@/stores/selection-store'
-import { Menu, MenuItem, MenuSeparator } from '../overlay/Menu'
+import { toast } from '@/stores/toast-store'
+import { Menu, MenuCheckItem, MenuItem, MenuSeparator } from '../overlay/Menu'
 import { Tooltip } from '../overlay/Tooltip'
 import { SubtaskPickerPopover } from './SubtaskPickerPopover'
 import { useSubtaskAttach } from '@/hooks/use-subtask-attach'
@@ -25,40 +65,193 @@ import { useSubtaskAttach } from '@/hooks/use-subtask-attach'
 interface SubtaskListProps {
   parentTask: Task
   showInput?: boolean
+  /**
+   * Set on every render: whether the list holds what a read of the open card must not replace
+   * (a drag, a rename, text in the add or find field, a move being written; section 19.5).
+   */
+  busyRef?: MutableRefObject<boolean>
 }
 
 const ACTION_BUTTON =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-text-secondary transition-colors duration-fade-fast hover:bg-bg-hover hover:text-text'
 
-export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps) {
-  const { t } = useTranslation()
-  const embeddedSubtasks = parentTask.related_tasks?.subtask ?? []
-  const { data: fetchedSubtasks, isLoading } = useSubtasks(parentTask.id)
-  const { snapshot } = useSyncedPrefs()
-  const subtasks = sortSubtasks(fetchedSubtasks ?? embeddedSubtasks, readSubtaskOrder(snapshot.values[subtaskOrderKey(parentTask.id)]))
+const NO_STEPS: Record<SubtaskStep, boolean> = { top: false, up: false, down: false, bottom: false }
+
+const hint = (spec: string) => shortcutHint(spec, window.api.platform === 'darwin')
+
+/**
+ * A task's subtasks in the open card (cross-app semantics 19): ordered by their positions in the
+ * parent project's order view, which everyone on a shared project reads; done ones where the
+ * account's `subtask_done.<taskId>` puts them; the add field also finds; each row has a menu.
+ */
+export function SubtaskList({ parentTask, showInput = false, busyRef }: SubtaskListProps) {
+  const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
-  // Section 19: only ids the server has can be written, so a task made offline waits.
-  const canMove = subtasks.length > 1 && !isTempTaskId(parentTask.id) && !subtasks.some((st) => isTempTaskId(st.id))
+  const embeddedSubtasks = parentTask.related_tasks?.subtask ?? []
+  const { data: fetchedSubtasks, isLoading, dataUpdatedAt, errorUpdatedAt } = useSubtasks(parentTask.id, { readOnOpen: true })
+  const serverOrder = fetchedSubtasks ?? embeddedSubtasks
+  const { snapshot } = useSyncedPrefs()
+  const legacyValue = snapshot.values[subtaskOrderKey(parentTask.id)]
+  const legacy = hasLegacyOrder(legacyValue)
+  const doneSetting = readSubtaskDone(snapshot.values[subtaskDoneKey(parentTask.id)])
+  const positions = useSubtaskPositions(parentTask, serverOrder)
+  const access = useProjectAccess(parentTask.project_id)
+  const me = useCollabMe()
+  const moveSubtasks = useMoveSubtasks(parentTask.id)
+  // The order a move shows while its positions are written (and before a version 1 entry is cleared).
+  const [pendingOrder, setPendingOrder] = useState<number[] | null>(null)
+
+  const subtasks = useMemo(() => {
+    const ordered = orderSubtasks(serverOrder, (st) => positions.byId.get(st.id)?.position, legacyValue)
+    if (!pendingOrder) return ordered
+    const place = new Map(pendingOrder.map((id, index) => [id, index]))
+    return [...ordered].sort((a, b) => (place.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (place.get(b.id) ?? Number.MAX_SAFE_INTEGER))
+  }, [serverOrder, positions.byId, legacyValue, pendingOrder])
+  const orderIds = useMemo(() => subtasks.map((st) => st.id), [subtasks])
+  const byId = useMemo(() => new Map(subtasks.map((st) => [st.id, st])), [subtasks])
+
+  // What the card showed when it opened is the first read after that, not an older copy in a cache
+  // (the parent's own row, or this list from an earlier opening): only changes after it count as
+  // arriving or becoming done while the card is open.
+  const openedAt = useRef(Date.now())
+  // A read that failed (offline) settles it too: the copy there is is what the card shows.
+  const settled = (!!fetchedSubtasks && dataUpdatedAt >= openedAt.current) || errorUpdatedAt >= openedAt.current
+
+  // Section 19.2: a subtask that becomes done while the card is open keeps its place until the card
+  // is opened again; one reopened goes back at once.
+  const [held, setHeld] = useState<ReadonlySet<number>>(() => new Set())
+  const doneBefore = useRef<Map<number, boolean> | null>(null)
+  useEffect(() => {
+    const before = doneBefore.current
+    doneBefore.current = settled ? new Map(serverOrder.map((st) => [st.id, st.done])) : null
+    if (!before || !settled) return
+    setHeld((current) => {
+      let next: Set<number> | null = null
+      for (const st of serverOrder) {
+        if (st.done && before.get(st.id) === false && !current.has(st.id)) (next ??= new Set(current)).add(st.id)
+        if (!st.done && current.has(st.id)) (next ??= new Set(current)).delete(st.id)
+      }
+      return next ?? current
+    })
+  }, [serverOrder, settled])
+
+  // Section 19.5: on a shared project, a subtask someone else made that arrives while the card is
+  // open shows their name until the card closes.
+  const seen = useRef<Set<number>>(new Set())
+  const seenSettled = useRef(false)
+  const [arrived, setArrived] = useState<ReadonlySet<number>>(() => new Set())
+  useEffect(() => {
+    const ids = serverOrder.map((st) => st.id)
+    if (!seenSettled.current) {
+      for (const id of ids) seen.current.add(id)
+      seenSettled.current = settled
+      return
+    }
+    const fresh = ids.filter((id) => !seen.current.has(id))
+    if (fresh.length === 0) return
+    for (const id of fresh) seen.current.add(id)
+    setArrived((current) => new Set([...current, ...fresh]))
+  }, [serverOrder, settled])
+  const addedBy = (st: Task): string | undefined => {
+    if (!access.shared || !arrived.has(st.id) || !me) return undefined
+    const creator = positions.byId.get(st.id)?.created_by ?? st.created_by
+    if (!creator || creator.id === me.id) return undefined
+    return t('task.subtask.addedBy', { name: displayName(creator) })
+  }
+
+  const [findOpen, setFindOpen] = useState(false)
+  const [findText, setFindText] = useState('')
+  const findRef = useRef<HTMLInputElement>(null)
+  const [showHiddenDone, setShowHiddenDone] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
+  const sortRef = useRef<HTMLButtonElement>(null)
+  const [dragging, setDragging] = useState(false)
+  const editingIds = useRef(new Set<number>())
+  const [placeAfter, setPlaceAfter] = useState<{ copy: number; after: number } | null>(null)
+
+  // Section 19.1: a move writes positions, so it needs write access, the order view, every
+  // subtask's position read, and ids the server has.
+  const orderable = subtasks.filter((st) => st.project_id === parentTask.project_id && !isTempTaskId(st.id))
+  const positionsRead = orderable.every((st) => positions.readIds.has(st.id))
+  const canReorder = access.permission >= 1
+    && positions.viewId !== null
+    && positionsRead
+    && !isTempTaskId(parentTask.id)
+    && !subtasks.some((st) => isTempTaskId(st.id))
+    && !moveSubtasks.isPending
+  const finding = findOpen && findText.trim() !== ''
+  const canMove = canReorder && subtasks.length > 1 && !finding
+  const shown: ShownSubtask[] = useMemo(() => subtasks.map((st) => {
+    const position = positions.byId.get(st.id)?.position
+    return { id: st.id, position: hasSubtaskPosition(position) ? position : null, elsewhere: st.project_id !== parentTask.project_id }
+  }), [subtasks, positions.byId, parentTask.project_id])
+
+  const layout = useMemo(() => doneLayout(subtasks, doneSetting, held), [subtasks, doneSetting, held])
+  const restShown = doneSetting === 'end' || (doneSetting === 'hide' && showHiddenDone) || doneSetting === null
+  const matching = useMemo(
+    () => (finding ? new Set(filterSubtasks(subtasks, findText).map((st) => st.id)) : null),
+    [finding, subtasks, findText],
+  )
+  const visible = (ids: number[]) => (matching ? ids.filter((id) => matching.has(id)) : ids)
+  const mainRows = visible(layout.main)
+  const restRows = visible(layout.rest)
+
+  const runPlan = (plan: SubtaskOrderPlan | null, focusId?: number) => {
+    if (!plan || positions.viewId === null) return
+    if (plan.writes.length === 0 && !plan.clearLegacy) return
+    setPendingOrder(plan.order)
+    moveSubtasks.mutate({ plan, viewId: positions.viewId }, { onSettled: () => setPendingOrder(null) })
+    if (focusId !== undefined) {
+      requestAnimationFrame(() => {
+        listRef.current?.querySelector<HTMLElement>(`[data-subtask-title="${focusId}"]`)?.focus()
+      })
+    }
+  }
+  const partOf = (id: number) => (layout.rest.includes(id) ? layout.rest : layout.main)
+  const moveInPart = (id: number, to: number, focus: boolean) => {
+    const target = moveTargetInOrder(orderIds, partOf(id), id, to)
+    if (target === null) return
+    runPlan(planSubtaskMove(shown, id, target, legacy), focus ? id : undefined)
+  }
+  const stepsFor = (st: Task): Record<SubtaskStep, boolean> => {
+    if (!canMove || st.project_id !== parentTask.project_id) return NO_STEPS
+    const part = partOf(st.id)
+    return {
+      top: stepTarget(part, st.id, 'top') !== null,
+      up: stepTarget(part, st.id, 'up') !== null,
+      down: stepTarget(part, st.id, 'down') !== null,
+      bottom: stepTarget(part, st.id, 'bottom') !== null,
+    }
+  }
+  const step = (st: Task, which: SubtaskStep) => {
+    if (!stepsFor(st)[which]) return
+    const to = stepTarget(partOf(st.id), st.id, which)
+    if (to !== null) moveInPart(st.id, to, true)
+  }
+
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
-  const writeOrder = (ids: number[]) => {
-    void writeSyncedPrefs(queryClient, { [subtaskOrderKey(parentTask.id)]: ids })
-  }
-  const moveBy = (id: number, delta: number) => {
-    const ids = movedId(subtasks.map((st) => st.id), id, delta)
-    if (ids) writeOrder(ids)
-  }
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDragging(false)
     if (!over || active.id === over.id) return
-    const ids = subtasks.map((st) => st.id)
-    const to = ids.indexOf(over.id as number)
-    const moved = movedId(ids, active.id as number, to - ids.indexOf(active.id as number))
-    if (moved) writeOrder(moved)
+    const id = active.id as number
+    const part = partOf(id)
+    const to = part.indexOf(over.id as number)
+    if (to < 0) return
+    moveInPart(id, to, false)
   }
+
+  const sortAZ = () => runPlan(planSortAZ(shown.map((item) => ({ ...item, title: byId.get(item.id)?.title ?? '' })), titleCompare(i18n.language), legacy))
+  const doneToEnd = () => runPlan(planDoneToEnd(shown.map((item) => ({ ...item, done: byId.get(item.id)?.done === true })), legacy))
+  const setDone = (setting: SubtaskDoneSetting) => {
+    void writeSyncedPrefs(queryClient, { [subtaskDoneKey(parentTask.id)]: doneSetting === setting ? null : setting })
+  }
+
   const createSubtask = useCreateSubtask()
   const completeTask = useCompleteTask()
   const uncompleteTask = useUncompleteTask()
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
+  const duplicate = useDuplicateTasks()
   const openSubtask = useSelectionStore((s) => s.openSubtask)
   const [newTitle, setNewTitle] = useState('')
   // Cross-app semantics 24: an existing task put under this one, or a subtask taken out.
@@ -68,9 +261,22 @@ export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
+  if (busyRef) {
+    busyRef.current = dragging
+      || newTitle !== ''
+      || findText !== ''
+      || editingIds.current.size > 0
+      || moveSubtasks.isPending
+      || placeAfter !== null
+  }
+
   useEffect(() => {
     if (showInput) inputRef.current?.focus()
   }, [showInput, isLoading])
+
+  useEffect(() => {
+    if (findOpen) findRef.current?.focus()
+  }, [findOpen])
 
   // Adding several in a row: each new row pushes the input down, so it follows.
   useEffect(() => {
@@ -78,6 +284,20 @@ export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps)
       inputRef.current?.scrollIntoView({ block: 'nearest' })
     }
   }, [subtasks.length])
+
+  // Section 19.4: a copy goes right after its original once the server has it among the subtasks
+  // and its position has been read.
+  useEffect(() => {
+    if (!placeAfter) return
+    const { copy, after } = placeAfter
+    if (!byId.has(copy) || !positions.readIds.has(copy) || !canReorder) return
+    setPlaceAfter(null)
+    const from = orderIds.indexOf(copy)
+    const at = orderIds.indexOf(after)
+    if (from < 0 || at < 0) return
+    runPlan(planSubtaskMove(shown, copy, from > at ? at + 1 : at, legacy))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the copy has been read
+  }, [placeAfter, byId, positions.readIds, canReorder])
 
   const handleSubmit = () => {
     const trimmed = newTitle.trim()
@@ -91,6 +311,30 @@ export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps)
   const rename = (subtask: Task, draft: string) => {
     const title = renamedSubtaskTitle(subtask, draft)
     if (title) updateTask.mutate({ id: subtask.id, changes: { title }, original: subtask })
+  }
+
+  const toggleDone = async (st: Task) => {
+    // A done subtask reopens here, under its parent: never as a top-level row (rendyhd/Vicu#76).
+    if (st.done) uncompleteTask.mutate({ task: st, suppressTopLevelUndo: true })
+    else if (await confirmTaskCompletion(st)) {
+      completeTask.mutate({ task: st, suppressTopLevelUndo: true })
+    }
+  }
+
+  const duplicateSubtask = async (st: Task) => {
+    const [copy] = await duplicate([st])
+    if (!copy) return
+    if (isTempTaskId(copy.id)) {
+      toast.error(t('task.subtask.copyNotLinked', { parent: parentTask.title }))
+      return
+    }
+    const linked = await api.createTaskRelation(parentTask.id, copy.id, 'subtask')
+    if (!linked.success) {
+      toast.error(t('task.subtask.copyNotLinked', { parent: parentTask.title }))
+      return
+    }
+    setPlaceAfter({ copy: copy.id, after: st.id })
+    void queryClient.invalidateQueries({ queryKey: ['task-detail', parentTask.id] })
   }
 
   const remove = async (subtask: Task, returnFocusTo: HTMLElement | null) => {
@@ -123,40 +367,151 @@ export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps)
     if (next) requestAnimationFrame(() => next.focus())
   }
 
+  // Section 19.3: the add field also finds; a done match can be ticked off again.
+  const matches = useMemo(
+    () => findSubtasks(subtasks, newTitle).map((id) => byId.get(id)!).filter(Boolean),
+    [subtasks, newTitle, byId],
+  )
+
   if (isLoading && subtasks.length === 0 && showInput) {
-    return <div className="py-1 text-caption text-[var(--text-secondary)]">{t('task.subtask.loading')}</div>
+    return <div className="py-1 text-caption text-text-secondary">{t('task.subtask.loading')}</div>
   }
 
   if (subtasks.length === 0 && !showInput) return null
 
+  const doneCount = subtasks.filter((st) => st.done).length
+  const renderRow = (id: number) => {
+    const st = byId.get(id)
+    if (!st) return null
+    return (
+      <SubtaskRow
+        key={st.id}
+        subtask={st}
+        canMove={canMove && st.project_id === parentTask.project_id}
+        steps={stepsFor(st)}
+        addedBy={addedBy(st)}
+        onStep={(which) => step(st, which)}
+        onComplete={() => void toggleDone(st)}
+        onRename={(draft) => rename(st, draft)}
+        onEditingChange={(editing) => {
+          if (editing) editingIds.current.add(st.id)
+          else editingIds.current.delete(st.id)
+        }}
+        onOpen={() => openSubtask(parentTask.id, st.id)}
+        onDuplicate={() => void duplicateSubtask(st)}
+        onDelete={(returnFocusTo) => void remove(st, returnFocusTo)}
+        onDetach={() => subtaskAttach.detach(st, parentTask.id)}
+      />
+    )
+  }
+
   return (
     <div className="mt-2">
       {subtasks.length > 0 && (
-        <div ref={listRef} className="mb-1 flex flex-col gap-0.5">
-          <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-          <SortableContext items={subtasks.map((st) => st.id)} strategy={verticalListSortingStrategy}>
-          {subtasks.map((st, index) => (
-            <SubtaskRow
-              key={st.id}
-              subtask={st}
-              canMove={canMove}
-              onMoveUp={index > 0 ? () => moveBy(st.id, -1) : undefined}
-              onMoveDown={index < subtasks.length - 1 ? () => moveBy(st.id, 1) : undefined}
-              onComplete={async () => {
-                // A done subtask reopens here, under its parent: never as a top-level row (rendyhd/Vicu#76).
-                if (st.done) uncompleteTask.mutate({ task: st, suppressTopLevelUndo: true })
-                else if (await confirmTaskCompletion(st)) {
-                  completeTask.mutate({ task: st, suppressTopLevelUndo: true })
-                }
+        <div className="mb-1 flex items-center gap-1">
+          <span className="min-w-0 flex-1 truncate text-caption text-text-secondary">
+            {t('task.subtask.header', { done: doneCount, total: subtasks.length })}
+          </span>
+          <Tooltip label={t('task.subtask.find')}>
+            <button
+              type="button"
+              aria-label={t('task.subtask.find')}
+              aria-pressed={findOpen}
+              onClick={() => {
+                if (findOpen) setFindText('')
+                setFindOpen((open) => !open)
               }}
-              onRename={(draft) => rename(st, draft)}
-              onOpen={() => openSubtask(parentTask.id, st.id)}
-              onDelete={(returnFocusTo) => void remove(st, returnFocusTo)}
-              onDetach={() => subtaskAttach.detach(st, parentTask.id)}
-            />
-          ))}
-          </SortableContext>
+              className={cn(ACTION_BUTTON, findOpen && 'bg-bg-hover text-text')}
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <Tooltip label={t('task.subtask.sort')}>
+            <button
+              ref={sortRef}
+              type="button"
+              aria-label={t('task.subtask.sort')}
+              aria-haspopup="menu"
+              aria-expanded={sortOpen}
+              onClick={() => setSortOpen((open) => !open)}
+              className={ACTION_BUTTON}
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          {sortOpen && (
+            <Menu anchorRef={sortRef} label={t('task.subtask.sort')} placement="bottom-end" onClose={() => setSortOpen(false)}>
+              {canReorder && subtasks.length > 1 && (
+                <>
+                  <MenuItem onSelect={sortAZ}>{t('task.subtask.sortAZ')}</MenuItem>
+                  <MenuItem onSelect={doneToEnd}>{t('task.subtask.doneToEnd')}</MenuItem>
+                  <MenuSeparator />
+                </>
+              )}
+              <MenuCheckItem checked={doneSetting === 'end'} onSelect={() => setDone('end')}>{t('task.subtask.keepDoneAtEnd')}</MenuCheckItem>
+              <MenuCheckItem checked={doneSetting === 'hide'} onSelect={() => setDone('hide')}>{t('task.subtask.hideDone')}</MenuCheckItem>
+            </Menu>
+          )}
+        </div>
+      )}
+      {findOpen && subtasks.length > 0 && (
+        <div className="mb-1 flex items-center gap-2">
+          <Search className="h-3.5 w-3.5 shrink-0 text-text-secondary" aria-hidden="true" />
+          <input
+            ref={findRef}
+            type="text"
+            value={findText}
+            aria-label={t('task.subtask.find')}
+            placeholder={t('task.subtask.findPlaceholder')}
+            onChange={(e) => setFindText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                // Only Find closes, not the card.
+                e.preventDefault()
+                e.stopPropagation()
+                setFindText('')
+                setFindOpen(false)
+              }
+            }}
+            className="flex-1 bg-transparent text-xs text-text placeholder:text-text-secondary focus:outline-none"
+          />
+        </div>
+      )}
+      {subtasks.length > 0 && (
+        <div ref={listRef} className="mb-1 flex flex-col gap-0.5">
+          <DndContext
+            sensors={sensors}
+            onDragStart={() => setDragging(true)}
+            onDragCancel={() => setDragging(false)}
+            onDragEnd={onDragEnd}
+          >
+            <SortableContext items={mainRows} strategy={verticalListSortingStrategy}>
+              {mainRows.map(renderRow)}
+            </SortableContext>
+            {doneSetting === 'end' && restRows.length > 0 && (
+              <div className="mt-1 px-1 text-caption text-text-secondary" role="heading" aria-level={4}>
+                {t('task.subtask.doneHeading')}
+              </div>
+            )}
+            {doneSetting === 'hide' && layout.rest.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={showHiddenDone}
+                onClick={() => setShowHiddenDone((open) => !open)}
+                className="mt-0.5 self-start rounded-control px-1 py-0.5 text-caption text-text-secondary hover:bg-bg-hover hover:text-text"
+              >
+                {t('task.subtask.hiddenDone', { count: layout.rest.length })}
+              </button>
+            )}
+            {restShown && (
+              <SortableContext items={restRows} strategy={verticalListSortingStrategy}>
+                {restRows.map(renderRow)}
+              </SortableContext>
+            )}
           </DndContext>
+          {matching && mainRows.length + (restShown ? restRows.length : 0) === 0 && (
+            <div className="px-1 text-caption text-text-secondary">{t('task.subtask.noMatches')}</div>
+          )}
         </div>
       )}
       {completeTask.isError && (
@@ -167,7 +522,7 @@ export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps)
 
       {showInput && (
         <div className="flex items-center gap-2">
-          <div className="h-3.5 w-3.5 shrink-0 rounded-control border border-dashed border-[var(--border-color)]" />
+          <div className="h-3.5 w-3.5 shrink-0 rounded-control border border-dashed border-border" />
           <input
             ref={inputRef}
             type="text"
@@ -183,8 +538,9 @@ export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps)
                 inputRef.current?.blur()
               }
             }}
-            placeholder={t('task.subtask.addPlaceholder')}
-            className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+            placeholder={t('task.subtask.addOrFind')}
+            aria-describedby={matches.length > 0 ? `subtask-matches-${parentTask.id}` : undefined}
+            className="flex-1 bg-transparent text-xs text-text placeholder:text-text-secondary focus:outline-none"
           />
           <Tooltip label={t('task.attach.addExisting')}>
             <button
@@ -211,6 +567,37 @@ export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps)
           )}
         </div>
       )}
+      {showInput && matches.length > 0 && (
+        <ul
+          id={`subtask-matches-${parentTask.id}`}
+          aria-label={t('task.subtask.matches')}
+          data-subtask-matches=""
+          className="ml-5 mt-1 flex flex-col gap-0.5"
+        >
+          {matches.map((st) => (
+            <li key={st.id} className="flex min-h-6 items-center gap-2 text-xs">
+              <span className={cn('min-w-0 flex-1 truncate', st.done ? 'text-text-secondary line-through' : 'text-text')}>
+                {st.title}
+              </span>
+              {st.done && (
+                <button
+                  type="button"
+                  aria-label={t('task.subtask.untickNamed', { title: st.title })}
+                  onClick={() => {
+                    uncompleteTask.mutate({ task: st, suppressTopLevelUndo: true })
+                    setNewTitle('')
+                    inputRef.current?.focus()
+                  }}
+                  className="flex shrink-0 items-center gap-1 rounded-control px-1.5 py-0.5 text-caption text-accent-blue hover:bg-bg-hover"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  {t('task.subtask.untick')}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -218,37 +605,61 @@ export function SubtaskList({ parentTask, showInput = false }: SubtaskListProps)
 interface SubtaskRowProps {
   subtask: Task
   canMove: boolean
-  onMoveUp?: () => void
-  onMoveDown?: () => void
+  /** Which moves the row's menu offers (section 19.4: only where the subtask can go). */
+  steps: Record<SubtaskStep, boolean>
+  /** Who made it, when it arrived from someone else while the card is open (section 19.5). */
+  addedBy?: string
+  onStep: (step: SubtaskStep) => void
   onComplete: () => void
   onRename: (draft: string) => void
+  onEditingChange: (editing: boolean) => void
   onOpen: () => void
+  onDuplicate: () => void
   onDelete: (returnFocusTo: HTMLElement | null) => void
   onDetach: () => void
 }
 
 /**
  * One subtask in the open card: complete it, click the title to rename it in place, open it as its
- * own task, or delete it (the buttons at the end, or the right-click menu).
+ * own task, or delete it (the buttons at the end, the More button or the right-click menu).
  */
-function SubtaskRow({ subtask: st, canMove, onMoveUp, onMoveDown, onComplete, onRename, onOpen, onDelete, onDetach }: SubtaskRowProps) {
+function SubtaskRow({
+  subtask: st,
+  canMove,
+  steps,
+  addedBy,
+  onStep,
+  onComplete,
+  onRename,
+  onEditingChange,
+  onOpen,
+  onDuplicate,
+  onDelete,
+  onDetach,
+}: SubtaskRowProps) {
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: st.id, disabled: !canMove })
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(st.title)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
+  const [menuFromButton, setMenuFromButton] = useState(false)
   const titleRef = useRef<HTMLButtonElement>(null)
   const deleteRef = useRef<HTMLButtonElement>(null)
+  const moreRef = useRef<HTMLButtonElement>(null)
   // Enter and Escape end the edit before the input's blur does: the blur must not save again.
   const ended = useRef(false)
   const refocusTitle = useRef(false)
+  const editingChange = useRef(onEditingChange)
+  editingChange.current = onEditingChange
 
   useEffect(() => {
+    editingChange.current(editing)
     if (!editing && refocusTitle.current) {
       refocusTitle.current = false
       titleRef.current?.focus()
     }
   }, [editing])
+  useEffect(() => () => editingChange.current(false), [])
 
   const startEditing = () => {
     ended.current = false
@@ -264,15 +675,61 @@ function SubtaskRow({ subtask: st, canMove, onMoveUp, onMoveDown, onComplete, on
     if (save) onRename(draft)
   }
 
+  // The row's own keys (the menu names them): they act on this subtask, not on the list's selection.
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (editing) return
+    const mod = e.ctrlKey || e.metaKey
+    let handled = true
+    if (e.altKey && e.shiftKey && !mod && e.key === 'ArrowUp') {
+      if (steps.up) onStep('up')
+    } else if (e.altKey && e.shiftKey && !mod && e.key === 'ArrowDown') {
+      if (steps.down) onStep('down')
+    } else if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'd') {
+      onDuplicate()
+    } else if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
+      onDelete(titleRef.current)
+    } else {
+      handled = false
+    }
+    if (handled) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
+
+  const closeMenu = () => {
+    setMenuAt(null)
+    setMenuFromButton(false)
+  }
+
+  const menuItems = (
+    <>
+      <MenuItem icon={<ArrowUpRight />} onSelect={onOpen}>{t('task.subtask.open')}</MenuItem>
+      <MenuItem icon={<Pencil />} onSelect={startEditing}>{t('task.subtask.rename')}</MenuItem>
+      {(steps.top || steps.up || steps.down || steps.bottom) && <MenuSeparator />}
+      {steps.top && <MenuItem icon={<ArrowUpToLine />} onSelect={() => onStep('top')}>{t('task.subtask.moveTop')}</MenuItem>}
+      {steps.up && <MenuItem icon={<ArrowUp />} shortcut={hint('Alt+Shift+↑')} onSelect={() => onStep('up')}>{t('task.subtask.moveUp')}</MenuItem>}
+      {steps.down && <MenuItem icon={<ArrowDown />} shortcut={hint('Alt+Shift+↓')} onSelect={() => onStep('down')}>{t('task.subtask.moveDown')}</MenuItem>}
+      {steps.bottom && <MenuItem icon={<ArrowDownToLine />} onSelect={() => onStep('bottom')}>{t('task.subtask.moveBottom')}</MenuItem>}
+      <MenuSeparator />
+      <MenuItem icon={<Copy />} shortcut={hint('Mod+D')} onSelect={onDuplicate}>{t('task.subtask.duplicate')}</MenuItem>
+      <MenuItem icon={<CornerLeftUp />} onSelect={onDetach}>{t('task.attach.removeFromParent')}</MenuItem>
+      <MenuItem icon={<Trash2 />} danger shortcut={hint('Delete')} onSelect={() => onDelete(titleRef.current)}>{t('task.subtask.delete')}</MenuItem>
+    </>
+  )
+
   return (
     <div
       ref={setNodeRef}
+      data-subtask-row={st.id}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn('group/subrow relative flex items-center gap-2', isDragging && 'z-10 rounded-control bg-[var(--bg-hover)]')}
+      className={cn('group/subrow relative flex items-center gap-2', isDragging && 'z-10 rounded-control bg-bg-hover')}
+      onKeyDown={onKeyDown}
       onContextMenu={(e) => {
         if (editing) return
         e.preventDefault()
         e.stopPropagation()
+        setMenuFromButton(false)
         setMenuAt({ x: e.clientX, y: e.clientY })
       }}
     >
@@ -285,7 +742,7 @@ function SubtaskRow({ subtask: st, canMove, onMoveUp, onMoveDown, onComplete, on
           // The keyboard's way is Move up and Move down in the row's menu.
           tabIndex={-1}
           aria-hidden="true"
-          className="absolute -left-4 flex h-6 w-4 cursor-grab items-center justify-center text-[var(--text-secondary)] opacity-0 transition-opacity duration-fade-fast active:cursor-grabbing group-hover/subrow:opacity-100"
+          className="absolute -left-4 flex h-6 w-4 cursor-grab items-center justify-center text-text-secondary opacity-0 transition-opacity duration-fade-fast active:cursor-grabbing group-hover/subrow:opacity-100"
         >
           <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -335,7 +792,7 @@ function SubtaskRow({ subtask: st, canMove, onMoveUp, onMoveDown, onComplete, on
             }
           }}
           onBlur={() => endEditing(true, false)}
-          className="min-w-0 flex-1 rounded-control bg-bg-hover px-1 py-0.5 text-xs text-[var(--text-primary)] focus:outline-none"
+          className="min-w-0 flex-1 rounded-control bg-bg-hover px-1 py-0.5 text-xs text-text focus:outline-none"
         />
       ) : (
         <button
@@ -345,11 +802,12 @@ function SubtaskRow({ subtask: st, canMove, onMoveUp, onMoveDown, onComplete, on
           aria-label={t('task.subtask.renameNamed', { title: st.title })}
           onClick={startEditing}
           className={cn(
-            'min-w-0 flex-1 cursor-text truncate rounded-control px-1 py-0.5 text-left text-xs text-[var(--text-primary)] hover:bg-bg-hover',
-            st.done && 'text-[var(--text-secondary)] line-through'
+            'flex min-w-0 flex-1 cursor-text items-baseline gap-2 rounded-control px-1 py-0.5 text-left text-xs text-text hover:bg-bg-hover',
+            st.done && 'text-text-secondary'
           )}
         >
-          {st.title}
+          <span className={cn('min-w-0 truncate', st.done && 'line-through')}>{st.title}</span>
+          {addedBy && <span data-subtask-added-by="" className="shrink-0 text-caption text-text-secondary">{addedBy}</span>}
         </button>
       )}
       {!editing && (
@@ -371,17 +829,32 @@ function SubtaskRow({ subtask: st, canMove, onMoveUp, onMoveDown, onComplete, on
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </Tooltip>
+          <Tooltip label={t('task.subtask.more')}>
+            <button
+              ref={moreRef}
+              type="button"
+              aria-label={t('task.subtask.moreNamed', { title: st.title })}
+              aria-haspopup="menu"
+              aria-expanded={menuFromButton}
+              onClick={() => {
+                setMenuAt(null)
+                setMenuFromButton((open) => !open)
+              }}
+              className={ACTION_BUTTON}
+            >
+              <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
         </div>
       )}
       {menuAt && (
-        <Menu anchorPoint={menuAt} label={t('task.subtask.actions')} onClose={() => setMenuAt(null)}>
-          <MenuItem icon={<Pencil />} onSelect={startEditing}>{t('task.subtask.rename')}</MenuItem>
-          <MenuItem icon={<ArrowUpRight />} onSelect={onOpen}>{t('task.subtask.open')}</MenuItem>
-          {canMove && onMoveUp && <MenuItem icon={<ArrowUp />} onSelect={onMoveUp}>{t('task.subtask.moveUp')}</MenuItem>}
-          {canMove && onMoveDown && <MenuItem icon={<ArrowDown />} onSelect={onMoveDown}>{t('task.subtask.moveDown')}</MenuItem>}
-          <MenuItem icon={<CornerLeftUp />} onSelect={onDetach}>{t('task.attach.removeFromParent')}</MenuItem>
-          <MenuSeparator />
-          <MenuItem icon={<Trash2 />} danger onSelect={() => onDelete(titleRef.current)}>{t('task.subtask.delete')}</MenuItem>
+        <Menu anchorPoint={menuAt} label={t('task.subtask.actions')} onClose={closeMenu}>
+          {menuItems}
+        </Menu>
+      )}
+      {menuFromButton && !menuAt && (
+        <Menu anchorRef={moreRef} placement="bottom-end" label={t('task.subtask.actions')} onClose={closeMenu}>
+          {menuItems}
         </Menu>
       )}
     </div>

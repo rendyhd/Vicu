@@ -9,7 +9,7 @@ lead: Faster ways through a lot of tasks, and a regular look back. Each tool her
 
 - **Pro lists**: custom lists can pick tasks by availability, flag, estimate, project status, promise and
   person, group them, and choose what each row shows. Four starter lists get you going.
-- **The table**: show a custom list as a table and sort by any column.
+- **The table**: show a custom list as a table, choose its columns, and sort by several columns in the order you click them.
 - **The inspector**: set the start date, estimate and flag of many tasks at once.
 - **Plan my day** uses your estimates and proposes a **focus block** for your top initiatives.
 - **The weekly review** gets execution steps and a **mirror** line; **Portfolio** gets a **quarterly
@@ -57,8 +57,14 @@ On a new list, **Start from** offers four lists you can use as they are or chang
 
 At the top of a custom list, switch between **Rows** and **Table**.
 
-- Click a column's header to sort by it; click again to reverse.
-- <kbd>Shift</kbd>+click a second column to sort by it within the first.
+- Click a column's header to sort by it. Click more headers to sort by them next, in the order you
+  click them; a small number on each header shows its place.
+- Click a sorting header again to reverse it, and a third time to stop sorting by it. The reset button
+  next to **Task** clears the whole sort.
+- **Columns**, next to Rows and Table, chooses the columns after the task's title: Project, Due,
+  Start, Reminder, Estimate, Priority and Flag. **Reminder** shows each task's earliest reminder, or
+  the place of a place reminder; it is off until you tick it. **Usual columns** goes back to the
+  default. The list editor has the same choice under **Table shows**, and it syncs with the list.
 - Rows select like list rows: click, <kbd>Ctrl</kbd>+click and <kbd>Shift</kbd>+click (<kbd>Cmd</kbd> on a
   Mac), and open with a double click or <kbd>Enter</kbd>.
 

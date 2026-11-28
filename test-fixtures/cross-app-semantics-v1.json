@@ -273,14 +273,69 @@
       { "name": "a reset", "value": null, "isTemplate": false }
     ]
   },
-  "subtaskOrder": [
-    { "name": "no order is the server's", "order": null, "ids": [1, 2, 3], "expect": [1, 2, 3] },
-    { "name": "listed first, in that order", "order": [3, 1, 2], "ids": [1, 2, 3], "expect": [3, 1, 2] },
-    { "name": "not listed follow in the server's order", "order": [3], "ids": [1, 2, 3, 4], "expect": [3, 1, 2, 4] },
-    { "name": "gone ids are ignored", "order": [9, 2, 8, 1], "ids": [1, 2, 3], "expect": [2, 1, 3] },
-    { "name": "a value that is not a list acts as no order", "order": "x", "ids": [2, 1], "expect": [2, 1] },
-    { "name": "other values in the list are ignored", "order": [2, "a", null, 1], "ids": [1, 2], "expect": [2, 1] }
-  ],
+  "subtaskOrder": {
+    "about": "Section 19. orderView: views -> the order view id. sort: subtasks in the server order with their positions (and an optional version 1 entry) -> ids shown. legacy: version 1 entries alone. move: the list as shown, the id and the index it ends at -> the new order, the positions written and whether the version 1 entry is cleared, or null. sortAZ and doneToEnd: the list as shown -> the new order and the positions written. done: rows in order, the subtask_done value and the ids held in place -> main and rest. find: subtasks and the text typed -> the ids listed.",
+    "orderView": [
+      { "name": "the first table view", "views": [{ "id": 1, "view_kind": "list", "position": 100 }, { "id": 2, "view_kind": "gantt", "position": 200 }, { "id": 3, "view_kind": "table", "position": 300 }, { "id": 4, "view_kind": "kanban", "position": 400 }], "expect": 3 },
+      { "name": "no table view: the first list view", "views": [{ "id": 5, "view_kind": "list", "position": 200 }, { "id": 6, "view_kind": "list", "position": 100 }, { "id": 7, "view_kind": "kanban", "position": 300 }], "expect": 6 },
+      { "name": "the lowest position first", "views": [{ "id": 9, "view_kind": "table", "position": 100 }, { "id": 10, "view_kind": "table", "position": 50 }], "expect": 10 },
+      { "name": "equal positions: the lowest id", "views": [{ "id": 9, "view_kind": "table", "position": 100 }, { "id": 8, "view_kind": "table", "position": 100 }], "expect": 8 },
+      { "name": "neither: no order view", "views": [{ "id": 1, "view_kind": "gantt", "position": 100 }, { "id": 2, "view_kind": "kanban", "position": 200 }], "expect": null }
+    ],
+    "sort": [
+      { "name": "by position", "subtasks": [{ "id": 1, "position": 196608 }, { "id": 2, "position": 65536 }, { "id": 3, "position": 131072 }], "expect": [2, 3, 1] },
+      { "name": "no position follows in the server order", "subtasks": [{ "id": 1, "position": null }, { "id": 2, "position": 65536 }, { "id": 3, "position": 0 }, { "id": 4, "position": 131072 }, { "id": 5, "position": -5 }], "expect": [2, 4, 1, 3, 5] },
+      { "name": "equal positions keep the server order", "subtasks": [{ "id": 3, "position": 100 }, { "id": 1, "position": 100 }, { "id": 2, "position": 50 }], "expect": [2, 3, 1] },
+      { "name": "a version 1 entry orders the list instead", "subtasks": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 3, "position": 196608 }], "legacy": [3, 1], "expect": [3, 1, 2] },
+      { "name": "a version 1 value that is not a list is no entry", "subtasks": [{ "id": 1, "position": 131072 }, { "id": 2, "position": 65536 }], "legacy": "x", "expect": [2, 1] },
+      { "name": "an empty version 1 list is no entry", "subtasks": [{ "id": 1, "position": 131072 }, { "id": 2, "position": 65536 }], "legacy": [], "expect": [2, 1] }
+    ],
+    "legacy": [
+      { "name": "no order is the server's", "order": null, "ids": [1, 2, 3], "expect": [1, 2, 3] },
+      { "name": "listed first, in that order", "order": [3, 1, 2], "ids": [1, 2, 3], "expect": [3, 1, 2] },
+      { "name": "not listed follow in the server's order", "order": [3], "ids": [1, 2, 3, 4], "expect": [3, 1, 2, 4] },
+      { "name": "gone ids are ignored", "order": [9, 2, 8, 1], "ids": [1, 2, 3], "expect": [2, 1, 3] },
+      { "name": "a value that is not a list acts as no order", "order": "x", "ids": [2, 1], "expect": [2, 1] },
+      { "name": "other values in the list are ignored", "order": [2, "a", null, 1], "ids": [1, 2], "expect": [2, 1] }
+    ],
+    "move": [
+      { "name": "between neighbours: the middle", "list": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 3, "position": 196608 }, { "id": 4, "position": 262144 }], "id": 4, "to": 1, "expect": { "order": [1, 4, 2, 3], "writes": [{ "id": 4, "position": 98304 }], "clearLegacy": false } },
+      { "name": "to the top: half of the first", "list": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 3, "position": 196608 }, { "id": 4, "position": 262144 }], "id": 3, "to": 0, "expect": { "order": [3, 1, 2, 4], "writes": [{ "id": 3, "position": 32768 }], "clearLegacy": false } },
+      { "name": "to the bottom: the last plus 65536", "list": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 3, "position": 196608 }, { "id": 4, "position": 262144 }], "id": 1, "to": 3, "expect": { "order": [2, 3, 4, 1], "writes": [{ "id": 1, "position": 327680 }], "clearLegacy": false } },
+      { "name": "staying put writes nothing", "list": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 3, "position": 196608 }, { "id": 4, "position": 262144 }], "id": 2, "to": 1, "expect": { "order": [1, 2, 3, 4], "writes": [], "clearLegacy": false } },
+      { "name": "neighbours less than 1 apart: renumbered", "list": [{ "id": 1, "position": 10 }, { "id": 2, "position": 10.5 }, { "id": 3, "position": 300 }], "id": 3, "to": 1, "expect": { "order": [1, 3, 2], "writes": [{ "id": 1, "position": 65536 }, { "id": 3, "position": 131072 }, { "id": 2, "position": 196608 }], "clearLegacy": false } },
+      { "name": "a neighbour without a position: renumbered", "list": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 5, "position": null }], "id": 1, "to": 1, "expect": { "order": [2, 1, 5], "writes": [{ "id": 2, "position": 65536 }, { "id": 1, "position": 131072 }, { "id": 5, "position": 196608 }], "clearLegacy": false } },
+      { "name": "the first too close to 0 for its half: renumbered", "list": [{ "id": 1, "position": 0.5 }, { "id": 2, "position": 65536 }], "id": 2, "to": 0, "expect": { "order": [2, 1], "writes": [{ "id": 2, "position": 65536 }, { "id": 1, "position": 131072 }], "clearLegacy": false } },
+      { "name": "a subtask in another project is never renumbered", "list": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 7, "position": null, "elsewhere": true }], "id": 1, "to": 1, "expect": { "order": [2, 1, 7], "writes": [{ "id": 2, "position": 65536 }, { "id": 1, "position": 131072 }], "clearLegacy": false } },
+      { "name": "a subtask in another project cannot move", "list": [{ "id": 1, "position": 65536 }, { "id": 7, "position": null, "elsewhere": true }], "id": 7, "to": 0, "expect": null },
+      { "name": "outside the list: no move", "list": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 3, "position": 196608 }, { "id": 4, "position": 262144 }], "id": 1, "to": 9, "expect": null },
+      { "name": "while a version 1 entry orders the list: renumbered and the entry cleared", "list": [{ "id": 1, "position": 65536 }, { "id": 2, "position": 131072 }, { "id": 3, "position": 196608 }, { "id": 4, "position": 262144 }], "id": 4, "to": 1, "legacy": true, "expect": { "order": [1, 4, 2, 3], "writes": [{ "id": 1, "position": 65536 }, { "id": 4, "position": 131072 }, { "id": 2, "position": 196608 }, { "id": 3, "position": 262144 }], "clearLegacy": true } }
+    ],
+    "sortAZ": [
+      { "name": "by title ignoring case", "list": [{ "id": 1, "position": 65536, "title": "bread" }, { "id": 2, "position": 131072, "title": "Apples" }, { "id": 3, "position": 196608, "title": "coffee" }], "expect": { "order": [2, 1, 3], "writes": [{ "id": 2, "position": 65536 }, { "id": 1, "position": 131072 }, { "id": 3, "position": 196608 }], "clearLegacy": false } },
+      { "name": "accents are ignored and equal titles keep their order", "list": [{ "id": 1, "position": 65536, "title": "eggs" }, { "id": 2, "position": null, "title": "Éclair" }, { "id": 3, "position": 131072, "title": "Milk" }, { "id": 4, "position": 196608, "title": "milk" }], "expect": { "order": [2, 1, 3, 4], "writes": [{ "id": 2, "position": 65536 }, { "id": 1, "position": 131072 }, { "id": 3, "position": 196608 }, { "id": 4, "position": 262144 }], "clearLegacy": false } },
+      { "name": "while a version 1 entry orders the list the entry is cleared", "list": [{ "id": 1, "position": 65536, "title": "b" }, { "id": 2, "position": 131072, "title": "a" }], "legacy": true, "expect": { "order": [2, 1], "writes": [{ "id": 2, "position": 65536 }, { "id": 1, "position": 131072 }], "clearLegacy": true } }
+    ],
+    "doneToEnd": [
+      { "name": "open first, then done, each in its order", "list": [{ "id": 1, "position": 65536, "done": true }, { "id": 2, "position": 131072, "done": false }, { "id": 3, "position": 196608, "done": true }, { "id": 4, "position": 262144, "done": false }], "expect": { "order": [2, 4, 1, 3], "writes": [{ "id": 2, "position": 65536 }, { "id": 4, "position": 131072 }, { "id": 1, "position": 196608 }, { "id": 3, "position": 262144 }], "clearLegacy": false } }
+    ],
+    "done": [
+      { "name": "the default: done in their place", "items": [{ "id": 1, "done": false }, { "id": 2, "done": true }, { "id": 3, "done": false }, { "id": 4, "done": true }], "setting": null, "held": [], "expect": { "main": [1, 2, 3, 4], "rest": [] } },
+      { "name": "end: done after the open ones", "items": [{ "id": 1, "done": false }, { "id": 2, "done": true }, { "id": 3, "done": false }, { "id": 4, "done": true }], "setting": "end", "held": [], "expect": { "main": [1, 3], "rest": [2, 4] } },
+      { "name": "hide: done behind the line", "items": [{ "id": 1, "done": false }, { "id": 2, "done": true }, { "id": 3, "done": false }, { "id": 4, "done": true }], "setting": "hide", "held": [], "expect": { "main": [1, 3], "rest": [2, 4] } },
+      { "name": "done while on screen keeps its place", "items": [{ "id": 1, "done": false }, { "id": 2, "done": true }, { "id": 3, "done": false }, { "id": 4, "done": true }], "setting": "end", "held": [2], "expect": { "main": [1, 2, 3], "rest": [4] } },
+      { "name": "another value acts as the default", "items": [{ "id": 1, "done": false }, { "id": 2, "done": true }, { "id": 3, "done": false }, { "id": 4, "done": true }], "setting": "top", "held": [], "expect": { "main": [1, 2, 3, 4], "rest": [] } }
+    ],
+    "find": [
+      { "name": "contains ignoring case, open ones first", "subtasks": [{ "id": 1, "title": "Milk", "done": true }, { "id": 2, "title": "Oat milk", "done": false }, { "id": 3, "title": "Bread", "done": false }, { "id": 4, "title": "Crème fraîche", "done": false }, { "id": 5, "title": "milk chocolate", "done": false }], "text": "mil", "expect": [2, 5, 1] },
+      { "name": "accents ignored in the title", "subtasks": [{ "id": 1, "title": "Milk", "done": true }, { "id": 2, "title": "Oat milk", "done": false }, { "id": 3, "title": "Bread", "done": false }, { "id": 4, "title": "Crème fraîche", "done": false }, { "id": 5, "title": "milk chocolate", "done": false }], "text": "creme", "expect": [4] },
+      { "name": "accents ignored in the text", "subtasks": [{ "id": 1, "title": "Milk", "done": true }, { "id": 2, "title": "Oat milk", "done": false }, { "id": 3, "title": "Bread", "done": false }, { "id": 4, "title": "Crème fraîche", "done": false }, { "id": 5, "title": "milk chocolate", "done": false }], "text": "CRÈME", "expect": [4] },
+      { "name": "the text is trimmed", "subtasks": [{ "id": 1, "title": "Milk", "done": true }, { "id": 2, "title": "Oat milk", "done": false }, { "id": 3, "title": "Bread", "done": false }, { "id": 4, "title": "Crème fraîche", "done": false }, { "id": 5, "title": "milk chocolate", "done": false }], "text": " bread ", "expect": [3] },
+      { "name": "spaces only find nothing", "subtasks": [{ "id": 1, "title": "Milk", "done": true }, { "id": 2, "title": "Oat milk", "done": false }, { "id": 3, "title": "Bread", "done": false }, { "id": 4, "title": "Crème fraîche", "done": false }, { "id": 5, "title": "milk chocolate", "done": false }], "text": "   ", "expect": [] },
+      { "name": "no match", "subtasks": [{ "id": 1, "title": "Milk", "done": true }, { "id": 2, "title": "Oat milk", "done": false }, { "id": 3, "title": "Bread", "done": false }, { "id": 4, "title": "Crème fraîche", "done": false }, { "id": 5, "title": "milk chocolate", "done": false }], "text": "tea", "expect": [] },
+      { "name": "at most five", "subtasks": [{ "id": 1, "title": "Apple 1", "done": false }, { "id": 2, "title": "Apple 2", "done": false }, { "id": 3, "title": "Apple 3", "done": false }, { "id": 4, "title": "Apple 4", "done": false }, { "id": 5, "title": "Apple 5", "done": false }, { "id": 6, "title": "Apple 6", "done": false }, { "id": 7, "title": "Apple 7", "done": false }], "text": "apple", "expect": [1, 2, 3, 4, 5] }
+    ]
+  },
   "customListActivity": {
     "about": "Section 3.3. Every vector also has due_date_filter all. Projects 20 and 21 are shared, 30 is not. Times are local wall-clock times.",
     "me": 1,
@@ -320,6 +375,30 @@
       { "name": "assigned to me in project 20", "today": "2026-10-06", "filter": { "due_date_filter": "all", "assigned": "me", "project_ids": [20] }, "expect": [1, 2] },
       { "name": "assigned to me in project 21 plus today from all projects", "today": "2026-10-06", "filter": { "due_date_filter": "all", "assigned": "me", "project_ids": [21], "include_today_all_projects": true }, "expect": [1] },
       { "name": "assigned to me due today", "today": "2026-10-06", "filter": { "due_date_filter": "today", "assigned": "me" }, "expect": [1] }
+    ]
+  },
+  "customListReminders": {
+    "about": "Section 3.2, the reminder condition. Every task is in project 20. A reminder is in Vikunja's shape: a date and time, or relative_to and relative_period. located lists the tasks with a location reminder; a vector's own located replaces it. Times are local wall-clock times.",
+    "located": [4, 6, 8],
+    "tasks": [
+      { "id": 1, "due": "2026-10-06T23:59:59", "done": false, "reminders": [{ "reminder": "2026-10-06T09:00:00" }] },
+      { "id": 2, "due": "2026-10-07T23:59:59", "done": false, "reminders": [{ "relative_to": "due_date", "relative_period": -3600 }] },
+      { "id": 3, "due": null, "done": false, "reminders": [] },
+      { "id": 4, "due": null, "done": false, "reminders": [] },
+      { "id": 5, "due": null, "done": false, "reminders": [{ "relative_to": "due_date", "relative_period": 0 }] },
+      { "id": 6, "due": null, "done": true, "reminders": [] },
+      { "id": 7, "due": "2026-10-06T23:59:59", "done": false, "reminders": [] },
+      { "id": 8, "due": null, "done": false, "reminders": [{ "reminder": "2026-10-01T08:00:00" }] }
+    ],
+    "vectors": [
+      { "name": "has a reminder", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "any" }, "expect": [1, 2, 4, 5, 8] },
+      { "name": "has a reminder including done", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "any", "include_done": true }, "expect": [1, 2, 4, 5, 6, 8] },
+      { "name": "no reminder", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "none" }, "expect": [3, 7] },
+      { "name": "no reminder including done", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "none", "include_done": true }, "expect": [3, 7] },
+      { "name": "unknown reminder value is no condition", "today": "2026-10-06", "filter": { "due_date_filter": "all", "reminder": "soon" }, "expect": [1, 2, 3, 4, 5, 7, 8] },
+      { "name": "has a reminder without location reminders", "today": "2026-10-06", "located": [], "filter": { "due_date_filter": "all", "reminder": "any" }, "expect": [1, 2, 5, 8] },
+      { "name": "no reminder without location reminders", "today": "2026-10-06", "located": [], "filter": { "due_date_filter": "all", "reminder": "none" }, "expect": [3, 4, 7] },
+      { "name": "has a reminder due today", "today": "2026-10-06", "filter": { "due_date_filter": "today", "reminder": "any" }, "expect": [1] }
     ]
   },
   "customListRule": {
@@ -400,13 +479,13 @@
     ]
   },
   "customListSort": {
-    "about": "Section 3.6. Times are local wall-clock times. expect is the order of ids.",
+    "about": "Section 3.6. Times are local wall-clock times. expect is the order of ids. A reminder is in Vikunja's shape; task 3's stored reminder is stale and is not read.",
     "tasks": [
-      {"id": 1, "title": "beta", "done": false, "priority": 2, "due": "2026-10-08T23:59:59", "position": 3},
-      {"id": 2, "title": "Alpha", "done": false, "priority": 2, "due": null, "position": 1},
-      {"id": 3, "title": "gamma", "done": true, "priority": 5, "due": "2026-10-07T23:59:59", "position": 2},
-      {"id": 4, "title": "delta", "done": false, "priority": 0, "due": "2026-10-07T23:59:59", "position": 5},
-      {"id": 5, "title": "Epsilon", "done": false, "priority": 5, "due": null, "position": 4}
+      {"id": 1, "title": "beta", "done": false, "priority": 2, "due": "2026-10-08T23:59:59", "position": 3, "reminders": [{"reminder": "2026-10-06T09:00:00"}]},
+      {"id": 2, "title": "Alpha", "done": false, "priority": 2, "due": null, "position": 1, "reminders": [{"relative_to": "due_date", "relative_period": 0}]},
+      {"id": 3, "title": "gamma", "done": true, "priority": 5, "due": "2026-10-07T23:59:59", "position": 2, "reminders": [{"reminder": "2026-10-01T08:00:00", "relative_to": "due_date", "relative_period": -86400}]},
+      {"id": 4, "title": "delta", "done": false, "priority": 0, "due": "2026-10-07T23:59:59", "position": 5, "reminders": [{"reminder": "2026-10-09T08:00:00"}, {"relative_to": "due_date", "relative_period": -3600}]},
+      {"id": 5, "title": "Epsilon", "done": false, "priority": 5, "due": null, "position": 4, "reminders": [{"relative_to": "start_date", "relative_period": 0}]}
     ],
     "vectors": [
       {"name": "priority, then due date", "filter": {"sort_by": "priority", "order_by": "desc", "then_by": [{"sort_by": "due_date", "order_by": "asc"}]}, "expect": [3, 5, 1, 2, 4]},
@@ -415,7 +494,10 @@
       {"name": "an unknown then_by key is skipped", "filter": {"sort_by": "priority", "order_by": "asc", "then_by": [{"sort_by": "hex_color", "order_by": "asc"}, {"sort_by": "title", "order_by": "desc"}]}, "expect": [4, 1, 2, 3, 5]},
       {"name": "title only", "filter": {"sort_by": "title", "order_by": "asc"}, "expect": [2, 1, 4, 5, 3]},
       {"name": "an unknown order is ascending, ties keep their order", "filter": {"sort_by": "priority", "order_by": "sideways"}, "expect": [4, 1, 2, 3, 5]},
-      {"name": "position", "filter": {"sort_by": "position", "order_by": "asc"}, "expect": [2, 3, 1, 5, 4]}
+      {"name": "position", "filter": {"sort_by": "position", "order_by": "asc"}, "expect": [2, 3, 1, 5, 4]},
+      {"name": "earliest reminder first, without one last", "filter": {"sort_by": "reminder", "order_by": "asc"}, "expect": [1, 3, 4, 2, 5]},
+      {"name": "latest reminder first, without one still last", "filter": {"sort_by": "reminder", "order_by": "desc"}, "expect": [4, 3, 1, 2, 5]},
+      {"name": "open first, then reminder", "filter": {"sort_by": "done", "order_by": "asc", "then_by": [{"sort_by": "reminder", "order_by": "asc"}]}, "expect": [1, 4, 2, 5, 3]}
     ]
   },
   "savedFilterImport": {

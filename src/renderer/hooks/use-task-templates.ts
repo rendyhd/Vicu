@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { api } from '@/lib/api'
 import { isTempTaskId } from '@/lib/pending-cache'
 import { routeForTask } from '@/lib/open-task'
+import { orderedSubtasksOnce } from '@/lib/subtask-positions'
 import { refreshTasks } from '@/lib/task-refresh'
 import type { CreateTaskPayload, Task, TaskReminder } from '@/lib/vikunja-types'
 import { useSelectionStore } from '@/stores/selection-store'
@@ -11,7 +12,6 @@ import { useTemplateEditStore } from '@/stores/template-edit-store'
 import { toast, UNDO_TOAST_MS, useToastStore } from '@/stores/toast-store'
 import { withDefaultReminder } from '../../shared/default-reminder'
 import { toLocalDate } from '../../shared/due-dates'
-import { readSubtaskOrder, sortSubtasks, subtaskOrderKey } from '../../shared/subtask-order'
 import {
   captureTemplate,
   encodeTemplate,
@@ -28,6 +28,7 @@ import { useAppConfig } from './use-app-config'
 import { useLabels } from './use-labels'
 import { useProjects } from './use-projects'
 import { useSyncedPrefs, writeSyncedPrefs } from './use-synced-prefs'
+import { placeSubtaskAtEnd } from './use-subtask-positions'
 import { useAddLabel, useCreateTask } from './use-task-mutations'
 import { t } from '../../shared/i18n'
 
@@ -42,8 +43,9 @@ async function sourceOf(task: Task, visited: Set<number>, prefs: Readonly<Record
   const result = await api.fetchTaskById(task.id)
   const full = result.success ? result.data : task
   const children: TemplateSource[] = []
-  const order = readSubtaskOrder(prefs[subtaskOrderKey(full.id)])
-  for (const child of sortSubtasks(full.related_tasks?.subtask ?? [], order)) {
+  // In the order the list shows (cross-app semantics 19.1); a template's subtasks are made in that
+  // order, which gives them rising positions, so nothing writes an order afterwards.
+  for (const child of await orderedSubtasksOnce(full, full.related_tasks?.subtask ?? [], prefs)) {
     if (visited.has(child.id)) continue
     visited.add(child.id)
     children.push(await sourceOf(child, visited, prefs))
@@ -146,6 +148,8 @@ export function useTemplateActions() {
           const child = await create(subtask, projectId, payloadOf(subtask, today))
           const relation = isTempTaskId(child.id) ? null : await api.createTaskRelation(task.id, child.id, 'subtask')
           if (!relation?.success) problems.push(t('templates.subtaskFailed', { title: task.title }))
+          // Each to the end in turn, so the subtasks keep the template's order (19.1).
+          else await placeSubtaskAtEnd(queryClient, task.id, child.id)
         } catch {
           problems.push(t('templates.subtaskFailed', { title: task.title }))
         }

@@ -64,6 +64,8 @@ export interface CustomListFilterInput {
   shared_only?: boolean
   /** Only tasks changed on the last N local days, today included; a whole number of 1 or more. */
   changed_within_days?: number
+  /** 'any' (has a reminder) or 'none'; anything else (or absent) is no condition (section 3.2). */
+  reminder?: string
   /** A condition in Vikunja's filter language (section 3.5); absent or empty is none. */
   rule?: string
   /** Whether the rule's terms also match a task without a value for their field. */
@@ -102,12 +104,27 @@ export interface CustomListContext {
   pro?: ProListContext
   /** The day weeks start on (section 2.1): where `this_week` ends and what `/w` rounds to. Absent: the account's. */
   weekStart?: WeekStart
+  /** Whether a task has a location reminder (section 11.7). Absent: none has. */
+  hasLocationReminder?: (taskId: number) => boolean
 }
 
 /** The assigned values this version knows. */
 export const ASSIGNED_VALUES = ['me', 'others', 'nobody'] as const
 /** The comments values this version knows. */
 export const COMMENTS_VALUES = ['unread', 'any'] as const
+/** The reminder values this version knows. */
+export const REMINDER_VALUES = ['any', 'none'] as const
+
+/** Whether a task has a reminder: one of Vikunja's, or a location reminder (section 3.2). */
+export function hasAnyReminder(task: CustomListTask, context: CustomListContext): boolean {
+  if ((task.reminders?.length ?? 0) > 0) return true
+  return typeof task.id === 'number' && (context.hasLocationReminder?.(task.id) ?? false)
+}
+
+/** Whether the filter has a reminder condition, so the context needs the location reminders. */
+export function hasReminderCondition(filter: CustomListFilterInput): boolean {
+  return (REMINDER_VALUES as readonly string[]).includes(filter.reminder ?? '')
+}
 
 /** `changed_within_days` when it is a condition (a whole number of 1 or more), else null. */
 export function changedWithinDays(filter: CustomListFilterInput): number | null {
@@ -227,7 +244,7 @@ export function matchesCustomList(
   return matchesForm(task, filter, dayOf(today), context) && ruleOf(filter, now, context.weekStart ?? getWeekStart())(task)
 }
 
-/** The conditions of sections 3.1 to 3.3, without the rule. */
+/** The conditions of sections 3.1 to 3.3, without the rule. The reminder condition adds no server clause. */
 function matchesForm(
   task: CustomListTask,
   filter: CustomListFilterInput,
@@ -259,6 +276,9 @@ function matchesForm(
     const taskLabels = task.labels ?? []
     if (!labelIds.some((id) => taskLabels.some((label) => label.id === id))) return false
   }
+
+  if (filter.reminder === 'any' && !hasAnyReminder(task, context)) return false
+  if (filter.reminder === 'none' && hasAnyReminder(task, context)) return false
 
   if (!matchesActivity(task, filter, day, context)) return false
   return matchesProConditions(task as ProListTask, filter, context.pro)

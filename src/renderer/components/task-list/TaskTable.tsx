@@ -1,25 +1,31 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { ArrowDown, ArrowUp, Flag } from 'lucide-react'
+import { ArrowDown, ArrowUp, Flag, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { Tooltip } from '@/components/overlay/Tooltip'
 import { useProjects } from '@/hooks/use-projects'
 import { useProLedger } from '@/hooks/use-pro-ledger'
 import { useDateFormat } from '@/hooks/use-date-format'
+import { useLocationReminders } from '@/hooks/use-location-reminders'
 import { useSelectionStore } from '@/stores/selection-store'
 import { formatLength } from '@/lib/planner-timeline'
-import { nextSortKeys, sortTable, TABLE_COLUMNS, type TableColumn, type TableSortKey, type TableValue } from '@/lib/pro/table-sort'
+import { nextSortKeys, sortTable, type TableColumn, type TableSortKey, type TableValue } from '@/lib/pro/table-sort'
 import type { Task } from '@/lib/vikunja-types'
 import { isNoDueDate, localDateOf } from '../../../shared/due-dates'
 import { estimateOf } from '../../../shared/pro/ledger'
 import { startDayOf } from '../../../shared/pro/start-dates'
-import { formatWeekdayDate } from '../../../shared/date-display'
+import { formatDateDisplay, formatWeekdayDate } from '../../../shared/date-display'
+import { earliestReminderMs } from '../../../shared/custom-list-sort'
+import { locationReminderLabel } from '../../../shared/synced-prefs'
+import { USUAL_TABLE_COLUMNS, type TableColumnKey } from '../../../shared/pro/list-conditions'
 import { useTranslation } from 'react-i18next'
 import type { TranslationKey } from '../../../shared/i18n'
 
-const HEADERS: Record<TableColumn, TranslationKey> = {
+export const TABLE_HEADERS: Record<TableColumn, TranslationKey> = {
   title: 'task.table.task',
   project: 'task.table.project',
   due: 'task.table.due',
   start: 'task.table.start',
+  reminder: 'task.table.reminder',
   estimate: 'task.table.estimate',
   priority: 'task.table.priority',
   flag: 'task.table.flag',
@@ -28,14 +34,22 @@ const HEADERS: Record<TableColumn, TranslationKey> = {
 const PRIORITY: ReadonlyArray<TranslationKey | ''> = ['', 'composer.chip.priorityLow', 'composer.chip.priorityMedium', 'composer.chip.priorityHigh', 'composer.chip.priorityUrgent', 'composer.chip.priorityDoNow']
 
 /**
- * The task table (plan 7.7.2): a list's tasks in sortable columns. A click on a header sorts by it,
- * a Shift-click adds it as the second key. Rows select like list rows (click, Mod-click, Shift-click,
+ * The task table (plan 7.7.2): a list's tasks in sortable columns. Columns sort in the order their
+ * headers were clicked (a click turns one around, the next takes it out), and Reset sort clears it. Rows select like list rows (click, Mod-click, Shift-click,
  * Space), so the selection bar and its inspector work here; Enter or a double-click opens the task in
- * the list.
+ * the list. `columns` are the ones the list chose after the title (`table_columns`, section 3.8).
  */
-export function TaskTable({ tasks, onOpen }: { tasks: readonly Task[]; onOpen: (task: Task) => void }) {
+export function TaskTable({ tasks, onOpen, columns = USUAL_TABLE_COLUMNS }: {
+  tasks: readonly Task[]
+  onOpen: (task: Task) => void
+  columns?: readonly TableColumnKey[]
+}) {
   const { t } = useTranslation()
-  const [keys, setKeys] = useState<TableSortKey[]>([])
+  const shownColumns: TableColumn[] = useMemo(() => ['title', ...columns], [columns])
+  const [chosenKeys, setKeys] = useState<TableSortKey[]>([])
+  // A column taken away no longer sorts the table.
+  const keys = useMemo(() => chosenKeys.filter((key) => shownColumns.includes(key.column)), [chosenKeys, shownColumns])
+  const { reminderFor } = useLocationReminders()
   const { data: projects } = useProjects()
   const { ledger } = useProLedger()
   const fmt = useDateFormat()
@@ -51,6 +65,7 @@ export function TaskTable({ tasks, onOpen }: { tasks: readonly Task[]; onOpen: (
       case 'project': return projectTitle.get(task.project_id) ?? null
       case 'due': return isNoDueDate(task.due_date) ? null : localDateOf(task.due_date)
       case 'start': return startDayOf(task)
+      case 'reminder': return earliestReminderMs(task)
       case 'estimate': return estimateOf(ledger, task.id)
       case 'priority': return task.priority ? task.priority : null
       case 'flag': return task.is_favorite ? 1 : null
@@ -60,10 +75,15 @@ export function TaskTable({ tasks, onOpen }: { tasks: readonly Task[]; onOpen: (
 
   const show = (task: Task, column: TableColumn): string => {
     const value = valueOf(task, column)
-    if (value === null) return ''
+    if (value === null) {
+      // A reminder at a place has no time: the column names the place.
+      const place = column === 'reminder' ? reminderFor(task.id) : null
+      return place ? locationReminderLabel(place.trigger, place.placeName) : ''
+    }
     switch (column) {
       case 'due':
       case 'start': return formatWeekdayDate(new Date(`${value}T12:00:00`), new Date(), fmt)
+      case 'reminder': return formatDateDisplay('row', new Date(value as number), new Date(), false, fmt)
       case 'estimate': return formatLength(value as number)
       case 'priority': { const key = PRIORITY[value as number]; return key ? t(key) : String(value) }
       case 'flag': return ''
@@ -118,20 +138,38 @@ export function TaskTable({ tasks, onOpen }: { tasks: readonly Task[]; onOpen: (
       <table role="grid" aria-label={t('task.table.tasks')} aria-multiselectable="true" className="w-full border-collapse text-meta">
         <thead>
           <tr className="border-b border-border text-left text-text-secondary">
-            {TABLE_COLUMNS.map((column) => {
+            {shownColumns.map((column) => {
               const sort = sortOf(column)
               return (
                 <th key={column} scope="col" aria-sort={sort?.index === 0 ? (sort.desc ? 'descending' : 'ascending') : 'none'} className={cn('py-1.5 pr-3 font-medium', column === 'title' && 'w-full')}>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 rounded-control px-1 hover:bg-bg-hover hover:text-text"
-                    title={t('task.table.sortTip')}
-                    onClick={(event) => setKeys((current) => nextSortKeys(current, column, event.shiftKey))}
-                  >
-                    {t(HEADERS[column])}
-                    {sort && (sort.desc ? <ArrowDown className="h-3 w-3" aria-hidden /> : <ArrowUp className="h-3 w-3" aria-hidden />)}
-                    {sort?.index === 1 && <span className="text-caption" aria-label={t('task.table.secondKey')}>2</span>}
-                  </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-control px-1 hover:bg-bg-hover hover:text-text"
+                      title={t('task.table.sortTipInOrder')}
+                      data-sort-column={column}
+                      onClick={() => setKeys(nextSortKeys(keys, column))}
+                    >
+                      {t(TABLE_HEADERS[column])}
+                      {sort && (sort.desc ? <ArrowDown className="h-3 w-3" aria-hidden /> : <ArrowUp className="h-3 w-3" aria-hidden />)}
+                      {sort && keys.length > 1 && (
+                        <span className="text-caption" data-sort-place aria-label={t('task.table.sortPlace', { n: sort.index + 1 })}>{sort.index + 1}</span>
+                      )}
+                    </button>
+                    {column === 'title' && keys.length > 0 && (
+                      <Tooltip label={t('task.table.resetSort')}>
+                        <button
+                          type="button"
+                          aria-label={t('task.table.resetSort')}
+                          data-reset-sort
+                          onClick={() => setKeys([])}
+                          className="rounded-control p-1 text-text-secondary hover:bg-bg-hover hover:text-text"
+                        >
+                          <RotateCcw className="h-3 w-3" aria-hidden />
+                        </button>
+                      </Tooltip>
+                    )}
+                  </div>
                 </th>
               )
             })}
@@ -152,7 +190,7 @@ export function TaskTable({ tasks, onOpen }: { tasks: readonly Task[]; onOpen: (
                 onKeyDown={onKeyDown(task, index)}
                 className={cn('cursor-default border-b border-border text-text', isSelected ? 'bg-bg-selected' : 'hover:bg-bg-hover', task.done && 'text-text-secondary line-through')}
               >
-                {TABLE_COLUMNS.map((column) => (
+                {shownColumns.map((column) => (
                   <td key={column} className={cn('py-1.5 pr-3', column === 'title' ? 'max-w-0 truncate' : 'whitespace-nowrap text-text-secondary')}>
                     {column === 'flag'
                       ? task.is_favorite && <Flag role="img" aria-label={t('task.row.flagged')} className="h-3 w-3 fill-accent-orange text-accent-orange" />

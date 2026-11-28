@@ -10,7 +10,8 @@ import { useCustomListContext } from '@/hooks/use-custom-list-context'
 import { matchesCustomList } from '@/lib/custom-list-filter'
 import { toLocalDate } from '@/lib/due-dates'
 import type { CustomListFilter } from '@/lib/vikunja-types'
-import { GROUP_BY_VALUES, ROW_FIELDS, hasProCondition, readGroupBy, readRowFields, type RowField } from '../../../shared/pro/list-conditions'
+import { GROUP_BY_VALUES, ROW_FIELDS, TABLE_COLUMN_KEYS, hasProCondition, readGroupBy, readRowFields, readTableColumns, shownTableColumns, type RowField, type TableColumnKey } from '../../../shared/pro/list-conditions'
+import { TABLE_HEADERS } from '@/components/task-list/TaskTable'
 
 const SELECT = 'w-full rounded-control border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-primary)]'
 const LABEL = 'mb-1 block text-xs text-[var(--text-secondary)]'
@@ -60,6 +61,7 @@ export const LIST_STARTERS: ListStarter[] = [
 export function useShowsProSection(filter: CustomListFilter): boolean {
   const power = usePro().layer('power')
   return power || hasProCondition(filter) || readGroupBy(filter.group_by) !== 'none' || readRowFields(filter.row_fields) !== null
+    || readTableColumns(filter.table_columns) !== null
 }
 
 /**
@@ -82,6 +84,11 @@ export function ProListSection({ filter, onChange }: { filter: CustomListFilter;
   const toggleField = (field: RowField, on: boolean) => {
     const next = ROW_FIELDS.filter((value) => (value === field ? on : shownFields.includes(value)))
     set({ row_fields: next })
+  }
+  const chosenColumns = readTableColumns(filter.table_columns)
+  const shownColumns = shownTableColumns(filter.table_columns)
+  const toggleColumn = (column: TableColumnKey, on: boolean) => {
+    set({ table_columns: TABLE_COLUMN_KEYS.filter((key) => (key === column ? on : shownColumns.includes(key))) })
   }
   const flagged = typeof filter.flagged === 'boolean' ? String(filter.flagged) : ''
   const selectedPeople = Array.isArray(filter.person) ? filter.person : []
@@ -178,6 +185,22 @@ export function ProListSection({ filter, onChange }: { filter: CustomListFilter;
           {fields && (
             <button type="button" className="text-xs text-accent-blue hover:underline" onClick={() => set({ row_fields: undefined })}>
               {t('pro.listSection.usualFields')}
+            </button>
+          )}
+        </div>
+      </div>
+      <div>
+        <span className={LABEL}>{t('pro.listSection.tableShows')}</span>
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {TABLE_COLUMN_KEYS.map((column) => (
+            <label key={column} className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--text-primary)]">
+              <input type="checkbox" className="accent-accent-blue" checked={shownColumns.includes(column)} onChange={(e) => toggleColumn(column, e.target.checked)} />
+              {t(TABLE_HEADERS[column])}
+            </label>
+          ))}
+          {chosenColumns && (
+            <button type="button" className="text-xs text-accent-blue hover:underline" onClick={() => set({ table_columns: undefined })}>
+              {t('pro.listSection.usualColumns')}
             </button>
           )}
         </div>

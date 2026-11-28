@@ -11,6 +11,7 @@ import { useAppConfig } from './use-app-config'
 import { useLabels } from './use-labels'
 import { useLocationReminders } from './use-location-reminders'
 import { useAddLabel, useCreateLabel, useCreateTask } from './use-task-mutations'
+import { placeSubtaskAtEnd } from './use-subtask-positions'
 
 /**
  * Creates checked drafts (dictation's cards, Ask's create proposals) through the composer's create
@@ -38,6 +39,8 @@ export function useAddDrafts(): (drafts: readonly CheckedDraft[], parent?: Task 
       createSubtaskRelation: async (parentId, childId) => {
         const res = await api.createTaskRelation(parentId, childId, 'subtask')
         if (!res.success) throw new Error(res.error)
+        // Vikunja puts a new task first: each goes to the end in turn (19.1).
+        await placeSubtaskAtEnd(qc, parentId, childId)
       },
       setDescription: async (task, description) => { await sendTaskPatch(task.id, { description }, task.title) },
       setLocationReminder: (taskId, placeId, trigger) => setReminder(taskId, placeId, trigger, DEFAULT_LOCATION_RADIUS),

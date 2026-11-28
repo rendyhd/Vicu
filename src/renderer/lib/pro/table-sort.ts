@@ -1,8 +1,9 @@
-// The task table's sort (plan 7.7.2): a click on a column sorts by it (again: the other way), a
-// Shift-click makes it the second key. Values that are missing go last in both directions, and equal
-// rows keep the list's own order.
+// The task table's sort (plan 7.7.2): the columns sort in the order they were clicked. A click on
+// a column that does not sort yet adds it after the others, ascending; the next click turns it
+// descending, the one after takes it out. Values that are missing go last in both directions, and
+// rows equal on every key keep the list's own order.
 
-export const TABLE_COLUMNS = ['title', 'project', 'due', 'start', 'estimate', 'priority', 'flag'] as const
+export const TABLE_COLUMNS = ['title', 'project', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'] as const
 export type TableColumn = (typeof TABLE_COLUMNS)[number]
 
 export interface TableSortKey {
@@ -10,14 +11,11 @@ export interface TableSortKey {
   desc: boolean
 }
 
-export function nextSortKeys(keys: readonly TableSortKey[], column: TableColumn, shift: boolean): TableSortKey[] {
-  const [first, second] = keys
-  if (!shift || !first) {
-    return first?.column === column ? [{ column, desc: !first.desc }] : [{ column, desc: false }]
-  }
-  if (first.column === column) return [{ column, desc: !first.desc }, ...(second ? [second] : [])]
-  if (second?.column === column) return [first, { column, desc: !second.desc }]
-  return [first, { column, desc: false }]
+export function nextSortKeys(keys: readonly TableSortKey[], column: TableColumn): TableSortKey[] {
+  const index = keys.findIndex((key) => key.column === column)
+  if (index < 0) return [...keys, { column, desc: false }]
+  if (!keys[index].desc) return keys.map((key, i) => (i === index ? { column, desc: true } : key))
+  return keys.filter((_, i) => i !== index)
 }
 
 export type TableValue = string | number | null

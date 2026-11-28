@@ -127,6 +127,7 @@ these fields:
 | `comments` | string, optional | `unread` or `any` (section 3.3). Absent means no condition. |
 | `shared_only` | boolean, optional | Only tasks of shared projects (section 3.3). Absent means `false`. |
 | `changed_within_days` | whole number, optional | Only tasks changed on the last N local days, today included (section 3.3). Absent means no condition. |
+| `reminder` | string, optional | `any` or `none` (section 3.2). Absent means no condition. |
 | `rule` | string, optional | A condition in Vikunja's filter language (section 3.5). Absent or empty means no rule. |
 | `rule_include_nulls` | boolean, optional | Whether a condition of the rule also matches a task without a value for its field (section 3.5). Absent means `false`. |
 | `then_by` | array, optional | Further sort keys after `sort_by` and `order_by`, each `{ "sort_by", "order_by" }` (section 3.6). Absent means none. |
@@ -138,10 +139,10 @@ object `{ "project_id", "view_id" }` of whole numbers, when it was imported from
 custom-list document gains `imported_saved_filters` at its top level: the ids of every saved filter
 any device imported, as an array of whole numbers (section 3.7).
 
-Apps write `assigned`, `comments`, `shared_only`, `changed_within_days`, `rule`,
+Apps write `assigned`, `comments`, `shared_only`, `changed_within_days`, `reminder`, `rule`,
 `rule_include_nulls`, `then_by`, `saved_filter_id`, `project_view` and `import_base` only when they
-are set. A string value of `assigned` or `comments` that this version does not know is kept as it
-is and is no condition, like a `due_date_filter` from a newer app.
+are set. A string value of `assigned`, `comments` or `reminder` that this version does not know is
+kept as it is and is no condition, like a `due_date_filter` from a newer app.
 
 Both apps' protocol normalizers must **preserve unknown fields** in list values and filters
 from now on, so a future field added by one app survives a round trip through the other.
@@ -180,6 +181,15 @@ with a local due date before T are included too. `overdue`, `has_due_date`, `no_
   window still applies to every task.
 - `priority_filter` keeps tasks whose priority is in the list.
 - `label_ids` keeps tasks with at least one of the labels.
+- `reminder: any` keeps tasks with a reminder: at least one entry in the task's `reminders` (a
+  date and time, or one relative to the due, start or end date, whether or not that date is set),
+  or a location reminder this device knows (section 11.7: the synced `location_reminder.<taskId>`
+  entry, and on a phone a reminder at a spot kept only on that phone). These are the tasks whose
+  rows show the bell. `reminder: none` keeps tasks with neither. Another string is no condition.
+  The server cannot see location reminders, so the condition adds no server clause and is
+  applied on the device only. Vectors: the `customListReminders` block of the fixture (its tasks
+  with `reminders` in Vikunja's shape, and `located`, the ids of the tasks with a location
+  reminder; a vector's own `located` replaces the block's).
 - Evaluate all conditions on the full task set **before** hiding nested subtasks. A subtask
   that matches is shown even when its parent doesn't. The same applies to Tag views.
 
@@ -322,13 +332,20 @@ lists rules that must be rejected.
 A list sorts by `sort_by` and `order_by`, then by each `then_by` entry in turn; tasks that tie on
 every key keep their order. Sort keys: `due_date`, `start_date`, `end_date`, `done_at`, `created`,
 `updated` (dates: a task without the date comes last whichever the order), `priority`,
-`percent_done`, `done` (open before done when ascending), `id`, `title` (ignoring case) and
-`position`. A `then_by` entry with a key this version does not know is skipped; a `sort_by` it
+`percent_done`, `done` (open before done when ascending), `id`, `title` (ignoring case),
+`position` and `reminder`. A `then_by` entry with a key this version does not know is skipped; a `sort_by` it
 does not know keeps the fallback (most recently updated first). `order_by` is `asc` or `desc`, and
 anything else is `asc`.
 
-Vectors: `customListSort` gives tasks, a filter's `sort_by`, `order_by` and `then_by`, and the
-order of ids.
+`reminder` sorts by the task's earliest reminder. A reminder relative to a date is that date plus
+`relative_period` seconds, worked out on the device (the `reminder` the server stores next to it
+goes stale when the date moves, so it is not read), and has no time while that date is not set; any
+other reminder is its `reminder`. Like the dates, a task without a reminder time comes last
+whichever the order; a location reminder (section 11.7) has no time. It is sorted on the device
+only, as the server cannot sort by it.
+
+Vectors: `customListSort` gives tasks (`reminders` in Vikunja's shape), a filter's `sort_by`,
+`order_by` and `then_by`, and the order of ids.
 
 ### 3.7 Saved filters
 
@@ -448,6 +465,7 @@ not (section 10.8), and never sent to the server: the server filter stays a supe
 | `person` | label ids | the open promise's person, or one of the task's labels, is one of them |
 | `group_by` | `project`, `label`, `person`, `due`, `start`, `flagged`, `none` | how the list groups its rows; another value is `none` |
 | `row_fields` | an array of `project`, `labels`, `due`, `start`, `estimate`, `flag`, `notes` | what rows show, in that order; unknown entries are left out |
+| `table_columns` | an array of `project`, `due`, `start`, `reminder`, `estimate`, `priority`, `flag` | the columns a task table shows after the title, always in that order; unknown entries are left out. Absent: all but `reminder`. `reminder` is the earliest reminder time (section 3.6); a task with only a location reminder shows its place. Only desktop has the table; Android keeps the key |
 
 A device that does not have what a condition reads yet (the ledger, the synced preferences) treats
 it as no condition, like a version that does not know it (O5). The list editor shows the Pro section
@@ -1540,7 +1558,8 @@ A key is added here, in both repos, in the release that starts writing it.
 | `category.project.<projectId>` | the id of the category a top-level project is in, or `null`; section 13 | no category |
 | `project_icon.<projectId>` | `"none"`: the project is drawn without its folder icon and its name starts where the icon would be; or `null`. Any other value acts as the default and is kept | the folder |
 | `template.<id>` | a task template, or `null` (removed); section 18 | none |
-| `subtask_order.<taskId>` | the ids of a task's subtasks in the order the person dragged them, or `null`; section 19 | the server's order |
+| `subtask_order.<taskId>` | version 1 of a task's subtask order: subtask ids in order, or `null`. Read until the next move, never written again; section 19.1 | the positions |
+| `subtask_done.<taskId>` | `"end"`: done subtasks after the open ones; `"hide"`: done subtasks hidden behind a line; or `null`. Any other value acts as the default and is kept; section 19.2 | in their place |
 | `event.<id>` | one of your Events (`title`, `start`, `time`, `minutes`, `repeat`, `until`, `skips`, `busy`), or `null` (deleted); section 20.3 | none |
 | `week_start` | `"sunday"` or `"saturday"`: the day weeks start on, or `null`. Any other value acts as the default and is kept; section 2.1 | `"monday"` |
 | `weekly_review.last` | the local date the last weekly review was finished, `"YYYY-MM-DD"`; section 14.7 | never done |
@@ -2242,23 +2261,115 @@ keeps its fields and its own subtasks.
 times, and what is saved), `apply` (a template and today, what the new task gets) and `read` (entry
 values that are or are not templates).
 
-## 19. Subtask order
+## 19. Subtask lists
 
-Vikunja keeps no order among a task's subtasks that both apps could write, so the order a person
-drags is kept per parent in the synced preferences: `subtask_order.<taskId>` holds subtask ids. It
-belongs to the account: other people on a shared project, and Vikunja's own web app, see the server's
-order.
+A task's subtasks are a list of their own: a shopping list per store, steps of a job. Two people on a
+shared project work on the same list, so its order lives on the server where both read it, and an
+open list is read again while it is on screen.
 
-- Ids listed come first, in the listed order. Subtasks not listed follow, in the server's order. Ids
-  that are not subtasks any more are ignored and dropped by the next write.
-- Written only when the person moves a subtask: the whole visible order. A value that is not a list
-  of numbers acts as the default and is kept until then.
-- A subtask or parent that exists only on this device has no id to write, so it cannot be moved until
-  it has reached the server.
+### 19.1 Order
 
-Done subtasks stay where they are in the order.
+Vikunja keeps a `position` per task and per project view, and everyone who can see a project reads
+the same positions. The order of a task's subtasks is their positions in the **order view** of the
+parent's project:
 
-`subtaskOrder` in `cross-app-semantics-v1.json` holds the vectors.
+- The order view is the project's first view of kind `table` (lowest view `position`, then lowest
+  id), else its first view of kind `list`. A list view usually has the filter `done = false`, which
+  hides done subtasks; a table view usually has none, so it can give every subtask its position.
+  Vikunja's own table view sorts by its columns and never shows these positions.
+- **Reading.** One request: the order view's tasks with `filter=id in <ids>`, the ids being the
+  subtasks in the parent's project. A subtask's position is the `position` that answer gives it. A
+  position of 0 or less, or none (the view's filter hides it, it is in another project, it has not
+  been read), is **no position**. Vikunja gives a task moved in from another project position 0, so
+  a task that moves in when it is made a subtask (section 24.1) comes after the others.
+- **Sorting.** Subtasks with a position come first, by position; equal positions keep the server's
+  order (the order of `related_tasks.subtask`). Subtasks with no position follow in the server's
+  order.
+- **Moving** one subtask (a drag, Move up, Move down, Move to top, Move to bottom) writes one
+  position, with `PUT /tasks/{id}/position` and the order view's id: the middle between its new
+  neighbours' positions; half of the first position at the top; the last position plus 65536 at the
+  bottom. When a neighbour has no position, or the two neighbours are less than 1 apart, the whole
+  list is **renumbered** instead: every subtask in the parent's project, in the new order, gets
+  65536 times its place counted from 1, written one at a time.
+- **New subtasks.** Vikunja gives a new task half of the lowest position in each view, which would put
+  every new subtask first. So the app that makes a subtask (the add field, a template, a brain dump
+  or Duplicate) moves it to the end, as Move to bottom does, as soon as it has its server id; a create
+  queued offline is moved when it is sent. Several made in one go are moved in the order they were
+  made. Duplicate moves the copy to just after the original instead (19.4). A subtask made elsewhere
+  (Vikunja's web app, another tool) comes first until someone moves it.
+- **Sort A to Z** renumbers the list by title: compared ignoring case and accents in the reader's
+  locale, equal titles keeping their order. **Done to the end** renumbers the open subtasks in their
+  order, then the done ones in theirs. Both change the order for everyone, like a move.
+- Moving needs write access to the parent's project, and only subtasks in that project can be moved.
+  A subtask or parent that exists only on this device has no id, so it cannot be moved until it has
+  reached the server.
+- **Version 1** kept the order in the account's synced preference `subtask_order.<taskId>` (ids in
+  order). While a task has that entry, it orders the list instead of the positions: listed ids
+  first, in the listed order, the rest after in the server's order; anything in it that is not a
+  number is ignored, and a value that is not a list acts as no entry. The next move, sort or Done to
+  the end renumbers the list (the order shown after the change) and then writes the entry `null`.
+  Nothing writes `subtask_order` any more.
+
+`subtaskOrder` in `cross-app-semantics-v1.json` holds the vectors: `orderView`, `sort`, `legacy`,
+`move`, `sortAZ` and `doneToEnd`.
+
+### 19.2 Done subtasks
+
+Where done subtasks are shown is the person's own choice per list, the synced preference
+`subtask_done.<taskId>` (section 11.3); it never changes the order.
+
+- `null`, the default: done subtasks stay in their place in the order.
+- `"end"` (Keep done at the end): the open subtasks first, then the done ones under a heading
+  **Done**, each in the order.
+- `"hide"` (Hide done): only the open subtasks; a line **3 done** after them shows the done ones, at
+  the end, until the list is closed.
+- Any other value acts as the default and is kept.
+- A subtask that becomes done while the list is on screen, by this person or anyone else, stays where
+  it is until the list is opened again, shown as done. One that is reopened goes back to its place
+  at once.
+
+`subtaskOrder.done` holds the vectors.
+
+### 19.3 Finding a subtask
+
+The field that adds a subtask also finds one. Once its text has a character that is not a space:
+
+- The subtasks whose title contains the text are listed under the field, ignoring case and accents
+  (both decomposed, combining marks dropped, then lower case without a locale; the text is trimmed):
+  open ones first, then done ones, each in the list's order, at most 5.
+- A done one offers **Untick**, which reopens it and clears the field. An open one is only shown, so
+  nothing gets added twice by mistake.
+- Done or Enter still adds the text as a new subtask, as before, and the field stays open for the
+  next one.
+
+The desktop also has **Find** above the list, which shows only the subtasks that match by the same
+rule. `subtaskOrder.find` holds the vectors.
+
+### 19.4 A subtask's menu
+
+A subtask row has a menu: right-click or its More button on the desktop, a long press on the phone
+(keep holding and move to drag it instead). It holds Move to top and Move to bottom (and Move up and
+Move down on the desktop), Duplicate, Open, Remove from parent (section 24) and Delete.
+
+- **Duplicate** copies the subtask as section 15 copies a task, makes the copy a subtask of the same
+  parent, and places it right after the original (19.1).
+- **Delete** is the app's ordinary task delete, with its confirmation setting.
+- A move is offered only where the subtask can go, and none to a person without write access.
+
+### 19.5 Reading an open list again
+
+While a task's editor (phone) or open task card (desktop) is on screen, the app is in front and the
+screen is on, the task and its subtasks' positions are read again every **15 seconds**. Leaving the
+task, or the app going to the background, stops it; coming back reads at once and then every 15
+seconds again. No other list is read more often for this.
+
+- A read is skipped while the person drags a subtask, while a field of that task has unsaved text,
+  and while changes to that task or its subtasks wait to be sent.
+- What a read brings is taken in by the ordinary rules: the editor keeps edits that are not saved
+  yet, and the notes rule of the description format applies.
+- On a shared project (section 9.1), a subtask someone else made that arrives while the list is on
+  screen shows their name after its title (`created_by`, section 9.3) until the list is opened again.
+  Vikunja does not record who completed a task, so a tick carries no name.
 
 ## 20. Events and calendars
 
@@ -3424,8 +3535,9 @@ needs write access to the parent. The server refuses a change that would make a 
 - **Project.** When the parent is in another project, the task moves to the parent's project, where a
   new subtask would be made. When the parent's project is not known, the task stays. Its own
   subtasks stay its subtasks and stay where they are, as with any project move.
-- **Order.** The parent's subtask order (section 19) is not written: the task is not listed in it, so
-  it comes after the subtasks that are.
+- **Order.** No position is written. A task that moves into the parent's project gets position 0
+  there, which is no position (section 19.1), so it comes after the subtasks that have one; a task
+  already in that project keeps its position.
 - **Undo** puts back what was sent: it deletes the new relation (when one was added), adds the old
   parents back, and moves the task back to its project (when it moved).
 

@@ -59,6 +59,7 @@ import { namedLabelIds, planNewTaskWork } from '@/lib/work-new-task'
 import { useWorkMode } from './use-work-mode'
 import { useOpenTask } from './use-open-task'
 import { SYNCED_PREFS_QUERY_KEY, writeSyncedPrefs } from './use-synced-prefs'
+import { placeSubtaskAtEnd } from './use-subtask-positions'
 import type { SyncedPrefsSnapshot } from '../../shared/synced-prefs'
 import { WORK_LABEL_KEY, readWorkLabel, readWorkProjectEntry, workProjectKey } from '../../shared/work-scope'
 import { queuedUploadText, queuedUploadsText } from '@/lib/waiting-uploads'
@@ -245,6 +246,8 @@ export function useCreateSubtask() {
         'subtask'
       )
       if (!relationResult.success) throw apiError(relationResult)
+      // Vikunja puts a new task first; the new subtask goes to the end of its list (19.1).
+      await placeSubtaskAtEnd(qc, parentTask.id, childTask.id)
 
       return childTask
     },

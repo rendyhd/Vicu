@@ -109,3 +109,11 @@ describe('the "today" window of a custom list', () => {
     })
   })
 })
+
+describe('a custom list sorted by reminder', () => {
+  it('asks the server for an order it has, as the device sorts by reminder (section 3.6)', () => {
+    const params = buildViewerFilterParams({ ...base, sort_by: 'reminder', order_by: 'desc' }, new Date(2026, 9, 6, 10, 0))
+    expect(params.sort_by).toBe('updated')
+    expect(params.order_by).toBe('desc')
+  })
+})

@@ -130,6 +130,7 @@ const KNOWN_FILTER_KEYS: ReadonlySet<string> = new Set([
   'comments',
   'shared_only',
   'changed_within_days',
+  'reminder',
   'rule',
   'rule_include_nulls',
   'then_by',
@@ -192,11 +193,11 @@ function normalizeImportBase(value: unknown): unknown {
  * The canonical form of a synced list: known fields are validated and defaulted, and unknown
  * fields (list value and filter) are carried over untouched so a field added by another app
  * survives a round trip through this one. `include_overdue` is only written when it was set;
- * `assigned` and `comments` when they are a non-empty string (a value from a newer app is kept),
+ * `assigned`, `comments` and `reminder` when they are a non-empty string (a value from a newer app is kept),
  * `shared_only` when true and `changed_within_days` when it is a whole number of 1 or more.
  */
 export function normalizeWireList(value: CustomListWire): CustomListWire {
-  const { assigned, comments, rule } = value.filter
+  const { assigned, comments, reminder, rule } = value.filter
   const changedDays = changedWithinDays(value.filter)
   const thenBy = normalizeThenBy(value.filter.then_by)
   const savedFilterId = value.saved_filter_id
@@ -220,6 +221,7 @@ export function normalizeWireList(value: CustomListWire): CustomListWire {
       ...(typeof comments === 'string' && comments ? { comments } : {}),
       ...(value.filter.shared_only === true ? { shared_only: true } : {}),
       ...(changedDays !== null ? { changed_within_days: changedDays } : {}),
+      ...(typeof reminder === 'string' && reminder ? { reminder } : {}),
       ...(typeof rule === 'string' && rule.trim() !== '' ? { rule } : {}),
       ...(value.filter.rule_include_nulls === true ? { rule_include_nulls: true } : {}),
       ...(thenBy.length > 0 ? { then_by: thenBy } : {}),
