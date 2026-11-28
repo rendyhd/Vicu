@@ -31,6 +31,7 @@ import { blockOf, dueRepeatsBlockDay } from '../../../shared/time-blocks'
 import { useRowView } from './RowViewContext'
 import { PriorityMark } from '@/components/shared/PriorityMark'
 import { SubtaskList } from './SubtaskList'
+import { useOpenTaskRefresh } from '@/hooks/use-open-task-refresh'
 import { TaskDescription, type TaskDescriptionImages } from './TaskDescription'
 import { getTitlePasteImages, type ClipboardImage } from '@/lib/clipboard-images'
 import { TaskContextMenu } from './TaskContextMenu'
@@ -187,6 +188,8 @@ function NestBand({ task }: { task: Task }) {
 
 interface TaskTitleEditorHandle {
   save: () => boolean
+  /** The title holds text that is not saved yet. */
+  isDirty: () => boolean
 }
 
 interface TaskTitleEditorProps {
@@ -333,7 +336,7 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
       createLabel,
     ])
 
-    useImperativeHandle(ref, () => ({ save }), [save])
+    useImperativeHandle(ref, () => ({ save, isDirty: () => dirtyRef.current }), [save])
 
     return (
       <div
@@ -541,6 +544,9 @@ function TaskRowInner({
   const descEditorRef = useRef<Editor | null>(null)
   const descBaselineRef = useRef<string | null>(null)
   const descImagesRef = useRef<TaskDescriptionImages | null>(null)
+  // Cross-app semantics 19.5: the open card is read again every 15 seconds, unless one of its fields
+  // holds unsaved text or a subtask is being dragged.
+  const subtaskBusyRef = useRef(false)
   // Images pasted in the title land in the notes after their upload; the notes are saved then,
   // because the title's own save only sends the notes when the title changed too.
   const [saveNotesAfterPaste, setSaveNotesAfterPaste] = useState(0)
@@ -576,6 +582,10 @@ function TaskRowInner({
   useEffect(() => {
     if (!isExpanded) descBaselineRef.current = null
   }, [isExpanded])
+  useOpenTaskRefresh(task.id, isExpanded, () =>
+    subtaskBusyRef.current
+    || titleEditorRef.current?.isDirty() === true
+    || hasUnsavedNotes({ edit: editDescriptionRef.current, baseline: descBaselineRef.current }))
 
   const saveTaskChanges = useCallback((titleChanges: Partial<Task> = {}) => {
     const changes: Partial<Task> = { ...titleChanges }
@@ -1143,7 +1153,7 @@ function TaskRowInner({
 
       {/* Existing subtasks stay visible; the action button toggles the add input. */}
       <div className="col-start-2">
-        <SubtaskList parentTask={task} showInput={activePopover === 'subtasks'} />
+        <SubtaskList parentTask={task} showInput={activePopover === 'subtasks'} busyRef={subtaskBusyRef} />
       </div>
 
       {/* Properties: chips for what is set, quiet "+" buttons for what is not; Info and Delete under More. */}

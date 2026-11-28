@@ -13,6 +13,7 @@ import type { Task } from '@/lib/vikunja-types'
 import { useDateFormat } from '@/hooks/use-date-format'
 import { useGroups } from '@/hooks/use-groups'
 import { useProjects } from '@/hooks/use-projects'
+import { placeSubtaskAtEnd } from '@/hooks/use-subtask-positions'
 import { usePlanData, useProjectPlans, type PlanData } from '@/hooks/use-project-plans'
 import { useSelectionStore } from '@/stores/selection-store'
 import { toast } from '@/stores/toast-store'
@@ -194,6 +195,8 @@ function PlanPage({ projectId, projectTitle, project, plan, data }: PlanPageProp
     }
     const result = await api.createTaskRelation(item.id, created.id, 'subtask')
     if (!result.success) toast.error(t('pro.plan.milestoneLinkFailed', { title: created.title, error: result.error }))
+    // Vikunja puts a new task first; the milestone goes to the end of its item's list (19.1).
+    else await placeSubtaskAtEnd(queryClient, item.id, created.id)
     refreshTasks(queryClient)
   }
 
