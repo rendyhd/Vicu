@@ -13,7 +13,7 @@ import { canonicalJson, isOwnTask } from '../shared/hidden-tasks'
 import { TEMPLATE_KEY_PREFIX, readTemplate } from '../shared/task-templates'
 import { DEFAULT_WEEK_START, WEEK_START_KEY, readWeekStart, setWeekStart } from '../shared/week-start'
 import { EVENT_KEY_PREFIX, readPlanEvent } from '../shared/plan-events'
-import { readSubtaskOrder } from '../shared/subtask-order'
+import { readSubtaskDone } from '../shared/subtask-order'
 import { PRO_AREA_KEY, readProArea } from '../shared/pro/settings'
 import { WORK_LABEL_KEY, isWorkProArea, isWritableWorkValue, workProjectIdOfKey } from '../shared/work-scope'
 import { readPlan } from '../shared/pro/project-plan'
@@ -288,9 +288,11 @@ export function isWritablePref(key: unknown, value: unknown): key is string {
   // are kept with it), and the category a top-level project is in.
   if (categoryIdOfKey(key) !== null) return value === null || readCategoryPref(value) !== null
   if (projectIdOfCategoryKey(key) !== null) return value === null || isCategoryId(value)
-  // A task template (section 18) and the order of a task's subtasks (section 19).
+  // A task template (section 18); a task's subtasks (section 19): version 1 of their order, which is
+  // only ever cleared now, and where done subtasks show.
   if (key.startsWith(TEMPLATE_KEY_PREFIX) && key.length > TEMPLATE_KEY_PREFIX.length) return value === null || readTemplate(value) !== null
-  if (/^subtask_order\.\d+$/.test(key)) return value === null || (Array.isArray(value) && readSubtaskOrder(value).length === value.length)
+  if (/^subtask_order\.\d+$/.test(key)) return value === null
+  if (/^subtask_done\.\d+$/.test(key)) return value === null || readSubtaskDone(value) !== null
   // An Event of the Plan screen (proof of concept, plan-events.ts).
   if (key.startsWith(EVENT_KEY_PREFIX) && key.length > EVENT_KEY_PREFIX.length) return value === null || readPlanEvent(value) !== null
   // Work and Personal (section 22): the work label and the projects that are work.

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { duplicateMessage, duplicateTask, duplicationRoots, type DuplicateResult } from '@/lib/duplicate-task'
 import { isTempTaskId } from '@/lib/pending-cache'
+import { orderedSubtasksOnce } from '@/lib/subtask-positions'
 import { taskDescendants } from '@/lib/task-hierarchy'
 import { refreshTasks } from '@/lib/task-refresh'
 import type { Task } from '@/lib/vikunja-types'
@@ -10,6 +11,9 @@ import { UNDO_TOAST_MS, useToastStore, type ToastAction } from '@/stores/toast-s
 import { useToggleAssignee } from './use-assignee-mutations'
 import { useOpenTask } from './use-open-task'
 import { useProjectAccessMap } from './use-project-access'
+import { SYNCED_PREFS_QUERY_KEY } from './use-synced-prefs'
+import { placeSubtaskAtEnd } from './use-subtask-positions'
+import type { SyncedPrefsSnapshot } from '../../shared/synced-prefs'
 import { useAddLabel, useCreateTask, useDeleteTask } from './use-task-mutations'
 import { t } from '../../shared/i18n'
 
@@ -52,8 +56,15 @@ export function useDuplicateTasks(): (tasks: readonly Task[]) => Promise<Task[]>
           createSubtaskRelation: async (parentId, childId) => {
             const res = await api.createTaskRelation(parentId, childId, 'subtask')
             if (!res.success) throw new Error(res.error)
+            // The copies keep the original's order: each goes to the end in turn (19.1).
+            await placeSubtaskAtEnd(qc, parentId, childId)
           },
-          subtasksOf: (original) => Promise.all((original.related_tasks?.subtask ?? []).map(fullTask)),
+          // In the order the list shows (cross-app semantics 19.1): made in that order, the copies get rising positions.
+          subtasksOf: async (original) => orderedSubtasksOnce(
+            original,
+            await Promise.all((original.related_tasks?.subtask ?? []).map(fullTask)),
+            qc.getQueryData<SyncedPrefsSnapshot>(SYNCED_PREFS_QUERY_KEY)?.values ?? {},
+          ),
           isShared: (projectId) => access.get(projectId)?.shared === true,
         })
         results.push(result)
