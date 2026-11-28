@@ -171,9 +171,11 @@ describe('the script', () => {
     expect(parseAnswer('nothing here')).toBeNull()
   })
 
-  it.runIf(process.platform === 'win32')('answers its status on Windows without starting Outlook', () => {
+  // The script answers in under a second, but a busy CI runner can take more than 30 s to start
+  // Windows PowerShell while the rest of the suite runs, so the limit is generous and it tries twice.
+  it.runIf(process.platform === 'win32')('answers its status on Windows without starting Outlook', { timeout: 200000, retry: 1 }, () => {
     const script = join(process.cwd(), 'resources', 'outlook', 'outlook-calendar.ps1')
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Command', 'status'], { encoding: 'utf8', timeout: 30000, windowsHide: true })
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Command', 'status'], { encoding: 'utf8', timeout: 90000, windowsHide: true })
     expect(['missing', 'closed', 'running']).toContain((parseAnswer(out) as { state: string }).state)
-  }, 40000)
+  })
 })
