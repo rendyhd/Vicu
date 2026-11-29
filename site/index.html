@@ -6,7 +6,7 @@
     <title>Vicu · A calm, fast task manager for Vikunja</title>
     <meta
       name="description"
-      content="Vicu is a task manager for your own Vikunja server, on Windows, macOS, Linux, Android, iPhone and iPad. Capture from anywhere, plan your day in Today, turn a ramble into tasks with an optional assistant on the AI model you choose, and keep every device in step. Free and open source."
+      content="Vicu is a task manager for your own Vikunja server, on Windows, macOS, Linux, Android, iPhone and iPad. Capture from anywhere, plan your day on a timeline next to your calendar, turn a ramble into tasks with an optional assistant on the AI model you choose, and keep every device in step. Also in a browser, hosted next to your Vikunja. Free and open source."
     />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)" />
@@ -100,12 +100,12 @@
         <nav class="nav" aria-label="Sections">
           <a href="#tour">Tour</a>
           <a href="#capture">Capture</a>
-          <a href="#assistant">Assistant</a>
+          <a href="#plan">Plan</a>
           <a href="#organize">Organize</a>
-          <a href="#mobile">Mobile</a>
-          <a href="#desktop">Desktop</a>
-          <a href="#faq">FAQ</a>
+          <a href="#pro">Pro</a>
+          <a href="#web">Web</a>
           <a href="guide/">Guide</a>
+          <a href="whats-new/">What's new</a>
         </nav>
         <div class="header-actions">
           <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark">
@@ -138,6 +138,7 @@
               <span class="pill"><svg aria-hidden="true"><use href="#i-linux" /></svg>Linux</span>
               <span class="pill"><svg aria-hidden="true"><use href="#i-android" /></svg>Android</span>
               <span class="pill"><svg aria-hidden="true"><use href="#i-phone" /></svg>iPhone and iPad</span>
+              <span class="pill"><svg aria-hidden="true"><use href="#i-monitor" /></svg>A browser</span>
             </div>
             <p class="hero-note">Free and open source. Works with any <a href="https://vikunja.io/">Vikunja</a> 2.4 server, your own or Vikunja Cloud.</p>
           </div>
@@ -484,7 +485,7 @@
             <article class="card" style="--k: var(--c-inbox)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-folder" /></svg></span>
               <h3>Areas and projects</h3>
-              <p>Top-level areas with projects inside, progress rings and open counts. Drag to nest or reorder, with Undo.</p>
+              <p>Top-level areas with projects inside, progress rings and open counts. Drag to nest or reorder, with Undo. Show finished tasks at the end of a project if you like.</p>
             </article>
             <article class="card" style="--k: var(--c-upcoming)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-grid" /></svg></span>
@@ -499,7 +500,7 @@
             <article class="card" style="--k: var(--c-review)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-filter" /></svg></span>
               <h3>Custom lists</h3>
-              <p>Your own views by project, label, due window, priority, recent changes, assignee or unread comments.</p>
+              <p>Your own views by project, label, due window, priority, reminders, recent changes, assignee or unread comments, or a rule in Vikunja's filter syntax. Vikunja's saved filters come in as lists.</p>
             </article>
             <article class="card" style="--k: var(--c-today)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-tag" /></svg></span>
@@ -514,7 +515,22 @@
             <article class="card" style="--k: var(--c-upcoming)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-review" /></svg></span>
               <h3>Project review</h3>
-              <p>Step through your projects on a cadence to keep them current. The status syncs across devices.</p>
+              <p>Step through your projects on a cadence to keep them current, each with its health and its next step. The status syncs across devices.</p>
+            </article>
+            <article class="card" style="--k: var(--c-anytime)">
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-check" /></svg></span>
+              <h3>Guided organizing</h3>
+              <p>Sort the Inbox, overdue tasks or what has waited for months one card at a time, then Undo all if you change your mind. A weekly review takes you through it in order.</p>
+            </article>
+            <article class="card" style="--k: var(--c-today)">
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-layers" /></svg></span>
+              <h3>Work and Personal</h3>
+              <p>One account for both. Mark your work projects or a work label, then switch a device between All, Work and Personal to see only what fits the moment.</p>
+            </article>
+            <article class="card" style="--k: var(--c-routines)">
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-repeat" /></svg></span>
+              <h3>Templates</h3>
+              <p>Save a task with its notes, labels, reminders and subtasks as a template, and start the next one from it. Templates reach your other devices.</p>
             </article>
             <article class="card" style="--k: var(--c-logbook)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-sort" /></svg></span>
@@ -557,7 +573,9 @@
             <ul class="checks" style="--k: var(--c-logbook)">
               <li><strong>One When panel</strong> for every date: type "next friday 9am", pick a quick choice, or move through the calendar with the keyboard.</li>
               <li><strong>A second to change your mind.</strong> A finished task stays for five seconds, then collapses. One Undo covers a run of them.</li>
-              <li><strong>Notes, checklists and subtasks</strong>, rich text and links, pasted images and attachments.</li>
+              <li><strong>Notes, checklists and subtasks</strong>, rich text and links, pasted images and attachments. Type or paste Markdown and it becomes formatting; pictures open in a viewer.</li>
+              <li><strong>Subtasks in order</strong>: drag them, sort them, find one, or make a task a subtask of another by dropping it on it.</li>
+              <li><strong>Duplicate</strong> a task with everything on it, or save it as a template.</li>
               <li><strong>Repeating tasks</strong> on any interval; Undo puts the dates back.</li>
               <li><strong>Reminders</strong> at a time, before the due date, or by default on every new dated task.</li>
               <li><strong>Several at once</strong>: select tasks to schedule, move, label, complete or delete them together.</li>
@@ -571,8 +589,48 @@
         </div>
       </section>
 
+      <!-- Plan -->
+      <section class="section" id="plan" aria-labelledby="plan-title">
+        <div class="wrap split split--flip">
+          <div class="stack stack--lg">
+            <div class="stack">
+              <p class="kicker" style="--k: var(--c-upcoming)">Plan</p>
+              <h2 id="plan-title" class="h2">Give your day a shape.</h2>
+            </div>
+            <p class="lead">
+              Turn on the Plan screen and your tasks sit beside a timeline for the day, three days or the week. Drop a task on a
+              time, drag its edges, or just type <code>tomorrow at 3pm for 30m</code>.
+            </p>
+            <ul class="checks" style="--k: var(--c-upcoming)">
+              <li><strong>Plan my day.</strong> From yesterday's leftovers to a finished day in four steps. Nothing is placed until you accept, and Undo all puts it back. The assistant can suggest times if you set it up.</li>
+              <li><strong>Your calendar beside it.</strong> Your own events, one-off or repeating, and calendars you connect: a calendar link, CalDAV, Microsoft 365, Google, Mac calendars, classic Outlook or a calendar file. Read only, and Busy only if you prefer.</li>
+              <li><strong>Blocks that belong to the task.</strong> A block is the task's own start and end, so your phone and Vikunja's web app see it too.</li>
+              <li><strong>Fit</strong> gives the day's tasks without a time the next free slots, with Undo.</li>
+            </ul>
+            <p class="muted" style="font-size: 14px">Off until you turn it on in Settings. <a href="guide/plan/">How Plan works</a> and <a href="guide/calendars/">events and calendars</a>.</p>
+          </div>
+          <div class="planner reveal" role="img" aria-label="A day on the Plan screen from 9:00 to 14:00: a Stand-up event, a block to write the Q4 plan, a block to call the plumber, lunch with Ana from the calendar, and a block to review Maya's draft. A red line marks the time now, 10:20.">
+            <div class="planner-head"><span>Today</span><small>45 min free</small></div>
+            <div class="planner-grid">
+              <span class="pl-hour" style="--h: 0"><span>9:00</span></span>
+              <span class="pl-hour" style="--h: 1"><span>10:00</span></span>
+              <span class="pl-hour" style="--h: 2"><span>11:00</span></span>
+              <span class="pl-hour" style="--h: 3"><span>12:00</span></span>
+              <span class="pl-hour" style="--h: 4"><span>13:00</span></span>
+              <span class="pl-hour" style="--h: 5"><span>14:00</span></span>
+              <span class="pl-item pl-event" style="--s: 0; --l: 30"><svg class="i" aria-hidden="true"><use href="#i-calendar" /></svg>Stand-up<small>Work calendar</small></span>
+              <span class="pl-item" style="--s: 30; --l: 90; --k: var(--c-inbox)"><span class="circle"></span>Write the Q4 plan<small>Work · 1 h 30</small></span>
+              <span class="pl-item" style="--s: 120; --l: 30; --k: var(--c-anytime)"><span class="circle"></span>Call the plumber<small>Home</small></span>
+              <span class="pl-item pl-event" style="--s: 180; --l: 60"><svg class="i" aria-hidden="true"><use href="#i-calendar" /></svg>Lunch with Ana<small>Personal calendar</small></span>
+              <span class="pl-item" style="--s: 240; --l: 45; --k: var(--c-review)"><span class="circle"></span>Review Maya's draft<small>Website · 45 min</small></span>
+              <span class="pl-now" style="--s: 80"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Reminders and sharing -->
-      <section class="section" id="together" aria-labelledby="together-title">
+      <section class="section section--alt" id="together" aria-labelledby="together-title">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker" style="--k: var(--c-routines)">Reminders and sharing</p>
@@ -608,6 +666,60 @@
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-filter" /></svg></span>
               <h3>Lists for shared work</h3>
               <p>Assigned to me, Waiting on others, Unread comments, Changed this week: custom lists that keep a team in step.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pro -->
+      <section class="section" id="pro" aria-labelledby="pro-title">
+        <div class="wrap">
+          <div class="split">
+            <div class="stack stack--lg">
+              <div class="stack">
+                <p class="kicker" style="--k: var(--brand-ink)">Vicu Pro</p>
+                <h2 id="pro-title" class="h2">For when you lead work with others.</h2>
+              </div>
+              <p class="lead">
+                Optional tools for keeping track of what people promised you, what can move now and what your team is working
+                on. Free and built in. Pro is off until you turn it on, you choose the parts you want, and with it off Vicu is
+                exactly as before.
+              </p>
+              <ul class="checks" style="--k: var(--brand-ink)">
+                <li><strong>Turning it off writes nothing.</strong> Turn it on again and everything is where it was, on your own server.</li>
+                <li><strong>On the phone too</strong> for what you need on the go: available tasks, promises and people.</li>
+              </ul>
+              <div class="hero-actions">
+                <a class="btn btn--ghost" href="guide/pro/">What Pro does</a>
+              </div>
+            </div>
+            <figure class="reveal">
+              <a class="window" href="guide/pro/#watch-the-tour">
+                <img src="assets/video/pro-getting-started.webp" width="1280" height="800" loading="lazy" alt="The start of the Vicu Pro tour video." />
+              </a>
+              <figcaption class="muted" style="font-size: 13.5px; margin-top: 10px; text-align: center">Watch the tour in the guide</figcaption>
+            </figure>
+          </div>
+          <div class="cards reveal" style="margin-top: 40px">
+            <article class="card" style="--k: var(--c-logbook)">
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-check" /></svg></span>
+              <h3>Know what you can do now</h3>
+              <p>Available, Remaining or All on every list, and each row says why a task waits: a start date, another task, a step-by-step project or on hold. Flags, estimates and Focus.</p>
+            </article>
+            <article class="card" style="--k: var(--c-routines)">
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-users" /></svg></span>
+              <h3>Promises and people</h3>
+              <p>"Jan: send the deck friday" is Jan's promise to you. Verdicts when they are due, Waiting on, a page per person with a 1:1 agenda, groups with sessions and recaps, and 90-day plans.</p>
+            </article>
+            <article class="card" style="--k: var(--c-review)">
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-grid" /></svg></span>
+              <h3>Portfolio</h3>
+              <p>Initiatives with a cap, a rank and parking, readiness, escalations when a promise slips twice, and a Sponsor desk with a one-pager to share.</p>
+            </article>
+            <article class="card" style="--k: var(--c-inbox)">
+              <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-filter" /></svg></span>
+              <h3>Power tools</h3>
+              <p>Pro conditions and grouping in custom lists, a sortable table with the columns you pick, an inspector for a selection, and a weekly execution review.</p>
             </article>
           </div>
         </div>
@@ -700,8 +812,51 @@
         </div>
       </section>
 
+      <!-- Web -->
+      <section class="section section--alt" id="web" aria-labelledby="web-title">
+        <div class="wrap split">
+          <div class="stack stack--lg">
+            <div class="stack">
+              <p class="kicker" style="--k: var(--c-anytime)">Vicu web</p>
+              <h2 id="web-title" class="h2">Can't install an app? Open it in a browser.</h2>
+            </div>
+            <p class="lead">
+              Vicu web is the desktop app's main window as a website, for a computer where you cannot or may not install
+              anything. You host it yourself as a small container next to your Vikunja server. There is no public Vicu web
+              address.
+            </p>
+            <ul class="checks" style="--k: var(--c-anytime)">
+              <li><strong>The same Vicu.</strong> Lists, projects, Plan with your own events, routines, custom lists, comments, sharing, guided sessions and Pro, on the same account as your other devices.</li>
+              <li><strong>What needs a program on the computer stays out:</strong> offline use, the assistant and voice, connected calendars, Quick Entry and Quick View, the browser and Obsidian links.</li>
+              <li><strong>Reminders</strong> are browser notifications while a Vicu tab is open.</li>
+              <li><strong>Made for desktop browsers.</strong> On a phone, use the phone app.</li>
+            </ul>
+          </div>
+          <div class="stack reveal">
+            <div class="terminal">
+              <p class="terminal-label">Run it next to Vikunja</p>
+              <pre><code>docker run -d --name vicu-web -p 8080:8080 \
+  -e VIKUNJA_URL=http://vikunja:3456 \
+  ghcr.io/rendyhd/vicu-web:latest</code></pre>
+            </div>
+            <dl class="web-facts">
+              <div><dt><code>VIKUNJA_URL</code></dt><dd>Where the container reaches Vikunja. An internal address is fine; browsers never see it.</dd></div>
+              <div><dt>Port 8080</dt><dd>The app and Vikunja's API on one address. Put your reverse proxy with HTTPS in front.</dd></div>
+              <div><dt>Tags</dt><dd><code>latest</code> is the newest release, a version such as <code>3.0</code> stays on that line, <code>edge</code> follows development. For x64 and arm64.</dd></div>
+              <div><dt>Single sign-on</dt><dd>Add <code>https://&lt;your address&gt;/auth/openid/&lt;provider&gt;</code> as a redirect address at your identity provider.</dd></div>
+            </dl>
+            <p class="muted" style="font-size: 14px">
+              Start from a compose file: <a href="https://github.com/rendyhd/Vicu/blob/main/docker/web/docker-compose.example.yml">with a new Vikunja</a> or
+              <a href="https://github.com/rendyhd/Vicu/blob/main/docker/web/docker-compose.traefik.example.yml">next to yours, behind Traefik</a>.
+              <a href="https://github.com/rendyhd/Vicu/blob/main/docs/web.md">The hosting guide</a> covers HTTPS, sign-in and what the browser keeps;
+              <a href="guide/web/">the user guide</a> what it is like to use.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <!-- Sync -->
-      <section class="section section--alt" id="sync" aria-labelledby="sync-title">
+      <section class="section" id="sync" aria-labelledby="sync-title">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker" style="--k: var(--c-anytime)">Sync and offline</p>
@@ -721,7 +876,7 @@
             <article class="card" style="--k: var(--c-review)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-sparkle" /></svg></span>
               <h3>Settings that follow you</h3>
-              <p>Your Inbox, task orders, project categories, custom lists, places and location reminders are the same on every device.</p>
+              <p>Your Inbox, week start, task orders, project categories, custom lists, templates, places and location reminders are the same on every device.</p>
             </article>
             <article class="card" style="--k: var(--c-logbook)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-lock" /></svg></span>
@@ -733,7 +888,7 @@
       </section>
 
       <!-- Look and feel -->
-      <section class="section" id="look" aria-labelledby="look-title">
+      <section class="section section--alt" id="look" aria-labelledby="look-title">
         <div class="wrap split split--flip">
           <div class="stack stack--lg">
             <div class="stack">
@@ -755,12 +910,12 @@
       </section>
 
       <!-- Download -->
-      <section class="section section--alt" id="download" aria-labelledby="download-title">
+      <section class="section" id="download" aria-labelledby="download-title">
         <div class="wrap">
           <div class="section-head section-head--center">
             <p class="kicker">Get Vicu</p>
             <h2 id="download-title" class="h2">Free, on every device you use.</h2>
-            <p class="lead">Desktop builds are on GitHub and tell you when an update is out. The mobile apps are in public beta.</p>
+            <p class="lead">Desktop builds are on GitHub and tell you when an update is out. The mobile apps are in public beta. See <a href="whats-new/">what's new</a> in each release.</p>
           </div>
           <div class="downloads reveal">
             <div class="dl">
@@ -794,6 +949,12 @@
               <a class="btn btn--primary btn--small" href="https://github.com/rendyhd/Vicu-Mobile#get-vicu">Get the beta</a>
               <a class="alt" href="https://github.com/rendyhd/Vicu-Mobile/releases/latest">Download the APK</a>
             </div>
+            <div class="dl">
+              <svg class="i" aria-hidden="true"><use href="#i-monitor" /></svg>
+              <h3>In a browser</h3>
+              <p>Vicu web, a container you host next to your Vikunja. x64 and arm64.</p>
+              <a class="btn btn--primary btn--small" href="#web">Set it up</a>
+            </div>
           </div>
           <dl class="reqs reveal">
             <div class="req">
@@ -813,7 +974,7 @@
       </section>
 
       <!-- FAQ -->
-      <section class="section" id="faq" aria-labelledby="faq-title">
+      <section class="section section--alt" id="faq" aria-labelledby="faq-title">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker" style="--k: var(--c-inbox)">Questions</p>
@@ -849,6 +1010,18 @@
               <div><p>No. The assistant is optional and off until you set it up; everything else, voice input included, works without it. If you turn it on, you bring your own provider and key, or a model running on your own machine, and requests go straight from your device to that provider. The key stays on the device and is never synced.</p></div>
             </details>
             <details>
+              <summary>Can I use Vicu in a browser?</summary>
+              <div><p>Yes, with <a href="#web">Vicu web</a>: a container you or your organization host next to a Vikunja server, opened in a desktop browser. It needs a connection and leaves out what needs a program on the computer, such as the assistant and Quick Entry.</p></div>
+            </details>
+            <details>
+              <summary>What is Vicu Pro, and does it cost anything?</summary>
+              <div><p>It is free and built in, like the rest of Vicu. <a href="guide/pro/">Vicu Pro</a> adds tools for leading work with others: promises, people, a portfolio and power tools. It is off until you turn it on, and turning it off writes nothing.</p></div>
+            </details>
+            <details>
+              <summary>Can Vicu show my calendar?</summary>
+              <div><p>On the Plan screen. Add your own events, or connect a calendar link, CalDAV, Microsoft 365, Google, Mac calendars, classic Outlook or a calendar file. Connected calendars are read only and stay on that device. See <a href="guide/calendars/">events and calendars</a>.</p></div>
+            </details>
+            <details>
               <summary>Does voice input work everywhere?</summary>
               <div><p>On Android, iPhone, iPad, macOS and Windows. On Linux, holding + opens the composer instead.</p></div>
             </details>
@@ -860,11 +1033,11 @@
         </div>
       </section>
 
-      <section class="section section--alt" aria-labelledby="cta-title">
+      <section class="section" aria-labelledby="cta-title">
         <div class="wrap cta">
           <img src="assets/img/brand/vicu-256.webp" alt="" width="84" height="84" loading="lazy" />
           <h2 id="cta-title" class="h2">Clear your head. Keep your day.</h2>
-          <p class="lead">Vicu for Windows, macOS, Linux, Android, iPhone and iPad.</p>
+          <p class="lead">Vicu for Windows, macOS, Linux, Android, iPhone, iPad and your browser.</p>
           <div class="hero-actions">
             <a class="btn btn--primary" href="#download"><svg aria-hidden="true"><use href="#i-download" /></svg>Get Vicu</a>
             <a class="btn btn--ghost" href="https://github.com/rendyhd/Vicu"><svg aria-hidden="true"><use href="#i-github" /></svg>View on GitHub</a>
@@ -882,7 +1055,7 @@
           <a href="guide/pro/">Vicu Pro</a>
           <a href="https://github.com/rendyhd/Vicu">Desktop on GitHub</a>
           <a href="https://github.com/rendyhd/Vicu-Mobile">Mobile on GitHub</a>
-          <a href="https://github.com/rendyhd/Vicu/releases">Release notes</a>
+          <a href="whats-new/">What's new</a>
           <a href="https://github.com/rendyhd/Vicu-Mobile/blob/main/docs/privacy-policy.md">Privacy</a>
           <a href="https://vikunja.io/">Vikunja</a>
           <a href="https://ko-fi.com/rendyhd">Support on Ko-fi</a>

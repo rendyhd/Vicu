@@ -1,0 +1,22 @@
+{
+  "_comment": "The releases on the website's What's new page (site/whats-new/), newest first. Each names its notes file (docs/releases/v<version>.md), the day it was published and a short title. Add a line when a release is published, then run npm run site:guide. phone: false when the phone app has no release of that version.",
+  "releases": [
+    { "version": "2.8.0", "date": "2026-11-11", "title": "Saved filters, Markdown notes and offline files" },
+    { "version": "2.7.0", "date": "2026-11-07", "title": "Day planner, templates and search filters" },
+    { "version": "2.6.3", "date": "2026-11-04", "title": "Comments on every task and roomier rows" },
+    { "version": "2.6.2", "date": "2026-10-31", "title": "Duplicate tasks and a shorter Today" },
+    { "version": "2.6.1", "date": "2026-10-29", "title": "Sign in with a passkey" },
+    { "version": "2.6.0", "date": "2026-10-29", "title": "Your computer by name, and list icons you can see" },
+    { "version": "2.5.1", "date": "2026-10-27", "title": "Guided organizing and the weekly review", "phone": false },
+    { "version": "2.5.0", "date": "2026-10-26", "title": "An assistant with your own model" },
+    { "version": "2.4.0", "date": "2026-10-24", "title": "Share a routine" },
+    { "version": "2.3.0", "date": "2026-10-22", "title": "Say a task, get reminded at a place" },
+    { "version": "2.2.0", "date": "2026-10-18", "title": "Your settings follow you" },
+    { "version": "2.0.1", "date": "2026-10-11", "title": "Fixes for API token sign-ins" },
+    { "version": "2.0.0", "date": "2026-10-11", "title": "Share projects with your household" },
+    { "version": "1.10.1", "date": "2026-10-10", "title": "Projects in the sidebar and in Settings" },
+    { "version": "1.10.0", "date": "2026-10-09", "title": "One design with the phone app" },
+    { "version": "1.9.0", "date": "2026-10-09", "title": "Same meaning on every device, no lost work" },
+    { "version": "1.8.1", "date": "2026-09-24", "title": "Smoother task editing" }
+  ]
+}

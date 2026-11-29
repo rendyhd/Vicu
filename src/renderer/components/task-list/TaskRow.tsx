@@ -83,6 +83,11 @@ interface TaskRowProps {
   nestedDepth?: number
   parentProjectId?: number
   /**
+   * A nested row: the task it is drawn under. Dragging the row out from under it into the list
+   * takes it out of that parent (cross-app semantics 24.6).
+   */
+  parentTask?: Pick<Task, 'id' | 'title'>
+  /**
    * Set by a list view when the task is alone in its project group (no group header): the project
    * goes on the row's meta line, unless the view is that project (`RowViewContext`).
    */
@@ -97,6 +102,8 @@ function sameRowProps(a: TaskRowProps, b: TaskRowProps): boolean {
     a.inSortableList === b.inSortableList &&
     a.nestedDepth === b.nestedDepth &&
     a.parentProjectId === b.parentProjectId &&
+    a.parentTask?.id === b.parentTask?.id &&
+    a.parentTask?.title === b.parentTask?.title &&
     a.projectMeta?.title === b.projectMeta?.title &&
     a.projectMeta?.color === b.projectMeta?.color
   )
@@ -150,10 +157,10 @@ function useSortableRow(task: Task, sortable: boolean): DragBehavior {
   }
 }
 
-function useDraggableRow(task: Task): DragBehavior {
+function useDraggableRow(task: Task, parentTask?: Pick<Task, 'id' | 'title'>): DragBehavior {
   const draggable = useDraggable({
     id: `task-${task.id}`,
-    data: { type: 'task', task },
+    data: { type: 'task', task, parentTaskId: parentTask?.id, parentTitle: parentTask?.title },
   })
   return {
     listeners: draggable.listeners,
@@ -1061,6 +1068,7 @@ function TaskRowInner({
           sortable={false}
           nestedDepth={nestedDepth + 1}
           parentProjectId={task.project_id}
+          parentTask={task}
         />
       ))}
       {hasOpenedSubtask && !(canExpandSubtasks && subtasksExpanded) && (
@@ -1074,6 +1082,7 @@ function TaskRowInner({
   return (
     <div
       data-task-id={task.id}
+      data-task-card=""
       role="listitem"
       className={cn(
         // Two columns, the checkbox and the body: the notes, subtasks and property bar sit under the title.
@@ -1214,7 +1223,7 @@ const SortableTaskRow = memo(function SortableTaskRow(props: TaskRowProps) {
 }, sameRowProps)
 
 const DraggableTaskRow = memo(function DraggableTaskRow(props: TaskRowProps) {
-  const drag = useDraggableRow(props.task)
+  const drag = useDraggableRow(props.task, props.parentTask)
   return <TaskRowInner task={props.task} nestedDepth={props.nestedDepth} parentProjectId={props.parentProjectId} projectMeta={props.projectMeta} drag={drag} />
 }, sameRowProps)
 
@@ -1237,6 +1246,7 @@ function OpenedSubtaskRows({ parent, nestedDepth }: { parent: Task; nestedDepth:
             sortable={false}
             nestedDepth={nestedDepth + 1}
             parentProjectId={parent.project_id}
+            parentTask={parent}
           />
         ))}
     </>

@@ -3423,7 +3423,8 @@
       "already": "It is already a subtask of “{{parent}}”.",
       "removed": "“{{title}}” is a task of its own again",
       "undo": "Undo",
-      "dropOnto": "Subtask of “{{title}}”"
+      "dropOnto": "Subtask of “{{title}}”",
+      "dropOutOf": "Out of “{{title}}”"
     },
     "row": {
       "titlePlaceholder": "Task title",

@@ -52,7 +52,20 @@ docker run -d --name vicu-web -p 8080:8080 \
   ghcr.io/rendyhd/vicu-web:latest
 ```
 
-Or build the image from a checkout (the only way until an image has been published to `ghcr.io`):
+The image is built and published by GitHub Actions (`.github/workflows/web-image.yml`) for x64 and
+arm64:
+
+| Tag | What it is |
+|---|---|
+| `latest` | The newest stable release. |
+| `3.0`, `3.0.0` | The newest release of a version line, or one exact release (a pre-release gets only its own version). |
+| `edge` | The newest commit on `main`. For trying what comes next, not for people who rely on it. |
+
+Pin a version line such as `3.0` to update on your own schedule; `docker compose pull` then fetches
+the newest release of that line. What changed in each release is on
+[What's new](https://vicutodo.app/whats-new/).
+
+Or build the image from a checkout:
 
 ```
 docker build -f docker/web/Dockerfile -t vicu-web .

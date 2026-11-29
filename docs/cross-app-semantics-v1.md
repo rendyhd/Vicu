@@ -1283,7 +1283,8 @@ exist in the API and are left out on purpose.
   member with that username, else its `data-label`, else its text without the leading "@", else
   the `data-id`. Its content is not shown otherwise.
 - `<br>` is a line break. The end of a `p`, `div`, `li`, `blockquote`, `pre` or `h1` to `h6` element
-  is a line break when more text follows. Every other tag is dropped and its text kept, except
+  is a line break when more text follows. Every other tag is dropped and its text kept (links
+  below), except
   `script` and `style`, whose content is dropped. Character references are decoded (`&amp;`
   `&lt;` `&gt;` `&quot;` `&#39;` `&apos;` `&nbsp;` and numeric ones; any other stays as written). A
   line break character inside text is a space. A `<` that does not start a tag, a comment or a
@@ -1293,10 +1294,29 @@ exist in the API and are left out on purpose.
   of whitespace while a line break is pending (the indentation between blocks) is dropped.
 - Spaces, tabs, no-break spaces and line breaks at the start and end are removed. Plain
   "@username" text stays text.
+- **Links** (rendyhd/Vicu#79). An `a` that is not an attachment (below) is a link when its `href`
+  qualifies the way a Markdown link destination does (description format, "Markdown input", inline
+  rule 4: trimmed, `http://` or `https://` followed by at least one character, or `mailto:` followed
+  by at least one character, case-insensitive, with no whitespace or control character). It is a
+  segment of its own with `link` (the trimmed `href`) and `text`: the element's text read as above
+  with every tag inside it dropped (`br` and block ends included, `script` and `style` content
+  dropped), line break characters as spaces, trimmed; the `href` when that is empty. Like a mention
+  it takes a pending line break before it. Any other `a` is dropped and its text kept. Other
+  attributes (`target`, `rel`, `title`) are not read.
+- **Bare addresses**. In each text segment, after everything above, an `http://` or `https://`
+  address at the start of the segment or after whitespace or `(` is a link segment whose `link` and
+  `text` are the address. It is found as in Markdown input inline rule 6: it runs to whitespace or
+  `<`, trailing `.,:;!?'"*_~` and a `)` with no `(` to match are removed, repeatedly, and something
+  must follow `//`. Text inside a link segment is never read this way. A bare address keeps the
+  comment plain (it is text), and the editor gets it as written.
 - A comment is in the **plain form** when its only elements are `p`, `br` and `mention-user`. Only
   those can be edited in Vicu: the editor gets the text with each mention as "@" + `data-id`, and
-  saving encodes it again as above. Other comments (rich text from Vikunja's web editor) are
-  shown as text and can be deleted, not edited, so no formatting is lost.
+  saving encodes it again as above. Other comments (rich text from Vikunja's web editor, links
+  among them) are shown as text and links and can be deleted, not edited, so no formatting is lost.
+- **Showing a link**: in the accent colour and underlined, so it reads as a link without the colour;
+  a click or tap opens it in the system's browser or mail app (Vicu web: a new tab), never inside
+  the app and never with the app's sign-in. A screen reader reads it as a link. What the composer
+  writes is unchanged: an address typed in a comment is sent as text and shown as a bare address.
 
 **Attachments in a comment** (fixture `collaboration.attachments`). The API has no file field on a
 comment. A file in a comment is a task attachment that the comment's HTML points at, the way
@@ -1320,8 +1340,8 @@ Vikunja's web editor inserts an image, so it is also listed in the task's attach
   (its `href`) is an attachment when the address ends in `/tasks/{task}/attachments/{attachment}`, a
   query or fragment aside, and `{task}` is the task the comment belongs to. The rest of the address
   is not used: apps fetch by id, from their own server with their own sign-in. Any other `img` is
-  dropped and any other `a` stays its text, as above, and nothing else in a comment is ever fetched,
-  so a comment cannot send the token elsewhere or learn who read it.
+  dropped and any other `a` is a link or its text, as above, and nothing else in a comment is ever
+  fetched, so a comment cannot send the token elsewhere or learn who read it.
 - **Segments**: an attachment is a segment in reading order, with its `attachment` id, `image` (true
   for an `img`), `url` as written, and `name`: the `alt`, else the `title`, of an `img`, or the text
   of an `a`, trimmed; it can be empty. Text next to an attachment loses the spaces and line breaks
@@ -3580,8 +3600,19 @@ this device is related once its create has reached the server.
   subtask's menu in the card and in the task menu of a task that has a parent. Dragging a row onto
   the middle of another row makes it that row's subtask: the row under the pointer is outlined and
   the dragged chip says whose subtask it becomes; the top and bottom quarter of a row still reorder.
+  A subtask dragged out from under its parent is taken out of it as in 24.4: in the open card, a
+  subtask let go outside the card (a drop inside still reorders, and a lone subtask can be dragged
+  too); in a list that shows subtasks under their parent, a subtask row let go on a place in the
+  list (the edge of a row, a section header or a section's end), where it is then placed as any
+  task dropped there would be. A drop among its sibling rows or beside the list changes nothing.
+  While the drop would take it out, the dragged chip says "Out of" and the parent's title.
 - **Mobile:** "Make subtask of..." in a task's long-press menu and the task sheet, "Remove from
-  parent" where a task shows its parent.
+  parent" where a task shows its parent. While a subtask is held in the task sheet, a drop zone
+  takes the place of the Complete button; letting go over it takes the subtask out of the parent as
+  in 24.4 and leaves the order as it was before the drag. The list does not scroll on its own while
+  the finger is over the zone.
+- **Both:** dragging a subtask out needs write access to the parent, and it shows the same message
+  with Undo as "Remove from parent".
 
 ### 24.7 Vectors
 
