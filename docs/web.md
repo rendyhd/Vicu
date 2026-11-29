@@ -42,6 +42,8 @@ With Docker Compose, next to a new Vikunja (see `docker/web/docker-compose.examp
 docker compose -f docker/web/docker-compose.example.yml up -d
 ```
 
+Every [release](https://github.com/rendyhd/Vicu/releases) carries both compose files with its own image in them, `vicu-web-docker-compose.yml` and `vicu-web-docker-compose.traefik.yml`.
+
 Next to a Vikunja you already run, behind Traefik: `docker/web/docker-compose.traefik.example.yml`
 (the address, the entry point and the shared network are the three things to change). Or with
 any other reverse proxy:
