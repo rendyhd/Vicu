@@ -56,6 +56,22 @@ jobs:
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # The release names the Vicu web image of this tag (published by web-image.yml, which the same
+      # tag starts) and carries the two compose files with that image in them. scripts/release-web.mjs
+      # writes the notes with that section and the files; publish-release waits for the image.
+      - name: Prepare the release notes and the Vicu web compose files
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          PRERELEASE: ${{ steps.kind.outputs.prerelease }}
+        run: |
+          IMAGE="ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/vicu-web"
+          # Release notes are read from the repository at the tagged commit.
+          NOTES_FILE="docs/releases/${TAG}.md"
+          NOTES_ARG=()
+          if [[ -f "$NOTES_FILE" ]]; then NOTES_ARG=(--notes "$NOTES_FILE"); fi
+          node scripts/release-web.mjs --tag "$TAG" --prerelease "$PRERELEASE"             --image "$IMAGE" --repo "$REPO" --out "$RUNNER_TEMP/release" "${NOTES_ARG[@]}"
+
       - name: Ensure draft release exists
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,8 +79,11 @@ jobs:
           REPO: ${{ github.repository }}
           PRERELEASE: ${{ steps.kind.outputs.prerelease }}
         run: |
+          OUT="$RUNNER_TEMP/release"
+          ASSETS=("$OUT/vicu-web-docker-compose.yml" "$OUT/vicu-web-docker-compose.traefik.yml")
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            echo "Release $TAG already exists, skipping create."
+            echo "Release $TAG already exists, skipping create; refreshing the compose files."
+            gh release upload "$TAG" --repo "$REPO" --clobber "${ASSETS[@]}"
             exit 0
           fi
           if [[ "$PRERELEASE" == "true" ]]; then
@@ -72,19 +91,11 @@ jobs:
           else
             PRERELEASE_FLAG=
           fi
-          # Release notes are read from the repository at the tagged commit.
-          NOTES_FILE="docs/releases/${TAG}.md"
-          if [[ -f "$NOTES_FILE" ]]; then
-            NOTES_ARGS=(--notes-file "$NOTES_FILE")
-          else
-            NOTES_ARGS=(--generate-notes)
-          fi
-          gh release create "$TAG" \
-            --repo "$REPO" \
-            --draft \
-            $PRERELEASE_FLAG \
-            --title "$TAG" \
-            "${NOTES_ARGS[@]}"
+          # Without a notes file in docs/releases, notes.md is only the Vicu web section and GitHub
+          # generates the rest.
+          NOTES_ARGS=(--notes-file "$OUT/notes.md")
+          if [[ ! -f "docs/releases/${TAG}.md" ]]; then NOTES_ARGS+=(--generate-notes); fi
+          gh release create "$TAG"             --repo "$REPO"             --draft             $PRERELEASE_FLAG             --title "$TAG"             "${NOTES_ARGS[@]}"             "${ASSETS[@]}"
 
   build-windows:
     needs: create-release
@@ -259,10 +270,34 @@ jobs:
   # build leaves the release as a draft instead of shipping a partial release.
   # Stable tags become the "Latest" release; suffix tags and [prerelease] tags
   # publish with the pre-release flag (see the "kind" step in create-release).
+  #
+  # The notes name the Vicu web image of this tag, which web-image.yml builds from the same tag
+  # push, so the release also waits for that image (up to 45 minutes) and stays a draft without it.
   publish-release:
     needs: [create-release, build-windows, build-macos, build-linux]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
     steps:
+      - name: Wait for the Vicu web image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          IMAGE="ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/vicu-web:${TAG#v}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for i in $(seq 1 90); do
+            if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+              echo "$IMAGE is published."
+              exit 0
+            fi
+            echo "Waiting for $IMAGE (web-image.yml) ..."
+            sleep 30
+          done
+          echo "::error::$IMAGE was not published within 45 minutes; see the Web image workflow for this tag. The release stays a draft."
+          exit 1
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
