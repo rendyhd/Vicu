@@ -309,12 +309,27 @@ function CommentsThread({ task, access, me, onClose, focusComposer }: ThreadProp
   )
 }
 
-/** A run of a comment's text: mentions as "@Name" in the accent colour. */
+/**
+ * A run of a comment's text: mentions as "@Name" in the accent colour; links (section 9.5) in the
+ * accent colour and underlined, opened by the system (main's window-open handler, or a new tab on
+ * the web), with the address as their tooltip when the text says something else.
+ */
 function CommentBody({ segments }: { segments: TextSegment[] }) {
   return (
     <>
       {segments.map((segment, i) =>
-        'text' in segment ? (
+        'link' in segment ? (
+          <a
+            key={i}
+            href={segment.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={segment.text === segment.link ? undefined : segment.link}
+            className="text-accent-blue underline decoration-accent-blue/40 underline-offset-2 hover:decoration-accent-blue"
+          >
+            {segment.text}
+          </a>
+        ) : 'text' in segment ? (
           <Fragment key={i}>{segment.text}</Fragment>
         ) : (
           <span key={i} className="font-semibold text-accent-blue">

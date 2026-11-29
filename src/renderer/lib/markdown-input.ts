@@ -7,6 +7,8 @@
  * The subset is deliberately small and every rule is spelled out, so both apps give the same HTML.
  */
 
+import { bareUrlAt, webHref } from '../../shared/web-links'
+
 export interface MarkdownInput {
   /** Description HTML: top-level blocks joined by a newline; '' for blank input. */
   html: string
@@ -22,9 +24,7 @@ function escapeText(text: string): string {
 
 /** A link destination Markdown input may use: http(s) with something after `//`, or mailto. */
 export function markdownHref(raw: string): string | null {
-  const value = raw.trim()
-  if (!/^(?:https?:\/\/[^\s\u0000-\u001f\u007f]+|mailto:[^\s\u0000-\u001f\u007f]+)$/i.test(value)) return null
-  return value
+  return webHref(raw)
 }
 
 const isWordChar = (ch: string | undefined): boolean => ch !== undefined && /[\p{L}\p{N}]/u.test(ch)
@@ -126,19 +126,7 @@ function parseLink(text: string, at: number): Link | null {
 }
 
 /** A bare http(s) URL at `at`, as [end, href], or null. */
-function bareUrl(text: string, at: number): [number, string] | null {
-  const match = /^https?:\/\/[^\s<]+/i.exec(text.slice(at))
-  if (!match) return null
-  let url = match[0]
-  for (;;) {
-    const last = url[url.length - 1]
-    if (/[.,:;!?'"*_~]/.test(last)) url = url.slice(0, -1)
-    else if (last === ')' && (url.match(/\)/g)?.length ?? 0) > (url.match(/\(/g)?.length ?? 0)) url = url.slice(0, -1)
-    else break
-  }
-  const href = markdownHref(url)
-  return href && url.length > url.indexOf('//') + 2 ? [at + url.length, href] : null
-}
+const bareUrl = bareUrlAt
 
 interface Closer {
   /** Where the content ends. */

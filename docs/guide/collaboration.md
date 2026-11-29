@@ -55,6 +55,8 @@ Every task has **Comments**. The count shows on the row, with a dot when there a
 
 The pane says who can read the thread. Post with <kbd>Ctrl</kbd>+<kbd>Enter</kbd> on the desktop. You can edit and delete your own comments (hold a comment on the phone). Someone who can only view the project can read but not write.
 
+Web addresses in a comment are links, whether they were typed as an address or added as a link in Vikunja: click or tap one to open it in your browser (a `mailto:` link opens your mail app). A comment with a link added in Vikunja can be read and deleted in Vicu, but not edited, so the link is not lost.
+
 Opening a thread marks it read on all your devices.
 
 ### Mention someone

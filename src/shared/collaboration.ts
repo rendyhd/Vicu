@@ -2,8 +2,11 @@
 // section 9, pinned by the `collaboration` vectors of test-fixtures/cross-app-semantics-v1.json).
 // The Android app has the same rules in `util/Collaboration.kt`.
 //
-// Pure and import-free: no Electron, no DOM. Comment HTML is read with a small tokenizer of its own
-// so both apps read it the same way, whatever the platform's HTML parser would do.
+// Pure, importing only its sibling web-links.ts: no Electron, no DOM. Comment HTML is read with a
+// small tokenizer of its own so both apps read it the same way, whatever the platform's HTML parser
+// would do.
+
+import { bareUrlAt, bareUrlMayStart, webHref } from './web-links'
 
 /** A person as the API returns one: `User` without the fields Vicu does not use. */
 export interface CollabUser {
@@ -264,7 +267,39 @@ export interface CommentAttachment {
   url: string
 }
 
-export type CommentSegment = { text: string } | { mention: string; label: string } | CommentAttachment
+/** A link to a web or mail address (section 9.5): an `a` whose `href` qualifies, or a bare address. */
+export interface CommentLink {
+  /** The address to open; it always qualifies (`webHref`). */
+  link: string
+  /** What the comment shows for it. */
+  text: string
+}
+
+export type CommentSegment = { text: string } | { mention: string; label: string } | CommentLink | CommentAttachment
+
+/** A run of plain text (not a link, which also has `text`). */
+export function isTextSegment(segment: CommentSegment | undefined): segment is { text: string } {
+  return segment !== undefined && 'text' in segment && !('link' in segment)
+}
+
+/** The text segment split at its bare addresses (section 9.5, "Bare addresses"). */
+function withBareLinks(text: string): CommentSegment[] {
+  const out: CommentSegment[] = []
+  let from = 0
+  let i = 0
+  while (i < text.length) {
+    const url = bareUrlMayStart(text, i) ? bareUrlAt(text, i) : null
+    if (!url) {
+      i++
+      continue
+    }
+    if (i > from) out.push({ text: text.slice(from, i) })
+    out.push({ link: url[1], text: text.slice(i, url[0]) })
+    from = i = url[0]
+  }
+  if (from < text.length) out.push({ text: text.slice(from) })
+  return out
+}
 
 export interface DecodedComment {
   segments: CommentSegment[]
@@ -272,7 +307,7 @@ export interface DecodedComment {
   attachments: CommentAttachment[]
   /**
    * Only `p`, `br`, `mention-user` and attachments, with nothing after the first attachment but more
-   * of them: Vicu can edit it without losing anything.
+   * of them: Vicu can edit it without losing anything. A bare address is text; an `a` link is not plain.
    */
   plain: boolean
   /** The text the editor starts from (mentions as `@username`); null when the comment is not plain. */
@@ -389,11 +424,12 @@ export function decodeCommentHtml(html: string, members: readonly CollabUser[], 
   let wroteAny = false
   let mention: { id: string; label: string; text: string } | null = null
   let fileLink: { attachment: number; url: string; text: string } | null = null
+  let webLink: { href: string; text: string } | null = null
 
   const pushText = (text: string) => {
     if (!text) return
     const last = segments[segments.length - 1]
-    if (last && 'text' in last) last.text += text
+    if (isTextSegment(last)) last.text += text
     else segments.push({ text })
   }
   const flush = () => {
@@ -412,6 +448,14 @@ export function decodeCommentHtml(html: string, members: readonly CollabUser[], 
     fileLink = null
     addAttachment({ attachment: link.attachment, name: trimBoth(link.text), image: false, url: link.url })
   }
+  const finishWebLink = () => {
+    if (!webLink) return
+    const link = webLink
+    webLink = null
+    flush()
+    segments.push({ link: link.href, text: trimBoth(link.text.replace(/\r\n|\r|\n/g, ' ')) || link.href })
+    wroteAny = true
+  }
   const appendText = (raw: string) => {
     if (mention) {
       mention.text += raw
@@ -419,6 +463,10 @@ export function decodeCommentHtml(html: string, members: readonly CollabUser[], 
     }
     if (fileLink) {
       fileLink.text += raw
+      return
+    }
+    if (webLink) {
+      webLink.text += raw
       return
     }
     const text = raw.replace(/\r\n|\r|\n/g, ' ')
@@ -475,6 +523,14 @@ export function decodeCommentHtml(html: string, members: readonly CollabUser[], 
           else if (!PLAIN_TAGS.has(tag.name)) plain = false
           continue
         }
+        if (webLink) {
+          if (tag.name === 'a' && tag.closing) {
+            finishWebLink()
+            continue
+          }
+          // Every tag inside a link is dropped; only script and style go on, to skip their content.
+          if (tag.closing || !SKIPPED_CONTENT.has(tag.name)) continue
+        }
         if (!mention && !tag.closing) {
           if (tag.name === 'img') {
             const url = tag.attrs['data-src'] || tag.attrs['src']
@@ -490,6 +546,13 @@ export function decodeCommentHtml(html: string, members: readonly CollabUser[], 
             if (id !== null) {
               fileLink = { attachment: id, url, text: '' }
               if (tag.selfClosing) finishFileLink()
+              continue
+            }
+            const href = webHref(url)
+            if (href !== null) {
+              plain = false
+              webLink = { href, text: '' }
+              if (tag.selfClosing) finishWebLink()
               continue
             }
           }
@@ -534,26 +597,35 @@ export function decodeCommentHtml(html: string, members: readonly CollabUser[], 
   }
   finishMention()
   finishFileLink()
+  finishWebLink()
 
   // Text next to an attachment loses its spaces and line breaks on that side.
   const isAttachment = (s: CommentSegment | undefined): boolean => s !== undefined && 'attachment' in s
   for (let index = segments.length - 1; index >= 0; index--) {
     const segment = segments[index]
-    if (!('text' in segment)) continue
+    if (!isTextSegment(segment)) continue
     if (isAttachment(segments[index - 1])) segment.text = trimStart(segment.text)
     if (isAttachment(segments[index + 1])) segment.text = trimEnd(segment.text)
     if (!segment.text) segments.splice(index, 1)
   }
   // Trim the ends across segments: a text segment at either end loses its spaces and line breaks.
   const first = segments[0]
-  if (first && 'text' in first) {
+  if (isTextSegment(first)) {
     first.text = trimStart(first.text)
     if (!first.text) segments.shift()
   }
   const last = segments[segments.length - 1]
-  if (last && 'text' in last) {
+  if (isTextSegment(last)) {
     last.text = trimEnd(last.text)
     if (!last.text) segments.pop()
+  }
+
+  // Bare addresses in the text are links too.
+  for (let index = segments.length - 1; index >= 0; index--) {
+    const segment = segments[index]
+    if (!isTextSegment(segment)) continue
+    const parts = withBareLinks(segment.text)
+    if (parts.length !== 1 || !isTextSegment(parts[0])) segments.splice(index, 1, ...parts)
   }
 
   // An edit puts the attachments back after the text, so only that order can be edited.
@@ -561,11 +633,12 @@ export function decodeCommentHtml(html: string, members: readonly CollabUser[], 
   if (firstAttachment !== -1 && segments.slice(firstAttachment).some((s) => !('attachment' in s))) plain = false
 
   const attachments = segments.filter((s): s is CommentAttachment => 'attachment' in s)
+  // A plain comment's links are bare addresses, whose text is the address as written.
   const editText = plain ? segments.map((s) => ('text' in s ? s.text : 'mention' in s ? `@${s.mention}` : '')).join('') : null
   return { segments, attachments, plain, editText }
 }
 
-/** The comment as plain text, mentions as "@" and the label: for previews and search. */
+/** The comment as plain text, mentions as "@" and the label, links as their text: for previews and search. */
 export function commentPlainText(html: string, members: readonly CollabUser[]): string {
   return decodeCommentHtml(html, members)
     .segments.map((s) => ('text' in s ? s.text : 'label' in s ? `@${s.label}` : ''))
