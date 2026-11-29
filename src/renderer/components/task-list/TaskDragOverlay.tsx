@@ -1,21 +1,27 @@
 import { useDndContext } from '@dnd-kit/core'
 import { useTranslation } from 'react-i18next'
-import { CornerDownRight } from 'lucide-react'
+import { CornerDownRight, CornerLeftUp } from 'lucide-react'
 import type { Task } from '@/lib/vikunja-types'
 
 interface TaskDragOverlayProps {
   task: Task
   /** Number of tasks being dragged. >1 renders a stacked look with a count badge. */
   count?: number
+  /** A nested row dragged on its own: the task it is drawn under. */
+  fromParent?: { id: number; title: string }
 }
 
-export function TaskDragOverlay({ task, count = 1 }: TaskDragOverlayProps) {
+export function TaskDragOverlay({ task, count = 1, fromParent }: TaskDragOverlayProps) {
   const { t } = useTranslation()
   const multi = count > 1
   // Over the middle of another row (cross-app semantics 24.6): the chip says whose subtask it becomes.
   const { over } = useDndContext()
   const overData = over?.data.current as { type?: string; task?: Task } | undefined
   const nestInto = overData?.type === 'task-nest' ? overData.task : undefined
+  // Over a place in the list, a nested row leaves its parent (the same rule as AppShell's drop).
+  const overPlace = (overData as { sortable?: unknown } | undefined)?.sortable === true
+    || overData?.type === 'section' || overData?.type === 'section-bottom'
+  const leavesParent = !!fromParent && !multi && overPlace
   return (
     <div className="relative w-fit max-w-[min(100%,20rem)]">
       {multi && (
@@ -39,6 +45,20 @@ export function TaskDragOverlay({ task, count = 1 }: TaskDragOverlayProps) {
           <span className="truncate">{t('task.attach.dropOnto', { title: nestInto.title })}</span>
         </div>
       )}
+      {leavesParent && <LeaveParentHint parentTitle={fromParent.title} />}
+    </div>
+  )
+}
+
+/** The chip under a dragged subtask that a drop takes out of its parent (cross-app semantics 24.6). */
+export function LeaveParentHint({ parentTitle }: { parentTitle: string }) {
+  const { t } = useTranslation()
+  return (
+    <div data-drop-hint="leave-parent" className="vicu-lift relative mt-1 flex w-fit max-w-full items-center gap-1.5 rounded-chip border border-[var(--accent-blue)] bg-[var(--bg-primary)] px-2 py-0.5 text-caption text-text shadow-md">
+      <CornerLeftUp className="h-3 w-3 shrink-0 text-accent-blue" aria-hidden="true" />
+      <span className="truncate">
+        {parentTitle ? t('task.attach.dropOutOf', { title: parentTitle }) : t('task.attach.removeFromParent')}
+      </span>
     </div>
   )
 }

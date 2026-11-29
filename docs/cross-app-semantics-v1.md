@@ -3600,8 +3600,19 @@ this device is related once its create has reached the server.
   subtask's menu in the card and in the task menu of a task that has a parent. Dragging a row onto
   the middle of another row makes it that row's subtask: the row under the pointer is outlined and
   the dragged chip says whose subtask it becomes; the top and bottom quarter of a row still reorder.
+  A subtask dragged out from under its parent is taken out of it as in 24.4: in the open card, a
+  subtask let go outside the card (a drop inside still reorders, and a lone subtask can be dragged
+  too); in a list that shows subtasks under their parent, a subtask row let go on a place in the
+  list (the edge of a row, a section header or a section's end), where it is then placed as any
+  task dropped there would be. A drop among its sibling rows or beside the list changes nothing.
+  While the drop would take it out, the dragged chip says "Out of" and the parent's title.
 - **Mobile:** "Make subtask of..." in a task's long-press menu and the task sheet, "Remove from
-  parent" where a task shows its parent.
+  parent" where a task shows its parent. While a subtask is held in the task sheet, a drop zone
+  takes the place of the Complete button; letting go over it takes the subtask out of the parent as
+  in 24.4 and leaves the order as it was before the drag. The list does not scroll on its own while
+  the finger is over the zone.
+- **Both:** dragging a subtask out needs write access to the parent, and it shows the same message
+  with Undo as "Remove from parent".
 
 ### 24.7 Vectors
 

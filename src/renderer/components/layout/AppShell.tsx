@@ -118,7 +118,8 @@ interface ReauthInfo {
 }
 
 type DragItem =
-  | { type: 'task'; task: Task; tasks: Task[] }
+  // `fromParent`: a nested row dragged on its own, the task it is drawn under (cross-app semantics 24.6).
+  | { type: 'task'; task: Task; tasks: Task[]; fromParent?: { id: number; title: string } }
   | { type: 'project'; node: ProjectTreeNode }
   | { type: 'custom-list'; list: CustomList }
   | { type: 'section'; project: Project; siblings: Project[] }
@@ -245,6 +246,7 @@ export function AppShell() {
   }, [appState])
   const [reauthInfo, setReauthInfo] = useState<ReauthInfo | null>(null)
   const [dragItem, setDragItem] = useState<DragItem | null>(null)
+  const dragFromParent = dragItem?.type === 'task' && !!dragItem.fromParent
   // The grabbing cursor, over everything, while something is dragged (index.css).
   const anythingDragged = dragItem !== null
   useEffect(() => {
@@ -376,12 +378,16 @@ export function AppShell() {
       const underPointer = pointerCollisions.filter(notPlan)
       if (underPointer.length > 0) return underPointer
 
+      // A nested row leaves its parent only where the pointer is over a place in the list: dropped
+      // among its sibling rows or beside the list, it stays where it is.
+      if (dragFromParent) return []
+
       // Over no target (beside the list): the row's own column at the pointer's height.
       const row = args.active.rect.current.initial
       const collisionRect = row && args.pointerCoordinates ? rowBandAtPointer(row, args.pointerCoordinates) : args.collisionRect
       return rectIntersection({ ...args, collisionRect }).filter(notPlan)
     },
-    [dragItem?.type]
+    [dragItem?.type, dragFromParent]
   )
 
   const handleDragStart = useCallback(
@@ -400,7 +406,12 @@ export function AppShell() {
           const resolved = resolveSelectedTasks(queryClient, selectedTaskIds)
           if (resolved.some((t) => t.id === task.id)) dragTasks = resolved
         }
-        setDragItem({ type: 'task', task, tasks: dragTasks })
+        // A nested row taken on its own can be dragged out from under its parent (24.6).
+        const parentTaskId = data.parentTaskId
+        const fromParent = typeof parentTaskId === 'number' && dragTasks.length === 1
+          ? { id: parentTaskId, title: typeof data.parentTitle === 'string' ? data.parentTitle : '' }
+          : undefined
+        setDragItem({ type: 'task', task, tasks: dragTasks, fromParent })
         setExpandedTask(null)
       } else if (type === 'project') {
         const node = data.node as ProjectTreeNode
@@ -473,6 +484,15 @@ export function AppShell() {
           dropLanding.current = { into: over.rect }
         }
         const leavesFor = (projectId: number) => dragTasks.some((t) => t.project_id !== projectId)
+
+        // A nested row dropped on a place in the list (a row's edge, a section header or a section's
+        // end) is a task of its own again, placed there (cross-app semantics 24.6).
+        const fromParent = dragItem.fromParent
+        const leavesParent = !!fromParent && !isMulti && (overData?.sortable === true || overData?.type === 'section' || overData?.type === 'section-bottom')
+        if (fromParent && leavesParent) {
+          landOnTarget()
+          subtaskAttach.detach(task, fromParent.id)
+        }
 
         if (overData?.type === 'task-nest') {
           // Dropped on the middle of a row: under that task (cross-app semantics 24).
@@ -636,6 +656,18 @@ export function AppShell() {
                 renumbered: move.renumbered,
                 applied,
               })
+            }
+          } else if (leavesParent && destViewId && destProjectId === task.project_id) {
+            // Out from under its parent onto a row of its own project: before or after that row,
+            // where the order lets it go there (12.4).
+            const others = destTasks.filter((t) => t.id !== task.id)
+            const targetIndex = others.findIndex((t) => t.id === targetTaskId)
+            const target = others[targetIndex]
+            if (target && canReorderTask(destOrder, task) && canReorderTask(destOrder, target)) {
+              const pointerY = (event.activatorEvent as PointerEvent).clientY + event.delta.y
+              const after = pointerY > over.rect.top + over.rect.height / 2
+              const position = slotPosition(others, targetIndex + (after ? 1 : 0), anchorsFor(destOrder)).position
+              reorderTask.mutate({ taskId: task.id, viewId: destViewId, position })
             }
           } else if (destViewId && destProjectId && destProjectId !== task.project_id) {
             // Cross-section — move task to destination project + position.
@@ -1034,7 +1066,7 @@ export function AppShell() {
 
       <DragOverlay dropAnimation={dropAnimation} modifiers={DRAG_OVERLAY_MODIFIERS}>
         {dragItem?.type === 'task' && (
-          <TaskDragOverlay task={dragItem.task} count={dragItem.tasks.length} />
+          <TaskDragOverlay task={dragItem.task} count={dragItem.tasks.length} fromParent={dragItem.fromParent} />
         )}
         {dragItem?.type === 'project' && (
           <ProjectDragOverlay title={dragItem.node.title} hexColor={dragItem.node.hex_color} />

@@ -133,6 +133,8 @@ A task has one parent: moving it under a new parent takes it out of the old one.
 
 **Remove from parent** in a subtask's menu, or in the task menu of a task that has a parent, makes it a task of its own again in the same project.
 
+You can also drag it out. On the desktop, drag a subtask by its grip out of the open card and let go anywhere outside it. With **Expandable** subtasks, drag a subtask row onto a place in the list, and it lands there. The chip next to the pointer says **Out of** and the parent's name when letting go will take it out. On a phone, press and hold a subtask in the task sheet, then move it onto the drop zone that appears where **Complete** was. **Undo** in the message puts it back.
+
 On the desktop, **Settings, General, Subtasks in task lists** chooses whether subtasks show **Inside task** or are **Expandable** in lists.
 
 To change the order of subtasks, drag the grip that appears on hover, or use **Move to top**, **Move up**, **Move down** and **Move to bottom** in the row's menu (**Alt+Shift+Up** and **Alt+Shift+Down** on a focused subtask). On a phone, press and hold. The order is kept on the server, in the project's table view, so everyone who shares the project sees the same order. You need permission to change the project to move subtasks. A subtask in another project than its task stays where it is.

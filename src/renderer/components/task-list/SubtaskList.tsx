@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useRef, type KeyboardEvent, type MutableRefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowDown,
@@ -17,8 +18,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy, type SortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSyncedPrefs, writeSyncedPrefs } from '@/hooks/use-synced-prefs'
@@ -61,6 +62,8 @@ import { Menu, MenuCheckItem, MenuItem, MenuSeparator } from '../overlay/Menu'
 import { Tooltip } from '../overlay/Tooltip'
 import { SubtaskPickerPopover } from './SubtaskPickerPopover'
 import { useSubtaskAttach } from '@/hooks/use-subtask-attach'
+import { besidePointer } from '@/lib/drag-overlay'
+import { LeaveParentHint } from './TaskDragOverlay'
 
 interface SubtaskListProps {
   parentTask: Task
@@ -76,6 +79,20 @@ const ACTION_BUTTON =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-text-secondary transition-colors duration-fade-fast hover:bg-bg-hover hover:text-text'
 
 const NO_STEPS: Record<SubtaskStep, boolean> = { top: false, up: false, down: false, bottom: false }
+
+/** The rows stay where they are: a drag that cannot reorder, or one outside the card. */
+const NO_SHIFT: SortingStrategy = () => null
+
+interface Point {
+  x: number
+  y: number
+}
+
+function pointerOf(event: Event, delta: Point): Point | null {
+  if (!('clientX' in event)) return null
+  const { clientX, clientY } = event as PointerEvent
+  return { x: clientX + delta.x, y: clientY + delta.y }
+}
 
 const hint = (spec: string) => shortcutHint(spec, window.api.platform === 'darwin')
 
@@ -181,6 +198,11 @@ export function SubtaskList({ parentTask, showInput = false, busyRef }: SubtaskL
     && !moveSubtasks.isPending
   const finding = findOpen && findText.trim() !== ''
   const canMove = canReorder && subtasks.length > 1 && !finding
+  // Section 24.6: a subtask dragged out of the card is a task of its own again, which needs write
+  // access to the parent and ids the server has.
+  const canDetach = access.permission >= 1 && !isTempTaskId(parentTask.id)
+  const rowReorders = (st: Task) => canMove && st.project_id === parentTask.project_id
+  const rowDrags = (st: Task) => rowReorders(st) || (canDetach && !isTempTaskId(st.id))
   const shown: ShownSubtask[] = useMemo(() => subtasks.map((st) => {
     const position = positions.byId.get(st.id)?.position
     return { id: st.id, position: hasSubtaskPosition(position) ? position : null, elsewhere: st.project_id !== parentTask.project_id }
@@ -230,15 +252,52 @@ export function SubtaskList({ parentTask, showInput = false, busyRef }: SubtaskL
   }
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
+  // The subtask being dragged, and where the pointer is once it has left the card (section 24.6).
+  const [dragId, setDragId] = useState<number | null>(null)
+  const [outsideAt, setOutsideAt] = useState<Point | null>(null)
+  const endDrag = () => {
     setDragging(false)
-    if (!over || active.id === over.id) return
+    setDragId(null)
+    setOutsideAt(null)
+  }
+  const onDragStart = ({ active }: DragStartEvent) => {
+    setDragging(true)
+    setDragId(active.id as number)
+  }
+  const onDragMove = ({ activatorEvent, delta }: DragMoveEvent) => {
+    const pointer = pointerOf(activatorEvent, delta)
+    const card = listRef.current?.closest('[data-task-card]')
+    if (!pointer || !card) return
+    const box = card.getBoundingClientRect()
+    const inside = pointer.x >= box.left && pointer.x <= box.right && pointer.y >= box.top && pointer.y <= box.bottom
+    setOutsideAt(inside || !canDetach ? null : pointer)
+  }
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    const leaving = outsideAt !== null
+    endDrag()
     const id = active.id as number
+    const st = byId.get(id)
+    if (!st) return
+    if (leaving) {
+      subtaskAttach.detach(st, parentTask.id)
+      return
+    }
+    if (!over || active.id === over.id || !rowReorders(st)) return
     const part = partOf(id)
     const to = part.indexOf(over.id as number)
     if (to < 0) return
     moveInPart(id, to, false)
   }
+  // The grabbing cursor and no hover anywhere while a subtask is dragged, as for a row (index.css):
+  // dragged out of the card, it passes over the list.
+  useEffect(() => {
+    if (!dragging) return
+    const root = document.documentElement
+    root.setAttribute('data-dragging', '')
+    return () => root.removeAttribute('data-dragging')
+  }, [dragging])
+  const dragged = dragId !== null ? byId.get(dragId) : undefined
+  const sorting: SortingStrategy = dragged && rowReorders(dragged) && !outsideAt ? verticalListSortingStrategy : NO_SHIFT
 
   const sortAZ = () => runPlan(planSortAZ(shown.map((item) => ({ ...item, title: byId.get(item.id)?.title ?? '' })), titleCompare(i18n.language), legacy))
   const doneToEnd = () => runPlan(planDoneToEnd(shown.map((item) => ({ ...item, done: byId.get(item.id)?.done === true })), legacy))
@@ -387,7 +446,8 @@ export function SubtaskList({ parentTask, showInput = false, busyRef }: SubtaskL
       <SubtaskRow
         key={st.id}
         subtask={st}
-        canMove={canMove && st.project_id === parentTask.project_id}
+        canMove={rowDrags(st)}
+        leaving={dragId === st.id && outsideAt !== null}
         steps={stepsFor(st)}
         addedBy={addedBy(st)}
         onStep={(which) => step(st, which)}
@@ -481,11 +541,12 @@ export function SubtaskList({ parentTask, showInput = false, busyRef }: SubtaskL
         <div ref={listRef} className="mb-1 flex flex-col gap-0.5">
           <DndContext
             sensors={sensors}
-            onDragStart={() => setDragging(true)}
-            onDragCancel={() => setDragging(false)}
+            onDragStart={onDragStart}
+            onDragMove={onDragMove}
+            onDragCancel={endDrag}
             onDragEnd={onDragEnd}
           >
-            <SortableContext items={mainRows} strategy={verticalListSortingStrategy}>
+            <SortableContext items={mainRows} strategy={sorting}>
               {mainRows.map(renderRow)}
             </SortableContext>
             {doneSetting === 'end' && restRows.length > 0 && (
@@ -504,11 +565,12 @@ export function SubtaskList({ parentTask, showInput = false, busyRef }: SubtaskL
               </button>
             )}
             {restShown && (
-              <SortableContext items={restRows} strategy={verticalListSortingStrategy}>
+              <SortableContext items={restRows} strategy={sorting}>
                 {restRows.map(renderRow)}
               </SortableContext>
             )}
           </DndContext>
+          {outsideAt && <LeaveParentChip at={outsideAt} parentTitle={parentTask.title} host={listRef.current} />}
           {matching && mainRows.length + (restShown ? restRows.length : 0) === 0 && (
             <div className="px-1 text-caption text-text-secondary">{t('task.subtask.noMatches')}</div>
           )}
@@ -602,9 +664,32 @@ export function SubtaskList({ parentTask, showInput = false, busyRef }: SubtaskL
   )
 }
 
+/**
+ * Beside the pointer while a subtask is dragged outside the card: a drop there takes it out of the
+ * parent. Drawn in the window (or the dialog the card is in), since the card clips what leaves it.
+ */
+function LeaveParentChip({ at, parentTitle, host }: { at: Point; parentTitle: string; host: HTMLElement | null }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+  useEffect(() => {
+    const box = ref.current?.getBoundingClientRect()
+    if (box && (box.width !== size?.width || box.height !== size?.height)) setSize({ width: box.width, height: box.height })
+  })
+  const place = besidePointer(at, size, { width: window.innerWidth, height: window.innerHeight })
+  return createPortal(
+    <div ref={ref} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-50" style={{ transform: `translate(${place.x}px, ${place.y}px)` }}>
+      <LeaveParentHint parentTitle={parentTitle} />
+    </div>,
+    host?.closest('dialog') ?? document.body,
+  )
+}
+
 interface SubtaskRowProps {
   subtask: Task
+  /** The row can be dragged: to reorder, or out of the card (section 24.6). */
   canMove: boolean
+  /** Dragged outside the card: a drop takes it out of the parent. */
+  leaving?: boolean
   /** Which moves the row's menu offers (section 19.4: only where the subtask can go). */
   steps: Record<SubtaskStep, boolean>
   /** Who made it, when it arrived from someone else while the card is open (section 19.5). */
@@ -626,6 +711,7 @@ interface SubtaskRowProps {
 function SubtaskRow({
   subtask: st,
   canMove,
+  leaving = false,
   steps,
   addedBy,
   onStep,
@@ -723,7 +809,7 @@ function SubtaskRow({
       ref={setNodeRef}
       data-subtask-row={st.id}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn('group/subrow relative flex items-center gap-2', isDragging && 'z-10 rounded-control bg-bg-hover')}
+      className={cn('group/subrow relative flex items-center gap-2', isDragging && 'z-10 rounded-control bg-bg-hover', leaving && 'opacity-50')}
       onKeyDown={onKeyDown}
       onContextMenu={(e) => {
         if (editing) return
