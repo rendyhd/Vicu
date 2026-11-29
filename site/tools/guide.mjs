@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the user guide: docs/guide/**/*.md -> site/guide/**/index.html, plus the search index
-// (site/assets/js/guide-index.js). The output is committed, so the site keeps having no build step;
+// (site/assets/js/guide-index.js), and the What's new page (site/whats-new/, from docs/releases/). The output is committed, so the site keeps having no build step;
 // run this after changing a guide page, then `npm run site:check`.
 //
 //   node site/tools/guide.mjs          write the pages
@@ -394,6 +394,7 @@ function render({ slug, meta, body }, problems) {
           <a href="${up}">Home</a>
           <a href="${pageUrl('', slug)}"${slug === '' ? ' aria-current="page"' : ''}>Guide</a>
           <a href="${pageUrl('pro', slug)}">Vicu Pro</a>
+          <a href="${up}whats-new/">What's new</a>
           <a href="${up}#download">Download</a>
         </nav>
         <div class="header-actions">
@@ -442,7 +443,7 @@ ${content}
         <nav class="footer-links" aria-label="Footer">
           <a href="https://github.com/rendyhd/Vicu">Desktop on GitHub</a>
           <a href="https://github.com/rendyhd/Vicu-Mobile">Mobile on GitHub</a>
-          <a href="https://github.com/rendyhd/Vicu/releases">Release notes</a>
+          <a href="${up}whats-new/">What's new</a>
           <a href="https://github.com/rendyhd/Vicu-Mobile/blob/main/docs/privacy-policy.md">Privacy</a>
           <a href="https://ko-fi.com/rendyhd">Support on Ko-fi</a>
         </nav>
@@ -453,6 +454,224 @@ ${content}
 </html>
 `
   return { html, toc, text: ctx.text.join(' ') }
+}
+
+// --- What's new ----------------------------------------------------------------------------------
+// site/whats-new/index.html and its Atom feed, from the release notes in docs/releases/: the ones
+// docs/releases/released.json lists (newest first, with the day and a short title). The notes are
+// the same files the release workflow puts on GitHub; the page leaves out their commit list ("##
+// Changelog" and what follows), the list of closed issues and the "open an issue" line.
+
+const RELEASES_DIR = join(ROOT, 'docs', 'releases')
+const WN_OUT = join(SITE, 'whats-new')
+const WN_URL = 'https://vicutodo.app/whats-new/'
+/** Pictures of the release notes copied next to the page: destination -> source. */
+const WN_COPIES = new Map()
+const RELEASE_URL = 'https://github.com/rendyhd/Vicu/releases/tag/'
+const PHONE_RELEASE_URL = 'https://github.com/rendyhd/Vicu-Mobile/releases/tag/'
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const longDate = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return `${MONTHS[m - 1]} ${d}, ${y}`
+}
+const releaseId = (version) => `v${version.replace(/\./g, '-')}`
+
+function readReleases(problems) {
+  const { releases } = JSON.parse(readFileSync(join(RELEASES_DIR, 'released.json'), 'utf8'))
+  const ids = new Set(releases.map((r) => releaseId(r.version)))
+  return releases.map((r, index) => {
+    const file = join(RELEASES_DIR, `v${r.version}.md`)
+    if (!existsSync(file)) {
+      problems.push(`docs/releases/released.json: no notes file for ${r.version}`)
+      return null
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date ?? '')) problems.push(`docs/releases/released.json: ${r.version} has no date like 2026-11-11`)
+    if (!r.title) problems.push(`docs/releases/released.json: ${r.version} has no title`)
+    if (index && releases[index - 1].date < r.date) problems.push(`docs/releases/released.json: ${r.version} is listed below an older release`)
+    let md = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+    md = md.replace(/^# .*\n/, '')
+    md = md.replace(/\n## [\s\S]*$/, '\n')
+    md = md.replace(/\n### Issues and pull requests closed\n[\s\S]*?(?=\n### |$)/, '\n')
+    md = md.replace(/ ?If you find a rough edge, please \[open an issue\]\([^)]*\)\./g, '')
+    // Pictures the notes show from this repository (raw.githubusercontent.com) are copied next to
+    // the page, so the site loads nothing from another site.
+    md = md.replace(/<img src="https:\/\/raw\.githubusercontent\.com\/rendyhd\/Vicu\/[^/]+\/docs\/releases\/([^"]+\.png)" alt="([^"]*)"[^>]*>/gi, (tag, path, alt) => {
+      const from = join(RELEASES_DIR, ...path.split('/'))
+      if (!existsSync(from)) {
+        problems.push(`docs/releases/v${r.version}.md: no picture docs/releases/${path}`)
+        return ''
+      }
+      const png = readFileSync(from)
+      const to = join(WN_OUT, 'img', ...path.split('/'))
+      WN_COPIES.set(to, from)
+      return `<img class="wn-shot" src="img/${esc(path)}" alt="${alt}" width="${png.readUInt32BE(16)}" height="${png.readUInt32BE(20)}" loading="lazy" />`
+    })
+    // A link to another release on the page goes to its entry.
+    md = md.replace(/https:\/\/github\.com\/rendyhd\/vicu\/releases\/tag\/v(\d+\.\d+\.\d+)\b/gi, (url, v) => (ids.has(releaseId(v)) ? `#${releaseId(v)}` : url))
+    return { ...r, id: releaseId(r.version), md }
+  }).filter(Boolean)
+}
+
+function renderRelease(release, problems) {
+  const used = new Set([release.id])
+  const ctx = {
+    slug: '',
+    toc: [],
+    text: [],
+    problems,
+    uniqueId: (id) => {
+      const base = `${release.id}-${id || 'section'}`
+      let unique = base
+      for (let n = 2; used.has(unique); n++) unique = `${base}-${n}`
+      used.add(unique)
+      return unique
+    },
+  }
+  return blocks(release.md, ctx)
+}
+
+function whatsNew(problems) {
+  const releases = readReleases(problems)
+  if (!releases.length) return null
+  const latest = releases[0]
+  const entries = releases.map((r, i) => {
+    const links = [`<a href="${RELEASE_URL}v${r.version}">Downloads and notes on GitHub</a>`]
+    if (r.phone !== false) links.push(`<a href="${PHONE_RELEASE_URL}v${r.version}">Phone app ${r.version}</a>`)
+    return `<section class="wn-release" aria-labelledby="${r.id}">
+              <header class="wn-head">
+                <h2 id="${r.id}"><a class="g-anchor" href="#${r.id}" aria-hidden="true" tabindex="-1">#</a>Vicu ${esc(r.version)}${i === 0 ? ' <span class="wn-latest">Latest</span>' : ''}</h2>
+                <p class="wn-title">${esc(r.title)}</p>
+                <p class="wn-meta"><time datetime="${r.date}">${longDate(r.date)}</time> · ${links.join(' · ')}</p>
+              </header>
+              <div class="g-content wn-notes">
+${renderRelease(r, problems)}
+              </div>
+            </section>`
+  })
+  const list = releases.map((r) => `<li><a href="#${r.id}">${esc(r.version)}<small>${longDate(r.date).replace(/, \d{4}$/, '')}</small></a></li>`).join('')
+  const description = 'What changed in each release of Vicu for Windows, macOS, Linux and the web, newest first.'
+  const html = `<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>What's new · Vicu</title>
+    <meta name="description" content="${esc(description)}" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="../assets/img/brand/vicu-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="../assets/img/brand/vicu-180.png" />
+    <link rel="alternate" type="application/atom+xml" title="What's new in Vicu" href="feed.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vicu" />
+    <meta property="og:title" content="What's new in Vicu" />
+    <meta property="og:description" content="${esc(description)}" />
+    <meta property="og:url" content="${WN_URL}" />
+    <meta property="og:image" content="https://vicutodo.app/assets/img/og.jpg" />
+    <link rel="canonical" href="${WN_URL}" />
+    <link rel="stylesheet" href="../assets/css/site.css" />
+    <script>
+      (function () {
+        var d = document.documentElement;
+        d.className = d.className.replace('no-js', 'js');
+        try {
+          var t = localStorage.getItem('vicu-site-theme');
+          if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <script src="../assets/js/site.js" defer></script>
+    <script src="../assets/js/guide.js" defer></script>
+  </head>
+  <body class="g-body">
+    ${SPRITE}
+
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="../">
+          <img src="../assets/img/brand/vicu-64.png" alt="" width="32" height="32" />
+          <span>Vicu</span>
+        </a>
+        <nav class="nav" aria-label="Site">
+          <a href="../">Home</a>
+          <a href="../guide/">Guide</a>
+          <a href="../guide/pro/">Vicu Pro</a>
+          <a href="./" aria-current="page">What's new</a>
+          <a href="../#download">Download</a>
+        </nav>
+        <div class="header-actions">
+          <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark">
+            <svg class="icon-moon" aria-hidden="true"><use href="#i-moon" /></svg>
+            <svg class="icon-sun" aria-hidden="true"><use href="#i-sun" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap wn-layout">
+      <main id="main" class="g-main">
+        <article class="g-article">
+          <p class="wn-kicker">Release notes</p>
+          <h1 class="g-title">What's new in Vicu</h1>
+          <p class="g-lead">What changed in each release of the desktop app and Vicu web, newest first. The desktop app tells you when an update is out; Vicu web is the version your host runs.</p>
+          <p class="wn-updated">Updated <time datetime="${latest.date}">${longDate(latest.date)}</time> · <a href="feed.xml">Atom feed</a> · <a href="https://github.com/rendyhd/Vicu/releases/latest">Download the latest</a></p>
+          <p class="wn-intro">The phone app for Android, iPhone and iPad ships the same versions, usually on the same day; each entry links to its notes. Read both when a release says to update the two together: they read your synced data the same way.</p>
+          <details class="g-toc-inline"><summary>Releases</summary><ul>${list}</ul></details>
+          <div class="wn-list">
+            ${entries.join('\n            ')}
+          </div>
+          <p class="wn-earlier">Releases before 1.8.1 are on <a href="https://github.com/rendyhd/Vicu/releases">GitHub</a>.</p>
+          <p class="g-edit">Found a rough edge? <a href="https://github.com/rendyhd/Vicu/issues">Open an issue</a>. This page is made from <a href="https://github.com/rendyhd/Vicu/tree/main/docs/releases">docs/releases</a>.</p>
+        </article>
+        <nav class="g-toc wn-toc" aria-label="Releases"><p>Releases</p><ul>${list}</ul></nav>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row">
+        <a class="brand" href="../"><img src="../assets/img/brand/vicu-64.png" alt="" width="28" height="28" /><span>Vicu</span></a>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="../guide/">Guide</a>
+          <a href="https://github.com/rendyhd/Vicu">Desktop on GitHub</a>
+          <a href="https://github.com/rendyhd/Vicu-Mobile">Mobile on GitHub</a>
+          <a href="https://github.com/rendyhd/Vicu-Mobile/blob/main/docs/privacy-policy.md">Privacy</a>
+          <a href="https://ko-fi.com/rendyhd">Support on Ko-fi</a>
+        </nav>
+        <p>MIT licensed. Vicu is an independent app, not made by the Vikunja team.</p>
+      </div>
+    </footer>
+  </body>
+</html>
+`
+  const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const absolute = (h) => h.replace(/href="#/g, `href="${WN_URL}#`)
+  const feed = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>What's new in Vicu</title>
+  <subtitle>Releases of Vicu for Windows, macOS, Linux and the web.</subtitle>
+  <id>${WN_URL}</id>
+  <link rel="self" type="application/atom+xml" href="${WN_URL}feed.xml" />
+  <link rel="alternate" type="text/html" href="${WN_URL}" />
+  <updated>${latest.date}T00:00:00Z</updated>
+  <author><name>Vicu</name></author>
+  <icon>https://vicutodo.app/assets/img/brand/vicu-32.png</icon>
+${releases
+  .map(
+    (r) => `  <entry>
+    <title>${xml(`Vicu ${r.version}: ${r.title}`)}</title>
+    <id>${WN_URL}#${r.id}</id>
+    <link rel="alternate" type="text/html" href="${WN_URL}#${r.id}" />
+    <updated>${r.date}T00:00:00Z</updated>
+    <content type="html">${xml(absolute(renderRelease(r, [])))}</content>
+  </entry>`,
+  )
+  .join('\n')}
+</feed>
+`
+  return { html, feed }
 }
 
 // --- Write ---------------------------------------------------------------------------------------
@@ -471,6 +690,12 @@ outputs.set(
   join(SITE, 'assets', 'js', 'guide-index.js'),
   `// Generated by site/tools/guide.mjs: the guide's pages for the search box. Do not edit.\nwindow.VICU_GUIDE = ${JSON.stringify(index)};\n`,
 )
+
+const news = whatsNew(problems)
+if (news) {
+  outputs.set(join(WN_OUT, 'index.html'), news.html)
+  outputs.set(join(WN_OUT, 'feed.xml'), news.feed)
+}
 
 // Every page source must be in NAV.
 const listed = new Set(ORDER.map((p) => p.slug))
@@ -497,6 +722,16 @@ for (const [file, html] of outputs) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, html)
 }
+for (const [to, from] of WN_COPIES) {
+  if (existsSync(to) && readFileSync(to).equals(readFileSync(from))) continue
+  stale++
+  if (CHECK) {
+    console.error(`out of date: ${relative(ROOT, to)}`)
+    continue
+  }
+  mkdirSync(dirname(to), { recursive: true })
+  writeFileSync(to, readFileSync(from))
+}
 if (CHECK && stale) process.exit(1)
 // Remove pages whose source is gone.
 if (!CHECK && existsSync(OUT)) {
@@ -504,4 +739,4 @@ if (!CHECK && existsSync(OUT)) {
     if (!outputs.has(file)) rmSync(dirname(file) === OUT ? file : dirname(file), { recursive: true, force: true })
   }
 }
-console.log(CHECK ? `guide ok: ${outputs.size - 1} page(s)` : `guide: ${outputs.size - 1} page(s), ${stale} written`)
+console.log(CHECK ? `guide ok: ${ORDER.length} page(s) and What's new` : `guide: ${ORDER.length} page(s) and What's new, ${stale} file(s) written`)

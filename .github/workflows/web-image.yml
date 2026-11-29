@@ -1,18 +1,25 @@
 # Vicu web: the container image (docker/web/Dockerfile, docs/web.md).
 #
-# A push to main that touches the web version builds the image and checks that it starts and
-# serves the page with its security headers; nothing is published. A manual run with "publish"
-# ticked also pushes it to ghcr.io/<owner>/vicu-web, tagged with the version in package.json and
-# `latest` (and `edge` instead of both when run from a branch other than main).
+# Every run builds the image, checks that it starts and serves the page with its security headers,
+# and then publishes it to ghcr.io/<owner>/vicu-web for x64 and arm64:
 #
-# To publish with every release as well, add `tags: ['v*']` under `push` and publish when
-# `github.ref_type == 'tag'`.
+#   - a release tag (`v*`, the same push that starts release.yml) publishes the version, such as
+#     `3.0.0`; a stable tag also moves `3.0` and `latest`. Whether a tag is stable is decided the way
+#     release.yml decides it: a plain vX.Y.Z tag, unless its annotation contains [prerelease].
+#   - a push to main that touches the web version publishes `edge`, the newest main.
+#   - a manual run publishes what its ref would (a tag's versions, else `edge`), unless "publish" is
+#     unticked: then it only builds and checks.
+#
+# The first publish makes the package private; make it public once under the package's settings
+# (github.com/<owner>?tab=packages, vicu-web, Package settings, Change visibility).
 
 name: Web image
 
 on:
   push:
+    tags: ['v*']
     branches: [main]
+    # Path filters apply to branch pushes only; a tag push always runs.
     paths:
       - 'src/**'
       - 'locales/**'
@@ -26,7 +33,7 @@ on:
       publish:
         description: Push the image to ghcr.io
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -54,9 +61,46 @@ jobs:
           npm run typecheck
           npm test
 
-      - name: Read the version
+      - name: Decide whether and how to publish
         id: version
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+        run: |
+          image="ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/vicu-web"
+          publish=true
+          if [[ "$EVENT" == "workflow_dispatch" && "$PUBLISH_INPUT" != "true" ]]; then publish=false; fi
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            version="${REF_NAME#v}"
+            tags="$image:$version"
+            stable=false
+            if [[ "$REF_NAME" =~ ^v([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
+              minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+              # As release.yml: an annotated plain tag can still ask for a pre-release.
+              REF=$(gh api "repos/$REPO/git/ref/tags/$REF_NAME" --jq '.object.type + " " + .object.sha')
+              read -r TYPE SHA <<< "$REF"
+              MESSAGE=
+              if [[ "$TYPE" == "tag" ]]; then MESSAGE=$(gh api "repos/$REPO/git/tags/$SHA" --jq .message); fi
+              if [[ "$MESSAGE" != *"[prerelease]"* ]]; then stable=true; fi
+            fi
+            if [[ "$stable" == "true" ]]; then tags="$tags,$image:$minor,$image:latest"; fi
+          elif [[ "$REF_NAME" == "main" ]]; then
+            version="$(node -p "require('./package.json').version")-edge"
+            tags="$image:edge"
+          else
+            # A manual run from another branch only builds and checks.
+            version="$(node -p "require('./package.json').version")-${REF_NAME//\//-}"
+            tags=
+            publish=false
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Publish: $publish ${tags:-(nothing)}"
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -90,35 +134,26 @@ jobs:
           docker rm -f vicu-web-check
 
       - name: Sign in to ghcr.io
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        if: steps.version.outputs.publish == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Name the image
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
-        id: names
-        run: |
-          image="ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/vicu-web"
-          if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "tags=$image:${{ steps.version.outputs.version }},$image:latest" >> "$GITHUB_OUTPUT"
-          else
-            echo "tags=$image:edge" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Publish for x64 and arm64
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        if: steps.version.outputs.publish == 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/web/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.names.outputs.tags }}
+          tags: ${{ steps.version.outputs.tags }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.title=Vicu web
+            org.opencontainers.image.description=Vicu as a website, served next to your Vikunja server. Set VIKUNJA_URL; listens on 8080.
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.licenses=${{ github.event.repository.license.spdx_id }}
           cache-from: type=gha

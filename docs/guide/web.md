@@ -79,7 +79,17 @@ For reminders that reach you when no tab is open, use the desktop or phone app a
 
 ## Hosting it
 
-Vicu web is a container image that serves the app and passes requests on to your Vikunja server. The page for the person who sets it up is `docs/web.md` in the Vicu repository.
+Vicu web is a container image, `ghcr.io/rendyhd/vicu-web`, that serves the app and passes requests on to your Vikunja server. Whoever runs your Vikunja can start it next to it:
+
+```
+docker run -d --name vicu-web -p 8080:8080 \
+  -e VIKUNJA_URL=http://vikunja:3456 \
+  ghcr.io/rendyhd/vicu-web:latest
+```
+
+`VIKUNJA_URL` is where the container reaches Vikunja; an internal address is fine. Put a reverse proxy with HTTPS in front of port 8080, at the root of its own address. `latest` is the newest release, a version such as `3.0` stays on that line, and `edge` follows development.
+
+Everything else, from HTTPS and single sign-on to compose files, is in the [hosting guide](https://github.com/rendyhd/Vicu/blob/main/docs/web.md) and the [Vicu web section of the README](https://github.com/rendyhd/Vicu#vicu-in-a-browser).
 
 ## Related
 

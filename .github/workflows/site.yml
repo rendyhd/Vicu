@@ -4,7 +4,8 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'docs/guide/**', '.github/workflows/site.yml']
+    # docs/releases feeds the What's new page.
+    paths: ['site/**', 'docs/guide/**', 'docs/releases/**', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:

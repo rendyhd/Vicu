@@ -40,7 +40,17 @@ missing from the contents.
 - **Writing**: plain words, second person, the app's own labels in bold, no emojis. Say where each
   feature works.
 
-The site workflow also runs on changes to `docs/guide/`.
+The site workflow also runs on changes to `docs/guide/` and `docs/releases/`.
+
+## What's new
+
+https://vicutodo.app/whats-new/ (and its Atom feed, `whats-new/feed.xml`) is made by the same
+generator from the release notes in `docs/releases/`. Only the releases listed in
+`docs/releases/released.json` appear, newest first, each with the day it was published and a short
+title; add a line there when a release is published and run `npm run site:guide`. The page leaves
+out the notes' commit list (`## Changelog` and below), the closed-issues list and the "open an
+issue" line, links to another listed release go to its entry, and pictures the notes load from
+`raw.githubusercontent.com` are copied into `site/whats-new/img/`.
 
 ## Screens
 
