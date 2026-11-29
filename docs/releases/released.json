@@ -1,6 +1,7 @@
 {
   "_comment": "The releases on the website's What's new page (site/whats-new/), newest first. Each names its notes file (docs/releases/v<version>.md), the day it was published and a short title. Add a line when a release is published, then run npm run site:guide. phone: false when the phone app has no release of that version.",
   "releases": [
+    { "version": "3.0.0", "date": "2026-11-29", "title": "Vicu Pro, Vicu web and your calendar" },
     { "version": "2.8.0", "date": "2026-11-11", "title": "Saved filters, Markdown notes and offline files" },
     { "version": "2.7.0", "date": "2026-11-07", "title": "Day planner, templates and search filters" },
     { "version": "2.6.3", "date": "2026-11-04", "title": "Comments on every task and roomier rows" },
