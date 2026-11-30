@@ -61,6 +61,8 @@ Use it when you want to see everything in one place, or to pull a task forward b
 
 The Logbook lists completed tasks, grouped by the day you completed them, with the time of day. Older tasks load as you scroll or ask for more.
 
+Click a completed task to open it, the same as any other task: read its notes and comments, or change it, without reopening it first. On a phone, tap it.
+
 On a phone, **Settings, General, Logbook** sets whether the Logbook keeps tasks and for how many days. {phone}
 
 ## Other lists in the sidebar

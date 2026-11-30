@@ -9,6 +9,8 @@ import { hasVicuMetadataMarker } from '@/lib/metadata-tasks'
 import { useTaskOrder } from './use-task-order'
 import { sortTasksByOrder } from '../../shared/task-order'
 import { parentTaskId, useWorkMode } from './use-work-mode'
+import { useSelectionStore } from '@/stores/selection-store'
+import { withRevealed } from '@/lib/open-task'
 
 /**
  * `fetch: false` reads only what is cached (a count beside a list that is not shown) and never asks the server.
@@ -50,14 +52,16 @@ export function useProjectTasks(projectId: number | undefined, fetch = true, sco
   // The project's task order (cross-app semantics 12): its own, its parent's or the global one.
   const order = useTaskOrder(projectId)
   const workFilter = useWorkMode().filter
+  const revealed = useSelectionStore((s) => s.revealedTaskIds)
 
   // Merge recently completed tasks back so they stay visible with strikethrough
   const data = useMemo(() => {
     const merged = mergeProjectUndoWindow(tasksQuery.data ?? [], completedTasks, pathname, projectId)
     // The cache is kept in the default order; another order sorts on display.
     const ordered = order === 'due_date_first' ? merged : sortTasksByOrder(merged, order)
-    return scoped ? workFilter(ordered, parentTaskId) : ordered
-  }, [tasksQuery.data, completedTasks, pathname, projectId, order, scoped, workFilter])
+    // A task a link asked for stays listed whatever the mode (lib/open-task.ts).
+    return scoped ? withRevealed(ordered, workFilter(ordered, parentTaskId), revealed) : ordered
+  }, [tasksQuery.data, completedTasks, pathname, projectId, order, scoped, workFilter, revealed])
 
   // Loading until the view is known too: the tasks query waits for it and would say "not loading",
   // so a list would mount, go to its skeleton and mount again, and lose what it had open.

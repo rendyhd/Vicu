@@ -113,7 +113,7 @@ A smart list you hid from the sidebar still opens from the palette.
 
 {desktop}
 
-The **Quick find** box sits at the top of the sidebar. Press <kbd>Ctrl</kbd>+<kbd>F</kbd> (<kbd>Cmd</kbd>+<kbd>F</kbd>) to jump to it. Tasks that match show as you type. The last row, "Search all tasks for ...", opens the full Search page, which also finds notes and finished tasks and has filters for date, status, labels and priority.
+The **Quick find** box sits at the top of the sidebar. Press <kbd>Ctrl</kbd>+<kbd>F</kbd> (<kbd>Cmd</kbd>+<kbd>F</kbd>) to jump to it. Tasks that match show as you type. Pick one to open it in its list: a completed task in the Logbook, a subtask under its parent, a task the list would hide (one of the other mode in Work and Personal, or one that is not available yet) shown anyway until you leave the list. A task that is in no list you can open, such as a subtask of a completed task, opens in a card of its own. Clicking a reminder or Quick View's "open in app" works the same way. The last row, "Search all tasks for ...", opens the full Search page, which also finds notes and finished tasks and has filters for date, status, labels and priority.
 
 ## Refresh
 

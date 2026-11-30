@@ -25,6 +25,8 @@ import { InitiativePanel } from '@/components/pro/InitiativePanel'
 import { ProjectPlanLink } from '@/components/pro/ProjectPlanLink'
 import { parentTaskId, useWorkMode } from '@/hooks/use-work-mode'
 import { WorkModeMore } from '@/components/task-list/WorkModeMore'
+import { useSelectionStore } from '@/stores/selection-store'
+import { withRevealed } from '@/lib/open-task'
 import { ProjectCompletedRow } from '@/components/projects/ProjectCompletedRow'
 import { LabelFilterBar, LabelFilterButton, LabelFilterMore } from '@/components/projects/ProjectLabelFilter'
 import { useLabels } from '@/hooks/use-labels'
@@ -102,22 +104,25 @@ export function ProjectView() {
   // Work and Personal (22.4): the screen lists the tasks the mode shows, and says how many it holds
   // back (a task of the project can carry the work label), with a way to show them until it is left.
   const work = useWorkMode()
+  // A task a link asked for (Quick find, a reminder) stays listed through every filter below until the
+  // view is left, so the link never lands on a list that holds it back (rendyhd/Vicu#80).
+  const revealed = useSelectionStore((s) => s.revealedTaskIds)
   const [shownAllFor, setShownAllFor] = useState<number | null>(null)
   const showAll = shownAllFor === pid
   const { allTasks, allSections, workHidden } = useMemo(() => {
     if (showAll || work.mode === 'all') return { allTasks: everyTask, allSections: everySection, workHidden: 0 }
-    const own = work.filter(everyTask, parentTaskId)
-    const inSections = filterSections(everySection, (tasks) => work.filter(tasks, parentTaskId))
+    const own = withRevealed(everyTask, work.filter(everyTask, parentTaskId), revealed)
+    const inSections = filterSections(everySection, (tasks) => withRevealed(tasks, work.filter(tasks, parentTaskId), revealed))
     return { allTasks: own, allSections: inSections.sections, workHidden: everyTask.length - own.length + inSections.removed }
-  }, [everyTask, everySection, work.filter, work.mode, showAll])
+  }, [everyTask, everySection, work.filter, work.mode, showAll, revealed])
   // Pro: Available, Remaining or All (cross-app semantics 21.2). Off, `filter` keeps every task.
   const availability = useAvailabilityView(`project.${pid}`)
-  const viewTasks = useMemo(() => availability.filter(allTasks), [availability, allTasks])
+  const viewTasks = useMemo(() => withRevealed(allTasks, availability.filter(allTasks), revealed), [availability, allTasks, revealed])
   const viewSections = useMemo(() => {
     if (!availability.on) return allSections
-    const keep = (section: SectionData): SectionData => ({ ...section, tasks: availability.filter(section.tasks), children: section.children.map(keep) })
+    const keep = (section: SectionData): SectionData => ({ ...section, tasks: withRevealed(section.tasks, availability.filter(section.tasks), revealed), children: section.children.map(keep) })
     return allSections.map(keep)
-  }, [availability, allSections])
+  }, [availability, allSections, revealed])
   // Labels (cross-app semantics 17.2): a filter for while the page is open, after everything else
   // that decides what it lists. Leaving the project forgets it.
   const { data: knownLabels = [] } = useLabels()
@@ -139,10 +144,10 @@ export function ProjectView() {
   )
   const { tasks, sections, labelHidden } = useMemo(() => {
     if (pickedLabels.length === 0) return { tasks: viewTasks, sections: viewSections, labelHidden: 0 }
-    const own = shownWithLabels(viewTasks, pickedLabels, parentTaskId)
-    const inSections = filterSections(viewSections, (list) => shownWithLabels(list, pickedLabels, parentTaskId))
+    const own = withRevealed(viewTasks, shownWithLabels(viewTasks, pickedLabels, parentTaskId), revealed)
+    const inSections = filterSections(viewSections, (list) => withRevealed(list, shownWithLabels(list, pickedLabels, parentTaskId), revealed))
     return { tasks: own, sections: withoutEmptySections(inSections.sections), labelHidden: viewTasks.length - own.length + inSections.removed }
-  }, [viewTasks, viewSections, pickedLabels])
+  }, [viewTasks, viewSections, pickedLabels, revealed])
   const hiddenCount = useMemo(() => {
     if (!availability.on) return 0
     const count = (list: SectionData[]): number => list.reduce((sum, section) => sum + availability.hidden(section.tasks) + count(section.children), 0)

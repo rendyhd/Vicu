@@ -6,6 +6,8 @@ import {
   logbookPageParams,
   logbookTasks,
   mergeLogbookPages,
+  requestedIsOlder,
+  withRequestedTask,
 } from '../logbook'
 import { filtersFor } from '@/hooks/use-filters'
 import type { Task } from '../vikunja-types'
@@ -116,5 +118,27 @@ describe('Logbook day groups (card 2.9, logbook.group and logbook.time)', () => 
 
   it('is empty for no tasks', () => {
     expect(groupLogbookTasks([], now, en)).toEqual([])
+  })
+})
+
+describe('a completed task a link asked for (rendyhd/Vicu#80)', () => {
+  const done = (id: number, doneAt: string) => ({ id, done: true, done_at: doneAt }) as unknown as Task
+  const rows = [done(1, '2026-11-30T10:00:00Z'), done(2, '2026-11-29T10:00:00Z'), done(3, '2026-11-20T10:00:00Z')]
+
+  it('may be on a later page only when it was completed before every loaded row', () => {
+    expect(requestedIsOlder(done(9, '2026-11-01T10:00:00Z'), rows)).toBe(true)
+    expect(requestedIsOlder(done(9, '2026-11-25T10:00:00Z'), rows)).toBe(false)
+    expect(requestedIsOlder(done(9, '0001-01-01T00:00:00Z'), rows)).toBe(false)
+    expect(requestedIsOlder(done(9, '2026-11-25T10:00:00Z'), [])).toBe(true)
+  })
+
+  it('is placed among the rows by its completion, newest first', () => {
+    expect(withRequestedTask(rows, done(9, '2026-11-25T10:00:00Z')).map((task) => task.id)).toEqual([1, 2, 9, 3])
+    expect(withRequestedTask(rows, done(9, '2026-12-01T10:00:00Z')).map((task) => task.id)).toEqual([9, 1, 2, 3])
+    expect(withRequestedTask(rows, done(9, '2026-01-01T10:00:00Z')).map((task) => task.id)).toEqual([1, 2, 3, 9])
+  })
+
+  it('is not added twice', () => {
+    expect(withRequestedTask(rows, rows[1])).toBe(rows)
   })
 })

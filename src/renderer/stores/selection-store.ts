@@ -1,5 +1,9 @@
 import { create } from 'zustand'
 import { runTaskTransition, transitionIds } from '@/lib/task-transition'
+import type { OpenRequest } from '@/lib/open-task'
+import type { Task } from '@/lib/vikunja-types'
+
+const NO_IDS: ReadonlySet<number> = new Set()
 
 /** A subtask opened from its parent's card: its row is shown under the parent's row. */
 export interface OpenedSubtask {
@@ -11,10 +15,18 @@ interface SelectionState {
   expandedTaskId: number | null
   focusedTaskId: number | null
   /**
-   * A task the main process asked to be shown (a clicked reminder, Quick View's "open in app"). The
-   * app goes to the task's list; the row for that task expands itself when it appears.
+   * A task asked to be shown (Quick find, a clicked reminder, Quick View's "open in app"; see
+   * `lib/open-task.ts`). The app goes to the task's list; the row for that task, or for one of its
+   * parents, opens it when it appears.
    */
-  pendingOpenTaskId: number | null
+  openRequest: OpenRequest | null
+  /**
+   * The tasks a link asked for (the task and its parents): the list it went to keeps them through
+   * its filters until the view is left (`withRevealed`).
+   */
+  revealedTaskIds: ReadonlySet<number>
+  /** The card a request opened: it scrolls itself into view once, then this is cleared. */
+  scrollToTaskId: number | null
   /** Multi-selection of task ids — separate from the single focused/expanded task. */
   selectedTaskIds: Set<number>
   /** Anchor row for shift-click range selection. */
@@ -32,11 +44,18 @@ interface SelectionState {
   /** Open a subtask of the task whose card shows it: the card closes and the subtask opens under it. */
   openSubtask: (parentId: number, id: number) => void
   setFocusedTask: (id: number | null) => void
-  requestOpenTask: (id: number) => void
-  /** The row of a requested task calls this once it is on screen: it expands and takes focus. */
-  openRequestedTask: (id: number) => void
+  requestOpenTask: (id: number, details?: { ancestors?: readonly number[]; task?: Task | null }) => void
+  /**
+   * A row calls this once it is on screen when the request names it: the requested task's own row
+   * expands; a parent's row opens the subtasks down to the requested one under it. Either way the
+   * requested task expands, takes focus and is scrolled into view.
+   */
+  openRequestedTask: (rowId: number) => void
   /** Give up on a request that was never taken (the task is not in the list that opened). */
   clearOpenRequest: (id: number) => void
+  /** The view a link went to was left: its lists filter as usual again. */
+  clearRevealed: () => void
+  clearScrollTo: (id: number) => void
   collapseAll: () => void
   toggleSelected: (id: number) => void
   selectOnly: (id: number) => void
@@ -84,7 +103,9 @@ function expand(get: Get, set: SetState, next: number | null): void {
 export const useSelectionStore = create<SelectionState>((set, get) => ({
   expandedTaskId: null,
   focusedTaskId: null,
-  pendingOpenTaskId: null,
+  openRequest: null,
+  revealedTaskIds: NO_IDS,
+  scrollToTaskId: null,
   selectedTaskIds: new Set(),
   selectionAnchorId: null,
   openedSubtasks: [],
@@ -108,12 +129,37 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
 
   setFocusedTask: (id) => set({ focusedTaskId: id }),
 
-  requestOpenTask: (id) => set({ pendingOpenTaskId: id }),
+  requestOpenTask: (id, details = {}) => {
+    const ancestors = details.ancestors ?? []
+    set({
+      openRequest: { id, ancestors, task: details.task ?? null },
+      revealedTaskIds: new Set([id, ...ancestors]),
+    })
+  },
 
-  openRequestedTask: (id) =>
-    set((state) => (state.pendingOpenTaskId === id ? { expandedTaskId: id, focusedTaskId: id, pendingOpenTaskId: null } : state)),
+  openRequestedTask: (rowId) =>
+    set((state) => {
+      const request = state.openRequest
+      if (!request) return state
+      const id = request.id
+      if (rowId === id) {
+        // Opening any other task puts the opened subtasks away (as `expand` does).
+        const openedSubtasks = state.openedSubtasks.some((entry) => entry.id === id) ? state.openedSubtasks : []
+        return { expandedTaskId: id, focusedTaskId: id, openRequest: null, scrollToTaskId: id, openedSubtasks }
+      }
+      const at = request.ancestors.indexOf(rowId)
+      if (at < 0) return state
+      // The parent's row shows each subtask on the way down as a row of its own under it.
+      const path = [...request.ancestors.slice(at), id]
+      const openedSubtasks = path.slice(1).map((child, index) => ({ parentId: path[index], id: child }))
+      return { expandedTaskId: id, focusedTaskId: id, openRequest: null, scrollToTaskId: id, openedSubtasks }
+    }),
 
-  clearOpenRequest: (id) => set((state) => (state.pendingOpenTaskId === id ? { pendingOpenTaskId: null } : state)),
+  clearOpenRequest: (id) => set((state) => (state.openRequest?.id === id ? { openRequest: null } : state)),
+
+  clearRevealed: () => set((state) => (state.revealedTaskIds.size === 0 ? state : { revealedTaskIds: NO_IDS })),
+
+  clearScrollTo: (id) => set((state) => (state.scrollToTaskId === id ? { scrollToTaskId: null } : state)),
 
   collapseAll: () => expand(get, set, null),
 

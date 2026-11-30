@@ -169,7 +169,7 @@ export function useTemplateActions() {
     if (problems.length > 0) toast.error(problems.length === 1 ? problems[0] : t('templates.andMore', { first: problems[0], count: problems.length - 1 }))
     const selection = useSelectionStore.getState()
     selection.selectTitleOf(task.id)
-    selection.requestOpenTask(task.id)
+    selection.requestOpenTask(task.id, { task })
     void navigate(routeForTask(task, appConfig?.inbox_project_id ?? 0))
   }, [projects, labels, createTask, addLabel, appConfig, queryClient, navigate])
 

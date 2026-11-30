@@ -286,7 +286,7 @@ export function CustomListView() {
           columns={tableColumns}
           onOpen={(task) => {
             setTable(false)
-            useSelectionStore.getState().requestOpenTask(task.id)
+            useSelectionStore.getState().requestOpenTask(task.id, { task })
           }}
         />
       )}

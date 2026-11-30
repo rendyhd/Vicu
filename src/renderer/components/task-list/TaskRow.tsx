@@ -464,8 +464,10 @@ function TaskRowInner({
   const mine = promise?.dir === 'mine' && !finalVerdictOf(promise)
   const isFocused = useSelectionStore((s) => s.focusedTaskId === task.id)
   const isSelected = useSelectionStore((s) => s.selectedTaskIds.has(task.id))
-  // Main asked for this task to be shown (a clicked reminder): expand once the row is on screen.
-  const isOpenRequested = useSelectionStore((s) => s.pendingOpenTaskId === task.id)
+  // This task, or a subtask of it, was asked to be shown (Quick find, a clicked reminder): open it
+  // once the row is on screen (lib/open-task.ts).
+  const isOpenRequested = useSelectionStore((s) => s.openRequest !== null && (s.openRequest.id === task.id || s.openRequest.ancestors.includes(task.id)))
+  const scrollToMe = useSelectionStore((s) => s.scrollToTaskId === task.id)
   // A subtask opened from this task's card is shown as a row of its own under this one.
   const hasOpenedSubtask = useSelectionStore((s) => s.openedSubtasks.some((entry) => entry.parentId === task.id))
   const toggleExpandedTask = useSelectionStore((s) => s.toggleExpandedTask)
@@ -546,6 +548,16 @@ function TaskRowInner({
   useEffect(() => {
     if (isOpenRequested) useSelectionStore.getState().openRequestedTask(task.id)
   }, [isOpenRequested, task.id])
+  // A card a request opened is brought into view once: a subtask opened under its parent, or a row
+  // far down the Logbook, is not where the list's own keyboard scrolling looks.
+  useEffect(() => {
+    if (!scrollToMe || !isExpanded) return
+    const frame = requestAnimationFrame(() => {
+      document.querySelector(`[data-task-card][data-task-id="${task.id}"]`)?.scrollIntoView({ block: 'nearest' })
+      useSelectionStore.getState().clearScrollTo(task.id)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [scrollToMe, isExpanded, task.id])
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const titleEditorRef = useRef<TaskTitleEditorHandle>(null)
   const descEditorRef = useRef<Editor | null>(null)
@@ -896,7 +908,7 @@ function TaskRowInner({
               <span className="text-danger">{dropError}</span>
             ) : (
               // The strike is drawn behind the text left to right when the task has just been completed.
-              <span className={cn(task.done && 'vicu-strike', task.done && strikePlay && 'vicu-strike-play')}>{task.title}</span>
+              <span className={cn(task.done && !rowView.logbook && 'vicu-strike', task.done && !rowView.logbook && strikePlay && 'vicu-strike-play')}>{task.title}</span>
             )}
             {flagged && rowFieldShown(rowView, 'flag') && (
               <Flag role="img" aria-label={t('task.row.flagged')} className="ml-1.5 inline h-3 w-3 -translate-y-px fill-accent-orange text-accent-orange" />
@@ -1022,9 +1034,10 @@ function TaskRowInner({
           )}
           <TaskSyncIcon taskId={task.id} />
           <TaskLinkIcon description={task.description} />
-          {rowView.doneDay && task.done ? (
-            // A project's Completed list says the day of the completion instead (contract 12.6).
-            <TaskDoneDay doneAt={task.done_at} />
+          {(rowView.doneDay || rowView.logbook) && task.done ? (
+            // A project's Completed list says the day of the completion instead (contract 12.6); the
+            // Logbook, grouped by that day already, its time.
+            <TaskDoneDay doneAt={task.done_at} format={rowView.logbook ? 'logbook.time' : 'logbook.group'} />
           ) : (
             <>
               {/* A date-only due date on the block's own day would repeat its day phrase (contract 16.4). */}

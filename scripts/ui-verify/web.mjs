@@ -387,6 +387,14 @@ step('tabs', async () => {
     assert('completing the task reaches the server', after?.done === true, JSON.stringify(after?.done))
     const gone = await second.getByText(TASK_TITLE).first().waitFor({ state: 'hidden', timeout: 12000 }).then(() => true, () => false)
     assert('the second tab drops the completed task without a reload', gone)
+    // A completed task opens from Quick find, in its card in the Logbook (rendyhd/Vicu#80).
+    await page.locator('aside input[aria-label="Quick find"]').fill(TASK_TITLE)
+    const result = page.locator('[role="listbox"][aria-label="Quick find results"] [role="option"]').filter({ hasText: new RegExp(`^\\s*${TASK_TITLE}`) }).first()
+    await result.waitFor({ timeout: 8000 }).catch(() => {})
+    await result.click().catch(() => {})
+    const opened = await page.locator(`[data-task-card][data-task-id="${created.id}"]`).waitFor({ timeout: 12000 }).then(() => true, () => false)
+    assert('a completed task opens from Quick find in its card in the Logbook', opened && (await page.evaluate(() => location.hash)).includes('/logbook'), await page.evaluate(() => location.hash))
+    await page.keyboard.press('Escape')
     await serverApi.del(`/tasks/${created.id}`).catch(() => {})
   }
   await second.close()

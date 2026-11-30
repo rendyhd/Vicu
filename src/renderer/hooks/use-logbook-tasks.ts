@@ -67,6 +67,7 @@ export function useLogbookTasks() {
     return empty ? [] : work.filter(merged, parentTaskId)
   }, [pages, completedTasks, pathname, empty, work.filter])
 
+  const loaded = useMemo(() => pages.flatMap((page) => page ?? []), [pages])
   const hasMore = logbookHasMore(pages)
   const loadMore = useCallback(() => {
     if (hasMore) setPageCount((count) => count + 1)
@@ -77,6 +78,9 @@ export function useLogbookTasks() {
 
   return {
     tasks,
+    /** Every row of the pages loaded, before anything is hidden: where a requested task would be. */
+    loaded,
+    pageCount,
     isLoading,
     error: firstError,
     hasMore,

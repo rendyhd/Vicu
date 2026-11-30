@@ -3631,6 +3631,9 @@
       "taskHasSubtasks_one": "This task has {{count}} subtask. Delete them too, or keep them as standalone tasks?",
       "taskHasSubtasks_other": "This task has {{count}} subtasks. Delete them too, or keep them as standalone tasks?",
       "deleteProject": "Delete this project? All tasks in it will be deleted. This cannot be undone."
+    },
+    "openCard": {
+      "failed": "Could not open the task: {{error}}"
     }
   },
   "composer": {

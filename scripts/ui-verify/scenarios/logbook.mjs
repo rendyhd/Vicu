@@ -35,10 +35,11 @@ export default async function run(h) {
     await h.assert('a Today group heading', { ok: (await heading.count()) === 1, detail: await heading.count() })
     await h.assert('one heading for the one day', { ok: (await page.locator('h2').count()) === 1 })
 
-    const row = page.locator('[role="checkbox"][aria-checked="true"]').first().locator('xpath=..')
+    // A Logbook row is a task row (rendyhd/Vicu#80): it opens to its card.
+    const row = page.locator('main [data-task-id]').filter({ has: page.locator('[role="checkbox"][aria-checked="true"]') }).first()
     const rowText = await row.innerText()
     await h.assert('a row ends with the completion time', { ok: /\d{1,2}:\d{2}(\s?[AP]M)?\s*$/i.test(rowText.trim()), detail: JSON.stringify(rowText) })
-    const titleStyle = await row.locator('span').first().evaluate((el) => {
+    const titleStyle = await row.locator('.text-task-title > span').first().evaluate((el) => {
       const s = getComputedStyle(el)
       return { decoration: s.textDecorationLine, color: s.color }
     })
@@ -53,7 +54,7 @@ export default async function run(h) {
     }
     const after = await rowCount()
     await h.assert('scrolling to the end loads older pages', { ok: after > first, detail: `${first} -> ${after}` })
-    await h.assert('no row is repeated', { ok: new Set(await page.locator('[role="checkbox"][aria-checked="true"]').evaluateAll((els) => els.map((e) => e.parentElement.innerText))).size === after })
+    await h.assert('no row is repeated', { ok: new Set(await page.locator('[role="checkbox"][aria-checked="true"]').evaluateAll((els) => els.map((e) => e.closest('[data-task-id]')?.getAttribute('data-task-id')))).size === after })
     await h.capture('end')
 
     // The scrollbar sits at the window edge, the column inside it.

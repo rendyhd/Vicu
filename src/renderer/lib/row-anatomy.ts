@@ -29,6 +29,12 @@ export interface RowView {
    * was completed, as the Logbook groups it (`logbook.group`), in place of its due date and block.
    */
   doneDay?: boolean
+  /**
+   * The rows are the Logbook, grouped under the day of the completion: a done row shows the time of
+   * the completion (`logbook.time`) in place of its due date and block, and its title is muted
+   * without the strike (the filled check says it is done).
+   */
+  logbook?: boolean
 }
 
 export const NO_ROW_VIEW: RowView = {}

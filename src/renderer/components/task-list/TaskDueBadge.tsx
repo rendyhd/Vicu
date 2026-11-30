@@ -12,14 +12,14 @@ type DueDateContext = 'row' | 'row.inToday' | 'row.inDayGroup' | 'chip'
  * The day a task was completed, as the Logbook groups it (`logbook.group`, contract section 8.3):
  * "Today", "Yesterday", "Mon 5 Oct", "September 2026". A project's Completed list (section 12.6).
  */
-export function TaskDoneDay({ doneAt, className }: { doneAt: string; className?: string }) {
+export function TaskDoneDay({ doneAt, className, format = 'logbook.group' }: { doneAt: string; className?: string; format?: 'logbook.group' | 'logbook.time' }) {
   const fmt = useDateFormat()
   if (isNullDate(doneAt)) return null
   const completed = new Date(doneAt)
   if (Number.isNaN(completed.getTime())) return null
   return (
     <span className={cn('shrink-0 rounded-control px-1.5 py-0.5 text-meta tabular-nums text-text-secondary', className)}>
-      {formatDateDisplay('logbook.group', completed, new Date(), false, fmt)}
+      {formatDateDisplay(format, completed, new Date(), false, fmt)}
     </span>
   )
 }

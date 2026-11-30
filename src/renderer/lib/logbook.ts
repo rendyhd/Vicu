@@ -77,3 +77,47 @@ export function groupLogbookTasks(tasks: readonly Task[], now: Date, fmt: DateFo
   }
   return groups
 }
+
+/**
+ * How many pages the Logbook loads, at most, while it looks for a task a link asked for (Quick
+ * find, a reminder): past that it shows the task where it belongs without the pages in between.
+ */
+export const LOGBOOK_SEARCH_MAX_PAGES = 20
+
+function doneTime(task: Pick<Task, 'done_at'>): number | null {
+  if (isNullDate(task.done_at)) return null
+  const time = new Date(task.done_at).getTime()
+  return Number.isNaN(time) ? null : time
+}
+
+/**
+ * Whether a requested task that the loaded rows do not hold may be on a later page: it was
+ * completed before the oldest completion loaded so far. A task completed within what is loaded,
+ * or without a completion time, is not on a later page (a filter left it out).
+ */
+export function requestedIsOlder(requested: Pick<Task, 'done_at'>, loaded: readonly Pick<Task, 'done_at'>[]): boolean {
+  const time = doneTime(requested)
+  if (time === null) return false
+  let oldest: number | null = null
+  for (const task of loaded) {
+    const at = doneTime(task)
+    if (at !== null && (oldest === null || at < oldest)) oldest = at
+  }
+  return oldest === null || time < oldest
+}
+
+/**
+ * The rows with a requested task the Logbook does not list (an older page, Work and Personal, a
+ * subtask, an archived project): placed by its completion, newest first, so it lands in its day.
+ * The rows themselves when it is already there.
+ */
+export function withRequestedTask(tasks: readonly Task[], requested: Task): Task[] {
+  if (tasks.some((task) => task.id === requested.id)) return tasks as Task[]
+  const time = doneTime(requested)
+  const at = time === null ? 0 : tasks.findIndex((task) => {
+    const other = doneTime(task)
+    return other !== null && other < time
+  })
+  const index = at < 0 ? tasks.length : at
+  return [...tasks.slice(0, index), requested, ...tasks.slice(index)]
+}

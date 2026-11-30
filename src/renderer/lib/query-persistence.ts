@@ -49,7 +49,7 @@ export interface PersistStore {
 export function shouldPersistQuery(query: Pick<Query, 'queryKey' | 'state'>): boolean {
   const [prefix, second] = query.queryKey as readonly unknown[]
   if (!PERSISTED_KEY_PREFIXES.has(prefix)) return false
-  if (prefix === 'tasks' && second === 'search') return false
+  if (prefix === 'tasks' && (second === 'search' || second === 'single')) return false
   return query.state.status === 'success' && query.state.data !== undefined
 }
 
