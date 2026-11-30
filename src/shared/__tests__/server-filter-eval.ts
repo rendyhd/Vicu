@@ -56,6 +56,23 @@ function compare(op: string, left: number, right: number): boolean {
   }
 }
 
+const NULL_DATE_MS = new Date('0001-01-01T00:00:00Z').getTime()
+
+/**
+ * A date as the server's database holds it: Vikunja writes "no date" (its zero date) as SQL NULL,
+ * and no comparison with NULL is true, not even `= '0001-01-01T00:00:00Z'` or `!=` (checked
+ * against Vikunja 2.4.0 without `filter_include_nulls`). Null for no date.
+ */
+function storedDate(value: string | null | undefined): number | null {
+  if (!value) return null
+  const ms = new Date(value).getTime()
+  return Number.isNaN(ms) || ms <= NULL_DATE_MS ? null : ms
+}
+
+function compareDate(op: string, stored: number | null, value: string): boolean {
+  return stored !== null && compare(op, stored, new Date(value).getTime())
+}
+
 function compareField(task: ServerFilterTask, field: string, op: string, value: string): boolean {
   switch (field) {
     case 'done':
@@ -64,9 +81,9 @@ function compareField(task: ServerFilterTask, field: string, op: string, value: 
     case 'project_id':
       return compare(op, task.project_id, Number(value))
     case 'due_date':
-      return compare(op, new Date(task.due_date).getTime(), new Date(value).getTime())
+      return compareDate(op, storedDate(task.due_date), value)
     case 'start_date':
-      return compare(op, new Date(task.start_date ?? '0001-01-01T00:00:00Z').getTime(), new Date(value).getTime())
+      return compareDate(op, storedDate(task.start_date), value)
     case 'updated':
       if (!task.updated) throw new Error('The filter compares updated but the task has none')
       return compare(op, new Date(task.updated).getTime(), new Date(value).getTime())

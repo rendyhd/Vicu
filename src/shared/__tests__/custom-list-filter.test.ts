@@ -204,8 +204,9 @@ describe('buildCustomListServerFilter', () => {
     )
   })
 
-  it('asks for the null date explicitly for no_due_date', () => {
-    expect(buildCustomListServerFilter({ due_date_filter: 'no_due_date' })).toBe(`done = false && due_date = '${NULL_DATE}'`)
+  it('adds no date clause for no_due_date, because the server keeps no date as NULL', () => {
+    expect(buildCustomListServerFilter({ due_date_filter: 'no_due_date' })).toBe('done = false')
+    expect(buildCustomListServerFilter({ due_date_filter: 'no_due_date', include_done: true })).toBeUndefined()
   })
 
   it('adds the project for include mode only', () => {

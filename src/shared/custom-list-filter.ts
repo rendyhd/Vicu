@@ -330,9 +330,13 @@ function dateWindowClause(
     case 'this_month':
       return bounded(endOfMonth(today))
     case 'has_due_date':
+      // Vikunja keeps "no date" as SQL NULL, and NULL != x is not true either: this clause
+      // drops the tasks without a date, which is what it is for.
       return notNull
     case 'no_due_date':
-      return `due_date = '${NULL_DUE_DATE}'`
+      // No clause: `due_date = '<null date>'` matches nothing, because Vikunja keeps "no date"
+      // as SQL NULL and no comparison is true for it. The device keeps the undated tasks.
+      return null
     default:
       return null
   }

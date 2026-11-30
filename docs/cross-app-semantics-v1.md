@@ -170,6 +170,11 @@ For `today`, `this_week` and `this_month`: when `include_overdue` is true (or ab
 with a local due date before T are included too. `overdue`, `has_due_date`, `no_due_date` and
 `all` ignore the flag.
 
+The server keeps "no date" as SQL NULL, and no filter comparison is true for NULL (not even
+`due_date = '0001-01-01T00:00:00Z'`; checked against Vikunja 2.4.0). So `no_due_date` adds no
+server clause and the device keeps the tasks without a date; `has_due_date` may send
+`due_date != '0001-01-01T00:00:00Z'`, which drops them.
+
 ### 3.2 Other conditions
 
 - `include_done: false` keeps open tasks only.
