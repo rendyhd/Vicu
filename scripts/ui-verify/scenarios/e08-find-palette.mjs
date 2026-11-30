@@ -119,7 +119,9 @@ export default async function run(h) {
   let p = await palette(page)
   await h.assert('Ctrl+Shift+P opens the palette as a modal dialog with focus in its field', { ok: p.open && p.focused, detail: JSON.stringify(p) })
   await h.assert('with no query it lists actions and smart lists', {
-    ok: ['New task', 'Toggle theme', 'Settings', 'Logbook'].every((n) => p.options.some((o) => o.startsWith(n))),
+    // The empty palette shows its first commands only (PALETTE_COMMAND_LIMIT + PALETTE_TASK_LIMIT):
+    // with the assistant set up its actions come first and the later smart lists fall past the end.
+    ok: ['New task', 'Toggle theme', 'Settings', 'Inbox'].every((n) => p.options.some((o) => o.startsWith(n))),
     detail: JSON.stringify(p.options),
   })
   await h.capture('palette')

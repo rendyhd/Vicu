@@ -474,5 +474,8 @@ export default async function run(h) {
     await writePrefs(keys).catch(() => {})
     await cleanStale()
     for (const id of made.tasks) await h.api('DELETE', `/tasks/${id}`).catch(() => {})
+    // The window keeps the config it read until it loads again: without this the scenarios after
+    // this one still run in Work mode with Pro on.
+    await reload().catch(() => {})
   }
 }

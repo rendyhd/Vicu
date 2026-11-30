@@ -192,10 +192,7 @@ export default async function run(h) {
     }))
     await page.mouse.move(5, 5)
     await h.capture('own-card')
-    // Known and not from this card: the Subtasks chip of a task without subtasks reads "Subtasks" but
-    // is named "Add subtask" (TaskCardBar), on every card.
     const violations = noSerious(await h.axe('dialog[open]', { label: 'the card of its own' }))
-      .filter((v) => !(v.id === 'label-content-name-mismatch' && v.targets.every((target) => target.includes('data-prop="checklist"'))))
     await h.assert('6: no serious axe findings on the card of its own', async () => ({
       ok: violations.length === 0,
       detail: violations.map((v) => v.id).join(', '),
@@ -250,5 +247,8 @@ export default async function run(h) {
     }).catch(() => {})
     await writePrefs({ 'work.label': prefsBefore['work.label'] ?? null }).catch(() => {})
     await cleanStale()
+    // The window reads the restored config once it loads again, so the next scenario starts as before.
+    await page.reload().catch(() => {})
+    await h.wait(1500)
   }
 }

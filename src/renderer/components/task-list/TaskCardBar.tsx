@@ -274,7 +274,8 @@ export function TaskCardBar({
         open={is('subtasks')}
         buttonRef={subtasksRef}
         onClick={() => onToggle('subtasks')}
-        unsetLabel={t('task.card.subtasks')}
+        // Singular like the other empty chips: the visible word is part of the name ("Add subtask").
+        unsetLabel={t('task.card.subtask')}
         icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
       >
         <span>{checklistLabel(progress.completed, progress.total)}</span>
