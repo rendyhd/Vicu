@@ -171,7 +171,7 @@ A sentence that is missing from your language is written in English, so a recap 
 
 ## Sending your translation
 
-Open a pull request against the `pro` branch of the repository the file belongs to (one for the desktop, one for mobile); the catalogs reach `main` with the next release, and from then on `main` is the branch to use. The checks run on every pull request. If one fails, its message names the file and the text and says what is wrong.
+Open a pull request against the `main` branch of the repository the file belongs to (one for the desktop, one for mobile). The checks run on every pull request. If one fails, its message names the file and the text and says what is wrong.
 
 You can also open an issue to say you would like to translate a language, to ask what a text means, or to report a mistake in a translation.
 
