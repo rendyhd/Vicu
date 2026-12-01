@@ -9,11 +9,11 @@ import { AI_LIMITS } from '../../../shared/ai/contract'
 import { compareLowercased, isRealDate, localDateTimeOf } from '../../../shared/ai/dictation'
 import { filterCustomList, buildCustomListServerFilter, customListRuleParams, type CustomListFilterInput } from '../../../shared/custom-list-filter'
 import { sortCustomListTasks } from '../../../shared/custom-list-sort'
-import { addLocalDays, localDateOf, toLocalDate } from '../../../shared/due-dates'
+import { addLocalDays, isNoDueDate, localDateOf, toLocalDate } from '../../../shared/due-dates'
 import { blockStartsOn } from '../../../shared/time-blocks'
 import { projectsShownInMode, shownInWorkMode, workModeClause, type WorkMode, type WorkScope } from '../../../shared/work-scope'
 import { resolveTaskOrder, sortTasksByOrder } from '../../../shared/task-order'
-import { locationReminderKey, readLocationReminderPref } from '../../../shared/synced-prefs'
+import { ANYTIME_EXCLUDE_DATED_KEY, locationReminderKey, readAnytimeExcludeDated, readLocationReminderPref } from '../../../shared/synced-prefs'
 import { parseReviewFooter, computeStatus } from '../review-metadata'
 import type { Task, TaskQueryParams } from '../vikunja-types'
 import { isVisibleTask, notesPlainText, summariseTask, type TaskSummary } from './task-summary'
@@ -89,11 +89,12 @@ export async function getOverview(ctx: ToolContext): Promise<unknown> {
   const now = ctx.now()
   const today = toLocalDate(now)
   const active = activeProjectIds(ws)
+  const anytimeExcludeDated = readAnytimeExcludeDated(ctx.syncedValues[ANYTIME_EXCLUDE_DATED_KEY])
   const open = inMode(visible(await ctx.fetchTasks({ filter: 'done = false' })).filter((task) => active.has(task.project_id) && !task.done), ctx)
   const counts = { inbox: 0, today: 0, overdue: 0, upcoming: 0, anytime: 0 }
   for (const task of open) {
     if (task.project_id === ws.inboxProjectId) counts.inbox++
-    else counts.anytime++
+    else if (!anytimeExcludeDated || isNoDueDate(task.due_date)) counts.anytime++
     const due = localDateOf(task.due_date)
     if (due === '') continue
     if (due < today) counts.overdue++
@@ -234,8 +235,12 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
       break
     }
     case 'anytime': {
+      const excludeDated = readAnytimeExcludeDated(ctx.syncedValues[ANYTIME_EXCLUDE_DATED_KEY])
       const tasks = inMode(visible(await ctx.fetchTasks({ filter: 'done = false' })), ctx)
-      ordered = sortTasksByOrder(tasks.filter((task) => active.has(task.project_id) && task.project_id !== ws.inboxProjectId), 'due_date_first')
+      ordered = sortTasksByOrder(
+        tasks.filter((task) => active.has(task.project_id) && task.project_id !== ws.inboxProjectId && (!excludeDated || isNoDueDate(task.due_date))),
+        'due_date_first',
+      )
       break
     }
     case 'custom_list': {

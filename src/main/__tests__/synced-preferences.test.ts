@@ -386,3 +386,13 @@ describe('completed tasks in a project (section 12.6)', () => {
     expect(isWritablePref('projects.show_done', 'true')).toBe(false)
   })
 })
+
+describe('hide dated tasks in Anytime (section 11.3)', () => {
+  it('takes true or null for anytime.exclude_dated and nothing else', async () => {
+    const { isWritablePref } = await loadService()
+    expect(isWritablePref('anytime.exclude_dated', true)).toBe(true)
+    expect(isWritablePref('anytime.exclude_dated', null)).toBe(true)
+    expect(isWritablePref('anytime.exclude_dated', false)).toBe(false)
+    expect(isWritablePref('anytime.exclude_dated', 'true')).toBe(false)
+  })
+})

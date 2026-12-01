@@ -47,6 +47,14 @@ describe('read tools', () => {
     expect(overview.projects.map((p) => p.path)).toEqual(['Home', 'Inbox', 'Shared view', 'Team', 'Travel', 'Travel / Lisbon trip'])
   })
 
+  it('respects anytime.exclude_dated in get_overview and list_view(anytime)', async () => {
+    const undatedOnly: ToolContext = { ...ctx, syncedValues: { 'anytime.exclude_dated': true } }
+    const overview = await getOverview(undatedOnly) as { counts: Record<string, number> }
+    expect(overview.counts.anytime).toBe(1)
+    expect((await listView({ view: 'anytime' }, ctx)).tasks.map((t) => t.id)).toEqual([2, 3, 4, 7])
+    expect((await listView({ view: 'anytime' }, undatedOnly)).tasks.map((t) => t.id)).toEqual([7])
+  })
+
   it('find_tasks uses the custom-list windows and text, sorted by the default order', async () => {
     const week = await findTasks({ text: null, project_ids: null, label_ids: null, due: 'this_week', include_overdue: false, due_from: null, due_to: null, priority_min: null, status: null, assigned: null, limit: null }, ctx)
     expect(week.tasks.map((t) => t.id)).toEqual([2, 3])

@@ -180,6 +180,22 @@ export function projectsShowDoneValue(on: boolean): true | null {
   return on ? true : null
 }
 
+/**
+ * Hide dated tasks in Anytime (section 11.3): `true` leaves out tasks that have a due date from
+ * Anytime (view, Quick View, widgets, Ask). Off is no entry or `null`; any other value acts as off.
+ */
+export const ANYTIME_EXCLUDE_DATED_KEY = 'anytime.exclude_dated'
+
+/** Whether Anytime leaves out tasks with a due date: only `true` turns it on. */
+export function readAnytimeExcludeDated(value: unknown): boolean {
+  return value === true
+}
+
+/** The value a device writes for the switch: `true` on, `null` off (the default is never written). */
+export function anytimeExcludeDatedValue(on: boolean): true | null {
+  return on ? true : null
+}
+
 /** The local date the last weekly review was finished (section 14.7): `"YYYY-MM-DD"`. */
 export const WEEKLY_REVIEW_LAST_KEY = 'weekly_review.last'
 
@@ -366,6 +382,7 @@ export function readSyncedPref(values: Readonly<Record<string, unknown>>, key: s
   if (key === GLOBAL_TASK_ORDER_KEY) return readTaskOrderPref(value)
   if (key === WEEKLY_REVIEW_LAST_KEY) return readWeeklyReviewLast(value)
   if (key === PROJECTS_SHOW_DONE_KEY) return readProjectsShowDone(value)
+  if (key === ANYTIME_EXCLUDE_DATED_KEY) return readAnytimeExcludeDated(value)
   if (key === WEEK_START_KEY) return readWeekStart(value)
   if (key === PLANNER_DEFAULT_LENGTH_KEY) return readDefaultLength(value)
   if (key === PLANNER_HOURS_KEY) return readPlannerHours(value)

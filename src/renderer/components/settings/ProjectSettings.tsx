@@ -21,6 +21,7 @@ import { useSharedProjectActions } from '@/hooks/use-project-actions'
 import { useProjectCategories } from '@/hooks/use-project-categories'
 import { useTaskOrderSettings } from '@/hooks/use-task-order'
 import { useShowDoneSetting } from '@/hooks/use-project-completed'
+import { useAnytimeExcludeDatedSetting } from '@/hooks/use-synced-prefs'
 import { cn } from '@/lib/cn'
 import { normalizeHex } from '@/lib/constants'
 import { groupsWithInbox } from '@/lib/project-groups'
@@ -558,6 +559,32 @@ function ShowDoneSetting() {
   )
 }
 
+/**
+ * "Hide dated tasks in Anytime" (cross-app semantics 11.3, synced as `anytime.exclude_dated`):
+ * when on, Anytime shows only tasks without a due date. Off by default.
+ */
+function AnytimeExcludeDatedSetting() {
+  const { t } = useTranslation()
+  const noteId = useId()
+  const { excludeDated, setExcludeDated } = useAnytimeExcludeDatedSetting()
+  return (
+    <div className="mt-4">
+      <label className="flex cursor-pointer items-center gap-2">
+        <Checkbox
+          checked={excludeDated}
+          aria-describedby={noteId}
+          data-anytime-exclude-dated
+          onChange={(event) => setExcludeDated(event.target.checked)}
+        />
+        <span className="text-sm text-[var(--text-primary)]">{t('settings.projects.display.anytimeExcludeDated')}</span>
+      </label>
+      <p id={noteId} className="mt-1 text-xs text-[var(--text-secondary)]">
+        {t('settings.projects.display.anytimeExcludeDatedNote')}
+      </p>
+    </div>
+  )
+}
+
 /** Settings → Projects: the Inbox, the project list, how projects show in the sidebar, Review. */
 export function ProjectSettings({ config, onChange }: ProjectSettingsProps) {
   const { t } = useTranslation()
@@ -584,6 +611,7 @@ export function ProjectSettings({ config, onChange }: ProjectSettingsProps) {
         </label>
         <TaskOrderSetting />
         <ShowDoneSetting />
+        <AnytimeExcludeDatedSetting />
       </div>
 
       <ReviewSettingsPanel config={config} onChange={onChange} />

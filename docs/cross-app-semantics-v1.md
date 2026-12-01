@@ -1575,6 +1575,7 @@ A key is added here, in both repos, in the release that starts writing it.
 | `task_order` | a task order key (section 12.1) | `due_date_first` |
 | `task_order.project.<id>` | a task order key, or `null` | follows the parent project, then `task_order` (section 12.3) |
 | `projects.show_done` | `true`: every project ends with its Completed row; or `null`. Any other value acts as the default and is kept; section 12.6 | no Completed row |
+| `anytime.exclude_dated` | `true`: Anytime (view, Quick View, widgets, Ask) leaves out tasks that have a due date; or `null`. Any other value acts as the default and is kept | tasks with or without a due date |
 | `place.<placeId>` | a saved place's name, `{"name": "Home"}`, or `null` (deleted); section 11.7 | none |
 | `location_reminder.<taskId>` | a task's location reminder, `{"place", "trigger", "radius_m"}`, or `null`; section 11.7 | none |
 | `routine_reminders.<routineId>` | `"off"`: no reminders of that shared routine on this account; or `null`. Any other value acts as the default and is kept; section 6.9 | on: the routine's own reminder settings |

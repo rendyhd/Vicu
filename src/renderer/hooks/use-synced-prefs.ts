@@ -4,7 +4,12 @@ import { api } from '@/lib/api'
 import { toast } from '@/stores/toast-store'
 import { APP_CONFIG_QUERY_KEY } from './use-app-config'
 import type { AppConfig, Project } from '@/lib/vikunja-types'
-import type { SyncedPrefsSnapshot } from '../../shared/synced-prefs'
+import {
+  ANYTIME_EXCLUDE_DATED_KEY,
+  anytimeExcludeDatedValue,
+  readAnytimeExcludeDated,
+  type SyncedPrefsSnapshot,
+} from '../../shared/synced-prefs'
 import { t } from '../../shared/i18n'
 
 /**
@@ -84,4 +89,17 @@ export function useSyncedPrefsEvents(): void {
       toast.info(name ? t('sync.prefs.inboxSyncsUsing', { name }) : t('sync.prefs.inboxSyncs'))
     }
   }), [queryClient])
+}
+
+/**
+ * "Hide dated tasks in Anytime" (cross-app semantics 11.3, synced as `anytime.exclude_dated`):
+ * when on, Anytime leaves out tasks that have a due date. Off by default.
+ */
+export function useAnytimeExcludeDatedSetting() {
+  const { snapshot } = useSyncedPrefs()
+  const set = useSetSyncedPreference()
+  return {
+    excludeDated: readAnytimeExcludeDated(snapshot.values[ANYTIME_EXCLUDE_DATED_KEY]),
+    setExcludeDated: (on: boolean) => set.mutate({ key: ANYTIME_EXCLUDE_DATED_KEY, value: anytimeExcludeDatedValue(on) }),
+  }
 }

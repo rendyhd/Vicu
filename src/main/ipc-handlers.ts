@@ -35,7 +35,7 @@ import {
 import { directoryFromSelectedFile, resolveDialogDefaultPath } from './dialog-path'
 import { syncCustomLists } from './custom-list-service'
 import { getSyncedPrefs, inboxChosenAtSetup, readSetupPreferences, setSyncedPreference } from './synced-preferences'
-import { locationReminderKey, readLocationReminderPref, readSyncedPlaces } from '../shared/synced-prefs'
+import { ANYTIME_EXCLUDE_DATED_KEY, locationReminderKey, readAnytimeExcludeDated, readLocationReminderPref, readSyncedPlaces } from '../shared/synced-prefs'
 import { quickEntryLocationReminder } from './quick-entry/location-reminder'
 
 import { hasVicuMetadataMarker } from './custom-list-protocol'
@@ -658,6 +658,7 @@ export function registerIpcHandlers(): void {
           now,
           context,
           work,
+          anytimeExcludeDated: readAnytimeExcludeDated(getSyncedPrefs().values[ANYTIME_EXCLUDE_DATED_KEY]),
           inboxProjectId: config.inbox_project_id,
           keep: (task) => !hasVicuMetadataMarker(task.description)
             && (!activeProjectIds || activeProjectIds.has(task.project_id)),

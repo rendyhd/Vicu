@@ -53,6 +53,8 @@ Upcoming shows tasks due from tomorrow on, grouped by day. On a phone, the day h
 
 Anytime is your backlog: every open task outside the Inbox, whether it has a date or not. It shows every project level.
 
+If you prefer Anytime to hold only undated tasks, turn on **Hide dated tasks in Anytime** in **Settings, Projects, Display** (synced to every device).
+
 Use it when you want to see everything in one place, or to pull a task forward by giving it a date.
 
 ![Anytime on the desktop](screen:desktop-anytime.webp)

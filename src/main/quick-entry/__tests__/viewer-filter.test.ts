@@ -133,6 +133,18 @@ describe('selectViewerTasks (D-QV-1)', () => {
     expect(selectViewerTasks(tasks, { ...base, view_type: 'anytime' }, { now: tuesday(), inboxProjectId: 0 }).map((t) => t.id)).toEqual([1, 2])
   })
 
+  it('leaves out dated tasks in "anytime" when anytimeExcludeDated is on', () => {
+    const tasks = [
+      task(1, { project_id: 10, due: '2026-10-06T23:59:59' }),
+      task(2, { project_id: 10 }),
+      task(3, { project_id: INBOX }),
+    ]
+    expect(selectViewerTasks(tasks, { ...base, view_type: 'anytime' }, { now: tuesday(), inboxProjectId: INBOX }).map((t) => t.id)).toEqual([1, 2])
+    expect(
+      selectViewerTasks(tasks, { ...base, view_type: 'anytime' }, { now: tuesday(), inboxProjectId: INBOX, anytimeExcludeDated: true }).map((t) => t.id),
+    ).toEqual([2])
+  })
+
   it('keeps the inbox in Today and Upcoming', () => {
     const tasks = [
       task(1, { project_id: INBOX, due: '2026-10-06T08:00:00' }),

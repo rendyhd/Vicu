@@ -3,7 +3,10 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { carrierToWrite, isHiddenTask, ownCarriers, pruneTombstoneRecords } from '../hidden-tasks'
 import {
+  ANYTIME_EXCLUDE_DATED_KEY,
+  anytimeExcludeDatedValue,
   mergeSyncedPrefs,
+  readAnytimeExcludeDated,
   readSyncedPref,
   shouldMoveLocalPref,
   type SyncedPrefsDocument,
@@ -102,6 +105,16 @@ describe('synced preferences (section 11)', () => {
         expect(shouldMoveLocalPref(vector.key, vector.local, 'carrier' in vector)).toBe(vector.expectWrite)
       })
     }
+  })
+
+  it('anytime.exclude_dated is on only for true, writes true or null', () => {
+    expect(ANYTIME_EXCLUDE_DATED_KEY).toBe('anytime.exclude_dated')
+    expect(readAnytimeExcludeDated(true)).toBe(true)
+    for (const value of [undefined, null, false, 'true', 1, {}]) expect(readAnytimeExcludeDated(value)).toBe(false)
+    expect(readSyncedPref({ 'anytime.exclude_dated': true }, ANYTIME_EXCLUDE_DATED_KEY)).toBe(true)
+    expect(readSyncedPref({}, ANYTIME_EXCLUDE_DATED_KEY)).toBe(false)
+    expect(anytimeExcludeDatedValue(true)).toBe(true)
+    expect(anytimeExcludeDatedValue(false)).toBeNull()
   })
 })
 
