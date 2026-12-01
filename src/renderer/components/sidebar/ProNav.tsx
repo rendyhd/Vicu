@@ -1,11 +1,14 @@
 import { useId } from 'react'
 import { useNavigate, useMatches } from '@tanstack/react-router'
-import { Briefcase, ChevronRight, Flag, Hourglass, Layers, Users, type LucideIcon } from 'lucide-react'
+import { Briefcase, ChevronRight, ClipboardCheck, Flag, Hourglass, Layers, Users, type LucideIcon } from 'lucide-react'
 import { t, type TranslationKey } from '../../../shared/i18n'
 import { cn } from '@/lib/cn'
 import { SelectionPill } from './SelectionPill'
 import { GroupNav } from './GroupNav'
+import { LeadershipMeetingNav } from './LeadershipMeetingNav'
+import { RollingCount } from '@/components/shared/RollingCount'
 import { usePro } from '@/hooks/use-pro'
+import { useStandardWork } from '@/hooks/use-standard-work'
 import { useProSectionCollapsed } from '@/hooks/use-sidebar-collapsed'
 import type { ProLayer } from '../../../shared/pro/settings'
 
@@ -25,6 +28,7 @@ function navItem(id: string, labelKey: TranslationKey, path: string, layer: ProL
 }
 
 export const PRO_NAV_ITEMS: ProNavItem[] = [
+  navItem('standard-work', 'sidebarNav.pro.standardWork', '/standard-work', 'availability', ClipboardCheck, 'text-accent-green'),
   navItem('flagged', 'sidebarNav.pro.flagged', '/flagged', 'availability', Flag, 'text-accent-orange'),
   navItem('waiting-on', 'sidebarNav.pro.waitingOn', '/waiting-on', 'promises', Hourglass, 'text-accent-teal'),
   navItem('people', 'sidebarNav.pro.people', '/people', 'promises', Users, 'text-accent-teal'),
@@ -33,7 +37,7 @@ export const PRO_NAV_ITEMS: ProNavItem[] = [
 ]
 
 /** The pages that exist in this build; a list is added here with its route. */
-const BUILT = new Set(['flagged', 'waiting-on', 'people', 'portfolio', 'sponsor'])
+const BUILT = new Set(['standard-work', 'flagged', 'waiting-on', 'people', 'portfolio', 'sponsor'])
 
 /** The Pro lists that are on (the palette lists them too). Empty while Pro is off. */
 export function useProNavItems(): ProNavItem[] {
@@ -52,6 +56,7 @@ export function ProNav() {
   const matches = useMatches()
   const currentPath = matches[matches.length - 1]?.pathname ?? ''
   const items = useProNavItems()
+  const { dailyRemaining } = useStandardWork()
   const { collapsed, setCollapsed } = useProSectionCollapsed()
   const listId = useId()
   if (items.length === 0) return null
@@ -91,11 +96,15 @@ export function ProNav() {
               >
                 <Icon className={cn('h-4 w-4', item.tone)} aria-hidden />
                 <span className="flex-1 text-left">{item.label}</span>
+                {item.id === 'standard-work' && dailyRemaining > 0 && (
+                  <RollingCount value={dailyRemaining} className="text-caption font-semibold text-text-secondary" />
+                )}
                 {isActive && <SelectionPill />}
               </button>
             )
           })}
           <GroupNav currentPath={currentPath} />
+          <LeadershipMeetingNav currentPath={currentPath} />
         </nav>
       )}
     </div>

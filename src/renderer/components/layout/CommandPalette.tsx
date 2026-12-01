@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { CalendarPlus, CheckCircle2, Circle, Folder, Layers, Mic, PanelLeft, Plus, RefreshCw, Settings, Sparkles, SunMoon, Tag, UsersRound } from 'lucide-react'
+import { CalendarCheck2, CalendarPlus, CheckCircle2, Circle, Folder, Layers, Mic, PanelLeft, Plus, RefreshCw, Settings, Sparkles, SunMoon, Tag, UsersRound } from 'lucide-react'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { formatAcceleratorForDisplay } from '@/lib/accelerator'
 import { Dialog } from '@/components/overlay/Dialog'
@@ -9,6 +9,7 @@ import { nextOptionIndex } from '@/components/overlay/popover-logic'
 import { useSmartLists } from '@/components/sidebar/SmartListNav'
 import { useProNavItems, type ProNavItem } from '@/components/sidebar/ProNav'
 import { useGroups } from '@/hooks/use-groups'
+import { useLeadershipMeetings } from '@/hooks/use-leadership-meetings'
 import { useSetWorkMode, useWorkMode } from '@/hooks/use-work-mode'
 import { announce } from '@/stores/announcer-store'
 import { usePro } from '@/hooks/use-pro'
@@ -115,12 +116,17 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const pro = usePro()
   const proNavLists = useProNavItems()
   const groups = useGroups()
+  const leadershipMeetings = useLeadershipMeetings()
   const workMode = useWorkMode()
   const setWorkMode = useSetWorkMode()
-  // A group's page is found by its name, like Pro's lists.
+  // A group's page and each leadership meeting are found by name, like Pro's lists.
   const proLists = useMemo<ProNavItem[]>(
-    () => [...proNavLists, ...groups.groups.map((group): ProNavItem => ({ id: `group-${group.label}`, label: group.name, path: `/group/${group.label}`, layer: 'promises', icon: UsersRound, tone: 'text-accent-teal' }))],
-    [proNavLists, groups.groups],
+    () => [
+      ...proNavLists,
+      ...groups.groups.map((group): ProNavItem => ({ id: `group-${group.label}`, label: group.name, path: `/group/${group.label}`, layer: 'promises', icon: UsersRound, tone: 'text-accent-teal' })),
+      ...leadershipMeetings.meetings.map((meeting): ProNavItem => ({ id: `leadership-${meeting.id}`, label: meeting.value.name, path: `/leadership-meeting/${meeting.id}`, layer: 'availability', icon: CalendarCheck2, tone: 'text-accent-blue' })),
+    ],
+    [proNavLists, groups.groups, leadershipMeetings.meetings],
   )
 
   const items = useMemo(

@@ -10,9 +10,13 @@ import { splitTodayOverdue } from '@/lib/today-overdue'
 import { TaskList } from '@/components/task-list/TaskList'
 import { ListSectionHeader } from '@/components/task-list/ListSectionHeader'
 import { FollowUps } from '@/components/pro/FollowUps'
+import { WorkTodaySection } from '@/components/pro/WorkTodaySection'
 import { useFollowUps } from '@/hooks/use-follow-ups'
 import { usePromisesDue } from '@/hooks/use-promises'
 import { useParkedFilter } from '@/hooks/use-parked'
+import { useWorkMode } from '@/hooks/use-work-mode'
+import { useStandardWork } from '@/hooks/use-standard-work'
+import { useLeadershipMeetings } from '@/hooks/use-leadership-meetings'
 import { ProjectTaskGroup } from '@/components/task-list/ProjectTaskGroup'
 import { openCount } from '@/lib/list-sections'
 import { DueDateContextProvider } from '@/components/task-list/TaskDueBadge'
@@ -51,11 +55,16 @@ export function TodayView() {
   const { data: tasks = [], isLoading } = useTasks(params, true, true)
   const { data: projects } = useProjects()
   const { data: config } = useAppConfig()
+  const workMode = useWorkMode()
+  const standardWork = useStandardWork()
+  const leadershipMeetings = useLeadershipMeetings()
   // Wait for the config, so a turned-off section does not flash in (and fetch routines) on start.
-  const routinesShown = !!config && showRoutinesInToday(config)
+  // In Work mode, habits (Routines) stay hidden and Standard Work takes their place.
+  const routinesShown = !!config && showRoutinesInToday(config) && workMode.mode !== 'work'
   // The routines section draws itself, so Today is only empty once it has nothing left to show either.
   const routines = useRoutines({ enabled: routinesShown })
   const routinesLeft = routinesShown && (routines.isLoading || routines.today.some((o) => !isFinished(o.status)))
+  const workStripVisible = standardWork.on && (standardWork.dueToday.length > 0 || leadershipMeetings.meetings.length > 0)
   const [inboxProjectId, setInboxProjectId] = useState<number | undefined>()
   // The local day: re-read when it rolls over at midnight (or after sleep), so a task added to Today
   // after midnight is dated today, not yesterday, and the overdue / due-today split follows.
@@ -120,7 +129,7 @@ export function TodayView() {
 
   // Empty after having had tasks in this visit (the last one was done): All clear warms in and offers
   // the next upcoming task. Empty from the start it simply shows.
-  const empty = overdueTasks.length === 0 && todayTasks.length === 0 && promises.due.length === 0 && followUps.count === 0 && !routinesLeft
+  const empty = overdueTasks.length === 0 && todayTasks.length === 0 && promises.due.length === 0 && followUps.count === 0 && !routinesLeft && !workStripVisible
   const hadTasks = useRef(false)
   if (!empty) hadTasks.current = true
   const justCleared = empty && hadTasks.current
@@ -146,6 +155,7 @@ export function TodayView() {
         emptyExtra={empty ? <NextUpcomingOffer /> : undefined}
       >
         <FollowUps />
+        <WorkTodaySection />
         {routinesShown && <RoutineTodaySection onToday />}
         {overdueTasks.length > 0 && (
           <div>

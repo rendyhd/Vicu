@@ -30,6 +30,9 @@ export const LEDGER_COLLECTIONS = [
   'meetings',
   'rounds',
   'people',
+  'standards',
+  'leadership_meetings',
+  'meeting_preps',
 ] as const
 export type LedgerCollection = (typeof LEDGER_COLLECTIONS)[number]
 
@@ -214,6 +217,158 @@ export interface PersonValue {
   [unknownField: string]: unknown
 }
 
+// --- Leader Standard Work & Leadership Meetings -------------------------------------------------
+
+export type StandardWorkCadence = 'daily' | 'weekly' | 'monthly'
+export type StandardWorkMonthRule = 'first_workday' | 'last_workday' | 'day'
+export type StandardWorkRunStatus = 'done' | 'deviation' | 'ooo'
+
+export interface StandardWorkStep {
+  id: string
+  text: string
+  [unknownField: string]: unknown
+}
+
+export interface StandardWorkRun {
+  status: StandardWorkRunStatus | string
+  /** UTC instant when logged. */
+  at?: string
+  /** Step ids ticked during this run. */
+  checked_steps?: string[]
+  note?: string | null
+  [unknownField: string]: unknown
+}
+
+export interface StandardWorkDeviation {
+  id: string
+  at: LocalDate
+  text: string
+  task_id?: number | null
+  meeting_id?: string | null
+  [unknownField: string]: unknown
+}
+
+export interface StandardWorkPdca {
+  id: string
+  at: LocalDate
+  text: string
+  resolved?: LocalDate | null
+  [unknownField: string]: unknown
+}
+
+export interface StandardWorkValue {
+  title: string
+  cadence: StandardWorkCadence | string
+  /** ISO weekday 1..7 for weekly standards; null means any workday in the week. */
+  weekday?: number | null
+  /** Monthly anchor: first workday, last workday, or specific day of month. */
+  month_rule?: StandardWorkMonthRule | string | null
+  month_day?: number | null
+  /** Optional target clock label like "08:15". */
+  time?: string | null
+  /** Optional estimate in minutes. */
+  duration?: number | null
+  /** Optional SOP / visual board reference. */
+  reference?: string | null
+  /** Optional linked leadership meeting id. */
+  linked_meeting?: string | null
+  /** Living method version (starts at 1; incremented whenever a better way becomes standard). */
+  version: number
+  updated_on: LocalDate
+  change_note?: string | null
+  steps: StandardWorkStep[]
+  /** Execution runs keyed by period key (YYYY-MM-DD daily, YYYY-MM-DD week start, YYYY-MM monthly). */
+  runs?: Record<string, StandardWorkRun>
+  deviations?: StandardWorkDeviation[]
+  pdca?: StandardWorkPdca[]
+  order?: number
+  [unknownField: string]: unknown
+}
+
+export type LeadershipLiveKind = 'deviations' | 'overdue_actions' | 'initiatives'
+
+export interface LeadershipStandingTopic {
+  id: string
+  title: string
+  live?: LeadershipLiveKind | string | null
+  [unknownField: string]: unknown
+}
+
+export interface LeadershipChapter {
+  id: string
+  title: string
+  minutes?: number | null
+  standing: LeadershipStandingTopic[]
+  [unknownField: string]: unknown
+}
+
+export interface LeadershipMeetingValue {
+  name: string
+  /** Plain-text rhythm description, e.g. "Mondays · 09:00". */
+  schedule?: string | null
+  /** Optional linked Pro group label id. */
+  group_label?: number | null
+  chapters: LeadershipChapter[]
+  order?: number
+  [unknownField: string]: unknown
+}
+
+export type MeetingTopicKind = 'discuss' | 'decision' | 'escalate' | 'fyi'
+
+export interface MeetingStandingState {
+  notes?: string
+  private_note?: string
+  ready?: boolean
+  discussed?: boolean
+  [unknownField: string]: unknown
+}
+
+export interface MeetingPrepTopic {
+  id: string
+  chapter_id: string
+  title: string
+  kind?: MeetingTopicKind | string
+  notes?: string
+  private_note?: string
+  ready?: boolean
+  discussed?: boolean
+  source?: string | null
+  [unknownField: string]: unknown
+}
+
+export interface MeetingPrepDecision {
+  id: string
+  chapter_id: string
+  text: string
+  at: string
+  log_id?: string | null
+  [unknownField: string]: unknown
+}
+
+export interface MeetingPrepAction {
+  id: string
+  chapter_id: string
+  title: string
+  owner?: string | null
+  due?: LocalDate | null
+  task_id?: number | null
+  at: string
+  [unknownField: string]: unknown
+}
+
+export interface MeetingPrepValue {
+  meeting_id: string
+  /** ISO local date of the Monday starting this meeting week. */
+  week: LocalDate
+  /** Per standing topic id state for this week. */
+  standing_state?: Record<string, MeetingStandingState>
+  /** Ad-hoc topics added for this week. */
+  topics?: MeetingPrepTopic[]
+  decisions?: MeetingPrepDecision[]
+  actions?: MeetingPrepAction[]
+  [unknownField: string]: unknown
+}
+
 export interface LedgerSettingsValue {
   cap?: number
   cap_agreed?: { by: number | null; on: LocalDate } | null
@@ -255,6 +410,9 @@ export interface ProLedger {
   meetings: Record<string, LedgerRecord<MeetingValue>>
   rounds: Record<string, LedgerRecord<RoundValue>>
   people: Record<string, LedgerRecord<PersonValue>>
+  standards: Record<string, LedgerRecord<StandardWorkValue>>
+  leadership_meetings: Record<string, LedgerRecord<LeadershipMeetingValue>>
+  meeting_preps: Record<string, LedgerRecord<MeetingPrepValue>>
   estimates: Record<string, EstimateEntry>
   settings?: LedgerRecord<LedgerSettingsValue>
   [unknownField: string]: unknown
@@ -274,6 +432,9 @@ export function emptyLedger(): ProLedger {
     meetings: {},
     rounds: {},
     people: {},
+    standards: {},
+    leadership_meetings: {},
+    meeting_preps: {},
     estimates: {},
   }
 }
@@ -547,6 +708,22 @@ export function remapLedgerTaskId(ledger: ProLedger, from: number, to: number): 
     log[id] = record.value && record.value.task === from ? { ...record, value: { ...record.value, task: to } } : record
   }
   next.log = log
+  const standards: ProLedger['standards'] = {}
+  for (const [id, record] of Object.entries(ledger.standards ?? {})) {
+    const value = record.value
+    standards[id] = value && value.deviations?.some((dev) => dev.task_id === from)
+      ? { ...record, value: { ...value, deviations: value.deviations.map((dev) => (dev.task_id === from ? { ...dev, task_id: to } : dev)) } }
+      : record
+  }
+  next.standards = standards
+  const preps: ProLedger['meeting_preps'] = {}
+  for (const [id, record] of Object.entries(ledger.meeting_preps ?? {})) {
+    const value = record.value
+    preps[id] = value && value.actions?.some((action) => action.task_id === from)
+      ? { ...record, value: { ...value, actions: value.actions.map((action) => (action.task_id === from ? { ...action, task_id: to } : action)) } }
+      : record
+  }
+  next.meeting_preps = preps
   return next
 }
 

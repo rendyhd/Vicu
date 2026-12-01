@@ -11,6 +11,7 @@ import { useReviewBadgeCount, useReviewFeatureEnabled } from '@/hooks/use-review
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useOpenTaskCounts } from '@/hooks/use-project-progress'
 import { useTodayOverdueCount } from '@/hooks/use-today-overdue-count'
+import { useWorkMode } from '@/hooks/use-work-mode'
 import { isPlannerEnabled, isRoutinesEnabled } from '@/lib/vikunja-types'
 
 export interface SmartListItem {
@@ -41,7 +42,9 @@ export function useSmartLists(): SmartListItem[] {
   const { t } = useTranslation()
   const reviewEnabled = useReviewFeatureEnabled()
   const { data: config } = useAppConfig()
-  const routinesEnabled = isRoutinesEnabled(config)
+  const workMode = useWorkMode()
+  // Habits (Routines) stay in Personal / All mode; Work mode replaces them with Standard Work in Pro.
+  const routinesEnabled = isRoutinesEnabled(config) && workMode.mode !== 'work'
   const plannerEnabled = isPlannerEnabled(config)
 
   return useMemo(
