@@ -1,8 +1,11 @@
 import { useRef, useState, type RefObject } from 'react'
 import { X, Repeat } from 'lucide-react'
 import { NULL_DATE } from '@/lib/constants'
-import { detectRecurrencePreset, formatRecurrenceLabel } from '@/lib/recurrence'
+import { detectRecurrencePreset, formatRecurrenceChipLabel } from '@/lib/recurrence'
 import { dueOfWhenValue, whenValueOfDue, type WhenValue } from '@/lib/when-logic'
+import { useAvailability } from '@/hooks/use-availability'
+import { useDateFormat } from '@/hooks/use-date-format'
+import { useProPrefs } from '@/hooks/use-pro-prefs'
 import { Button } from '../shared/Button'
 import { Popover, type PopoverCloseReason } from '../overlay/Popover'
 import { RecurrencePickerPopover } from './RecurrencePickerPopover'
@@ -20,6 +23,8 @@ interface WhenPopoverProps {
   repeatAfter?: number
   repeatMode?: number
   onRecurrenceChange?: (repeatAfter: number, repeatMode: number) => void
+  /** The task id, forwarded to the nested repeat popover so Pro repeat rules stay available here too. */
+  taskId?: number
   /**
    * Show "Clear date" even though no date is picked here. A bulk edit opens with no date (the tasks
    * have different ones) and must still be able to clear them all.
@@ -43,16 +48,31 @@ export function WhenPopover({
   repeatAfter = 0,
   repeatMode = 0,
   onRecurrenceChange,
+  taskId,
   allowClear = false,
   offerMoveBy = false,
 }: WhenPopoverProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { on: availabilityOn } = useAvailability()
+  const prefs = useProPrefs()
+  const dateFormat = useDateFormat()
   const repeatButtonRef = useRef<HTMLButtonElement>(null)
   const [value, setValue] = useState<WhenValue>(() => whenValueOfDue(currentDate))
   const [showRecurrence, setShowRecurrence] = useState(false)
 
+  const proAvailable = availabilityOn && taskId !== undefined && taskId > 0
+  const repeatRule = proAvailable ? prefs.repeatRule(taskId) : null
   const hasRecurrence = detectRecurrencePreset(repeatAfter, repeatMode) !== 'none'
   const hasDate = value.date !== null
+  const effectiveDueDate = dueOfWhenValue(value) ?? currentDate
+  const repeatChipText = formatRecurrenceChipLabel(
+    repeatAfter,
+    repeatMode,
+    repeatRule,
+    proAvailable,
+    t,
+    dateFormat.locale || i18n.language || 'en-US',
+  )
 
   const change = (next: WhenValue, { commit }: { commit: boolean }) => {
     setValue(next)
@@ -84,7 +104,7 @@ export function WhenPopover({
               <Repeat className="h-3.5 w-3.5" />
               <span>{t('when.repeat')}</span>
               {hasRecurrence && (
-                <span className="text-caption text-[var(--accent-blue)]">{formatRecurrenceLabel(repeatAfter, repeatMode)}</span>
+                <span className="max-w-[9rem] truncate text-caption text-accent-blue">{repeatChipText}</span>
               )}
             </Button>
           ) : (
@@ -106,6 +126,8 @@ export function WhenPopover({
               repeatMode={repeatMode}
               onRecurrenceChange={onRecurrenceChange}
               onClose={() => setShowRecurrence(false)}
+              dueDate={effectiveDueDate}
+              taskId={taskId}
             />
           )}
         </div>
