@@ -1,7 +1,11 @@
 import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
+import { isWebHost } from '@/lib/capabilities'
 import { APP_CONFIG_QUERY_KEY } from '@/hooks/use-app-config'
+import { resolveVikunjaFrontendUrl } from '@/hooks/use-vikunja-frontend-url'
 import {
   useUpdateTask,
   useAddLabel,
@@ -9,13 +13,16 @@ import {
   useDeleteTask,
 } from '@/hooks/use-task-mutations'
 import { useSelectionStore } from '@/stores/selection-store'
+import { useSettingsNavStore } from '@/stores/settings-nav-store'
+import { toast } from '@/stores/toast-store'
 import { confirmDelete } from '@/lib/confirm-bridge'
-import { copySelectedTitles, isTaskNestedInCurrentList } from '@/lib/task-selection'
+import { copySelectedTitles, isTaskNestedInCurrentList, orderedSelectedTasks } from '@/lib/task-selection'
 import { addLocalDays, dueToday, isNoDueDate, nextWeekDay, toLocalDate, type LocalDate } from '@/lib/due-dates'
 import { dueOfWhenValue, whenValueOfDue, withDate } from '@/lib/when-logic'
 import { moveBy, type MoveStepId } from '../../shared/when-choices'
+import { buildTaskLink, normalizeCopyLinkFormat } from '../../shared/task-links'
 import { NULL_DATE } from '@/lib/constants'
-import type { Task, Label } from '@/lib/vikunja-types'
+import type { AppConfig, Task, Label } from '@/lib/vikunja-types'
 import { taskDescendants, unfinishedDescendants } from '@/lib/task-hierarchy'
 
 /**
@@ -29,6 +36,8 @@ import { taskDescendants, unfinishedDescendants } from '@/lib/task-hierarchy'
 export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLElement | null } = {}) {
   const { returnFocusTo } = options
   const qc = useQueryClient()
+  const navigate = useNavigate()
+  const { t } = useTranslation()
   const updateTask = useUpdateTask()
   const addLabel = useAddLabel()
   const completeTask = useCompleteTask()
@@ -187,6 +196,55 @@ export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLEle
     [qc, tasks]
   )
 
+  const copyLinks = useCallback(async () => {
+    const config = qc.getQueryData<AppConfig | null>(APP_CONFIG_QUERY_KEY) ?? (await api.getConfig())
+    if (config?.standalone_mode) return
+    const format = normalizeCopyLinkFormat(config?.copy_link_format)
+    const ordered = orderedSelectedTasks(qc, new Set(tasks.map((task) => task.id)), tasks).filter((task) => task.id > 0)
+    if (ordered.length === 0) return
+
+    const vikunjaUrl = format === 'vikunja' ? await resolveVikunjaFrontendUrl(qc, config) : undefined
+    const webOrigin = isWebHost() ? window.location.origin : undefined
+
+    const urls: string[] = []
+    for (const task of ordered) {
+      const built = buildTaskLink(task.id, {
+        format,
+        vikunjaUrl,
+        vicuWebUrl: config?.vicu_web_url,
+        webOrigin,
+      })
+      if (!built.ok) {
+        if (built.reason === 'missing_vicu_web_url' || built.reason === 'invalid_vicu_web_url') {
+          const message = built.reason === 'missing_vicu_web_url'
+            ? t('task.menu.copyLinkMissingWebUrl')
+            : t('task.menu.copyLinkInvalidWebUrl')
+          toast.error(message, {
+            action: {
+              label: t('task.menu.openSettings'),
+              onAction: () => {
+                useSettingsNavStore.getState().setTab('general')
+                void navigate({ to: '/settings' })
+              },
+            },
+          })
+        } else if (built.reason === 'missing_vikunja_url') {
+          toast.error(t('task.menu.copyLinkMissingVikunjaUrl'))
+        }
+        return
+      }
+      urls.push(built.url)
+    }
+
+    const sep = window.api.platform === 'win32' ? '\r\n' : '\n'
+    try {
+      await navigator.clipboard.writeText(urls.join(sep))
+      toast.success(t('task.menu.linkCopied', { count: urls.length }))
+    } catch {
+      toast.error(t('task.menu.copyLinkFailed'))
+    }
+  }, [qc, tasks, navigate, t])
+
   const recordLastProject = useCallback(
     async (projectId: number) => {
       await api.saveConfigPatch({ last_used_project_id: projectId })
@@ -218,6 +276,7 @@ export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLEle
     completeAll,
     deleteAll,
     copyAll,
+    copyLinks,
     recordLastProject,
     recordLastLabel,
   }

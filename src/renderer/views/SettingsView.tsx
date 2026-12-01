@@ -26,6 +26,7 @@ import { WhenChoicesSettings } from '@/components/settings/WhenChoicesSettings'
 import { PlannerSettings } from '@/components/settings/PlannerSettings'
 import { WeekStartSetting } from '@/components/settings/WeekStartSetting'
 import { CloseActionSetting } from '@/components/settings/CloseActionSetting'
+import { CopyLinkSetting } from '@/components/settings/CopyLinkSetting'
 import { LanguageSetting } from '@/components/settings/LanguageSetting'
 import { RoutinesSettingsPanel } from '@/components/routines/RoutinesSettingsPanel'
 import { ProjectSettings } from '@/components/settings/ProjectSettings'
@@ -715,6 +716,10 @@ export function SettingsView() {
                 {t('settings.preferences.urgentNote')}
               </p>
             </div>
+
+            {fullConfig && !fullConfig.standalone_mode && (
+              <CopyLinkSetting config={fullConfig} onChange={handleQuickEntryChange} />
+            )}
 
           </div>
         </div>

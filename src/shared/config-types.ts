@@ -13,6 +13,9 @@ import type { ProLedger } from './pro/ledger'
 import type { SyncedPrefsDocument } from './synced-prefs'
 import type { TodayRoutinesLimit } from './today-routines'
 import type { ImportBase } from './saved-filter-import'
+import type { CopyLinkFormat } from './task-links'
+
+export type { CopyLinkFormat } from './task-links'
 
 export const CUSTOM_LIST_SORT_FIELDS = [
   'due_date',
@@ -434,6 +437,10 @@ export interface AppConfig {
   last_username?: string
   // Task context menu
   urgency_mode?: 'today' | 'important'
+  /** Link format copied by the task context menu's "Copy link". Missing means 'vicu_deeplink'. */
+  copy_link_format?: CopyLinkFormat
+  /** Base URL of the user's Vicu web instance when `copy_link_format` is 'vicu_web'. */
+  vicu_web_url?: string
   last_used_project_id?: number
   last_used_label_id?: number
   // Project review

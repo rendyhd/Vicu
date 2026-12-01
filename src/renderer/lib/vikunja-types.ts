@@ -222,6 +222,7 @@ export type {
   AppConfig,
   AuthMethod,
   CloseAction,
+  CopyLinkFormat,
   CustomList,
   CustomListFilter,
   CustomListSortField,
@@ -266,6 +267,7 @@ export interface ServerAuthInfo {
   oidc_enabled: boolean
   oidc_providers: OIDCProvider[]
   totp_enabled: boolean
+  frontend_url?: string
 }
 
 export type PasswordLoginResult =

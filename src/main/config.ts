@@ -13,6 +13,7 @@ import { readProFocus } from '../shared/pro/focus'
 import { PRO_LAYERS } from '../shared/pro/settings'
 import { parseWorkMode } from '../shared/work-scope'
 import { normalizeLanguageSetting } from '../shared/i18n/languages'
+import { normalizeCopyLinkFormat } from '../shared/task-links'
 
 /** Stored layers: only `false` is kept (a missing layer is on). */
 function normalizeProLayers(value: unknown): AppConfig['pro_layers'] {
@@ -270,6 +271,8 @@ export function normalizeConfig(raw: Record<string, unknown>): AppConfig {
       ? raw.last_file_dialog_directory : null,
     last_username: typeof raw.last_username === 'string' ? raw.last_username : undefined,
     urgency_mode: raw.urgency_mode === 'important' ? 'important' : 'today',
+    copy_link_format: normalizeCopyLinkFormat(raw.copy_link_format),
+    vicu_web_url: typeof raw.vicu_web_url === 'string' ? raw.vicu_web_url.trim().replace(/\/+$/, '') : '',
     last_used_project_id: typeof raw.last_used_project_id === 'number' ? raw.last_used_project_id : undefined,
     last_used_label_id: typeof raw.last_used_label_id === 'number' ? raw.last_used_label_id : undefined,
     review: normalizeReview(raw.review),

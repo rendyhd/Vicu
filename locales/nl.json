@@ -808,6 +808,18 @@
       "trayNote": "Vicu blijft draaien in het systeemvak; met het pictogram haal je het venster terug.",
       "quitNote": "Vicu stopt, en Quick Entry en Quick View ermee."
     },
+    "copyLink": {
+      "label": "Taaklink kopiëren",
+      "vicuDeeplink": "Vicu-deeplink",
+      "vikunja": "Vikunja-link",
+      "vicuWeb": "Vicu-weblink",
+      "vicuDeeplinkNote": "Kopieert een link die de taak in Vicu opent ({{example}}).",
+      "vikunjaNote": "Kopieert een link die de taak in Vikunja opent ({{example}}).",
+      "vicuWebNote": "Kopieert een link die de taak in Vicu web opent ({{example}}).",
+      "webUrlLabel": "Vicu web-URL",
+      "webUrlInvalid": "Vul een volledige URL in die begint met https:// of http://.",
+      "webUrlFallbackNote": "Laat leeg om dit adres te gebruiken ({{origin}})."
+    },
     "menu": {
       "title": "Instellingen",
       "backToApp": "Terug naar de app",

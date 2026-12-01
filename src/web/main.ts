@@ -1,3 +1,4 @@
+import { parseTaskPathId } from '../shared/task-links'
 import { startGuards } from './guards'
 import { initStorage } from './host/storage'
 import { finishOidcRedirect, initSession } from './session'
@@ -13,6 +14,11 @@ import { startShortcuts } from './shortcuts'
 async function boot(): Promise<void> {
   startGuards()
   startShortcuts()
+  // Rewrite clean task links (`/task/42`) into hash history (`/#/task/42`) before the router boots.
+  const linkedTaskId = parseTaskPathId(window.location.pathname)
+  if (linkedTaskId !== null) {
+    window.history.replaceState(null, '', `/#/task/${linkedTaskId}`)
+  }
   await initStorage()
   initSession()
   await finishOidcRedirect()

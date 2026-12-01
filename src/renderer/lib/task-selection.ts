@@ -74,28 +74,47 @@ export function resolveSelectedTasks(qc: QueryClient, ids: Set<number>): Task[] 
 }
 
 /**
- * Copy the selected tasks' titles to the clipboard, one per line, in visual
- * order. Uses CRLF on Windows so the text pastes with real line breaks into any
- * editor (including older Notepad).
+ * Resolve `ids` to tasks in visual DOM order, falling back to `fallbackTasks` if any id is not
+ * present in the query caches.
  */
-export async function copySelectedTitles(qc: QueryClient, ids: Set<number>): Promise<void> {
-  if (ids.size === 0) return
-  const byId = new Map(resolveSelectedTasks(qc, ids).map((t) => [t.id, t]))
-  const titles: string[] = []
+export function orderedSelectedTasks(
+  qc: QueryClient,
+  ids: Set<number>,
+  fallbackTasks: readonly Task[] = [],
+): Task[] {
+  if (ids.size === 0) return []
+  const byId = new Map<number, Task>()
+  for (const t of fallbackTasks) {
+    if (ids.has(t.id) && !byId.has(t.id)) byId.set(t.id, t)
+  }
+  for (const t of resolveSelectedTasks(qc, ids)) {
+    byId.set(t.id, t)
+  }
+  const ordered: Task[] = []
   const used = new Set<number>()
   // DOM order first (what the user sees)…
   for (const id of orderedTaskIds()) {
     if (!ids.has(id)) continue
     const t = byId.get(id)
     if (t) {
-      titles.push(t.title)
+      ordered.push(t)
       used.add(id)
     }
   }
   // …then any selected tasks not currently in the DOM (defensive).
   for (const [id, t] of byId) {
-    if (!used.has(id)) titles.push(t.title)
+    if (!used.has(id)) ordered.push(t)
   }
+  return ordered
+}
+
+/**
+ * Copy the selected tasks' titles to the clipboard, one per line, in visual
+ * order. Uses CRLF on Windows so the text pastes with real line breaks into any
+ * editor (including older Notepad).
+ */
+export async function copySelectedTitles(qc: QueryClient, ids: Set<number>): Promise<void> {
+  const titles = orderedSelectedTasks(qc, ids).map((t) => t.title)
   if (titles.length === 0) return
   const sep = window.api.platform === 'win32' ? '\r\n' : '\n'
   await navigator.clipboard.writeText(titles.join(sep))

@@ -1,4 +1,5 @@
 import { hostFetch } from '@host/http'
+import { normalizeHttpBaseUrl } from '../../shared/task-links'
 
 export interface OIDCProvider {
   name: string
@@ -13,6 +14,8 @@ export interface ServerAuthInfo {
   oidc_enabled: boolean
   oidc_providers: OIDCProvider[]
   totp_enabled: boolean
+  /** Vikunja's publicly configured web URL (`frontend_url` from `/api/v2/info`), when valid. */
+  frontend_url?: string
 }
 
 interface InfoResponse {
@@ -26,6 +29,7 @@ interface InfoResponse {
     }
   }
   totp_enabled?: boolean
+  frontend_url?: string
 }
 
 const DISCOVERY_TIMEOUT = 10_000
@@ -85,12 +89,14 @@ export async function discoverAuthMethods(vikunjaUrl: string): Promise<ServerAut
 
     const oidc = info?.auth?.openid_connect
     const oidcEnabled = oidc?.enabled === true && Array.isArray(oidc.providers) && oidc.providers.length > 0
+    const frontendUrl = normalizeHttpBaseUrl(info?.frontend_url)
 
     return {
       local_enabled: info?.auth?.local?.enabled !== false,
       oidc_enabled: oidcEnabled,
       oidc_providers: oidcEnabled ? oidc!.providers! : [],
       totp_enabled: info?.totp_enabled === true,
+      ...(frontendUrl ? { frontend_url: frontendUrl } : {}),
     }
   } catch {
     return fallback

@@ -69,6 +69,8 @@ function userConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       dirty: false,
     },
     review: { enabled: false, default_cadence_days: 30, exclude_inbox: false },
+    copy_link_format: 'vicu_web',
+    vicu_web_url: 'https://vicu.example.com',
     ...overrides,
   })
 }
@@ -101,6 +103,8 @@ const PREFERENCE_KEYS = [
   'last_file_dialog_directory',
   'update_check_dismissed_version',
   'review',
+  'copy_link_format',
+  'vicu_web_url',
 ] as const satisfies readonly (keyof AppConfig)[]
 
 const ACCOUNT_KEYS = [
@@ -578,5 +582,31 @@ describe('Work and Personal device settings (contract 22.4)', () => {
       work_mode_show_all: false,
       work_mode_show_work_label: false,
     })
+  })
+})
+
+describe('copy link settings', () => {
+  it('defaults to vicu_deeplink with an empty vicu_web_url', () => {
+    const config = normalizeConfig({})
+    expect(config.copy_link_format).toBe('vicu_deeplink')
+    expect(config.vicu_web_url).toBe('')
+  })
+
+  it('normalizes unknown formats and trims trailing slashes on vicu_web_url', () => {
+    expect(normalizeConfig({ copy_link_format: 'bogus', vicu_web_url: '  https://vicu.example.com///  ' })).toMatchObject({
+      copy_link_format: 'vicu_deeplink',
+      vicu_web_url: 'https://vicu.example.com',
+    })
+    expect(normalizeConfig({ copy_link_format: 'vikunja' }).copy_link_format).toBe('vikunja')
+    expect(normalizeConfig({ copy_link_format: 'vicu_web' }).copy_link_format).toBe('vicu_web')
+  })
+
+  it('patches copy_link_format and vicu_web_url via applyConfigPatch', () => {
+    const patched = applyConfigPatch(userConfig({ copy_link_format: 'vicu_deeplink', vicu_web_url: '' }), {
+      copy_link_format: 'vicu_web',
+      vicu_web_url: 'https://web.example.com/',
+    })
+    expect(patched.copy_link_format).toBe('vicu_web')
+    expect(patched.vicu_web_url).toBe('https://web.example.com')
   })
 })

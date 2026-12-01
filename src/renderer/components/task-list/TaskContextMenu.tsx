@@ -18,6 +18,7 @@ import {
   FlagOff,
   Folder,
   FolderInput,
+  Link2,
   Star,
   Sun,
   Sunrise,
@@ -160,6 +161,7 @@ export function TaskContextMenu({ fallbackTask, x, y, reorderable = false, onClo
   // The assistant's "Break into steps" (docs/ai-assistant-v1.md section 4): one saved task.
   const ai = useAiReady()
   const canBreak = ai.dictation && !multi && fallbackTask.id > 0 && !fallbackTask.done
+  const canCopyLink = !config?.standalone_mode && tasks.some((task) => task.id > 0)
   // Cross-app semantics 24: under another task, or out of the one it is under.
   const currentParent = multi ? null : parentIdOf(fallbackTask)
 
@@ -385,6 +387,11 @@ export function TaskContextMenu({ fallbackTask, x, y, reorderable = false, onClo
       <MenuItem icon={<Copy />} shortcut={hint('Mod+C')} onSelect={actions.copyAll}>
         {t('task.menu.copyTask', { count: multi ? 2 : 1 })}
       </MenuItem>
+      {canCopyLink && (
+        <MenuItem icon={<Link2 />} onSelect={() => { void actions.copyLinks() }}>
+          {t('task.menu.copyLink', { count: multi ? 2 : 1 })}
+        </MenuItem>
+      )}
       <MenuItem
         icon={<CopyPlus />}
         shortcut={hint('Mod+D')}

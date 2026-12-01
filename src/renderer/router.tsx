@@ -111,6 +111,12 @@ const customListRoute = createRoute({
   component: CustomListView,
 })
 
+const taskLinkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/task/$taskId',
+  component: lazyRouteComponent(() => import('@/views/TaskLinkView'), 'TaskLinkView'),
+})
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
@@ -207,6 +213,7 @@ const routeTree = rootRoute.addChildren([
   projectRoute,
   tagRoute,
   customListRoute,
+  taskLinkRoute,
   settingsRoute,
   searchRoute,
   flaggedRoute,
