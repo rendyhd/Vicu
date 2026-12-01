@@ -14,6 +14,7 @@ import { useProjects } from './use-projects'
 import { useSyncedPrefs } from './use-synced-prefs'
 import { useTasks } from './use-tasks'
 import { useWorkMode } from './use-work-mode'
+import { useStandaloneProjects } from './use-standalone-projects'
 
 // What the guided sessions read (docs/cross-app-semantics-v1.md section 14): every open task with
 // subtasks kept (a queue holds tasks, not rows), the tasks done in the last 7 local days, the
@@ -56,8 +57,16 @@ export function useGuidedWorld(projectId?: number): GuidedData {
   const { snapshot } = useSyncedPrefs()
   const access = useProjectAccessMap()
   const inboxId = config?.inbox_project_id || 0
-  // Work and Personal (22.4): the review queue lists the projects the mode lists.
-  const reviewScope = useWorkMode().shownProjects
+  // Work and Personal (22.4) & Standalone lists (25.3): guided queues exclude standalone lists.
+  const workScope = useWorkMode().shownProjects
+  const { standaloneIds } = useStandaloneProjects()
+  const reviewScope = useMemo<ReadonlySet<number> | null>(() => {
+    if (standaloneIds.size === 0) return workScope
+    const base = workScope ?? new Set((projects?.all ?? []).map((p) => p.id))
+    const next = new Set<number>()
+    for (const id of base) if (!standaloneIds.has(id)) next.add(id)
+    return next
+  }, [workScope, standaloneIds, projects?.all])
   const inboxView = useProjectTasks(inboxId || undefined, true, true)
   const projectView = useProjectTasks(projectId && projectId !== inboxId ? projectId : undefined, true, true)
   const lastDone = useQuery({
@@ -75,6 +84,7 @@ export function useGuidedWorld(projectId?: number): GuidedData {
     const positions = new Map([...viewPositions(inboxView.data ?? []), ...viewPositions(projectView.data ?? [])])
     const byId = new Map<number, Task>()
     for (const task of [...(recentlyDone.data ?? []), ...(lastDone.data ?? []), ...open.data]) {
+      if (standaloneIds.has(task.project_id) && task.project_id !== projectId) continue
       const position = positions.get(task.id)
       byId.set(task.id, position === undefined ? task : { ...task, position })
     }
@@ -92,7 +102,7 @@ export function useGuidedWorld(projectId?: number): GuidedData {
       reviewScope,
       permission: (project) => access.get(project.id)?.permission ?? effectivePermission(project.max_permission, false),
     })
-  }, [open.data, recentlyDone.data, lastDone.data, projects, config, inboxId, today, snapshot.values, reviewScope, access, inboxView.data, projectView.data])
+  }, [open.data, recentlyDone.data, lastDone.data, projects, config, inboxId, today, snapshot.values, reviewScope, standaloneIds, projectId, access, inboxView.data, projectView.data])
 
   const openTask = useMemo(() => {
     const byId = new Map((open.data ?? []).filter((task) => !task.done).map((task) => [task.id, task]))

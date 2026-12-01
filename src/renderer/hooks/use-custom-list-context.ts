@@ -4,6 +4,7 @@ import { useAvailability } from './use-availability'
 import { useProLedger } from './use-pro-ledger'
 import { usePro } from './use-pro'
 import { useSyncedPrefs } from './use-synced-prefs'
+import { useStandaloneProjects } from './use-standalone-projects'
 import type { CustomListContext } from '@/lib/custom-list-filter'
 import { projectOnHold } from '../../shared/pro/prefs'
 import { WEEK_START_KEY, readWeekStart } from '../../shared/week-start'
@@ -21,6 +22,7 @@ export function useCustomListContext(): CustomListContext {
   const { ledger } = useProLedger()
   const proOn = usePro().on
   const { snapshot: prefsSnapshot } = useSyncedPrefs()
+  const { standaloneIds } = useStandaloneProjects()
   return useMemo<CustomListContext>(
     () => ({
       me: me?.id ?? null,
@@ -37,7 +39,9 @@ export function useCustomListContext(): CustomListContext {
       weekStart: readWeekStart(prefsSnapshot.values[WEEK_START_KEY]),
       // A location reminder counts as a reminder, as the row's bell shows (section 3.2).
       hasLocationReminder: (taskId) => taskId > 0 && readLocationReminderPref(prefsSnapshot.values[locationReminderKey(taskId)]) !== null,
+      // Standalone lists (section 25.3): hidden unless included by project, label, or positive rule.
+      standaloneProjectIds: standaloneIds,
     }),
-    [me, sharedProjectIds, availabilityState, ledger, proOn, prefsSnapshot.values],
+    [me, sharedProjectIds, availabilityState, ledger, proOn, prefsSnapshot.values, standaloneIds],
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { useQueries, type UseQueryResult } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import {
   projectDoneCount,
@@ -10,11 +10,12 @@ import {
   projectDoneRows,
 } from '@/lib/project-completed'
 import type { Task } from '@/lib/vikunja-types'
+import { useProjects } from './use-projects'
 import { useSetSyncedPreference, useSyncedPrefs } from './use-synced-prefs'
-import { useProjectDoneCount } from './use-project-progress'
 import { parentTaskId, useWorkMode } from './use-work-mode'
 import { PROJECTS_SHOW_DONE_KEY, projectsShowDoneValue, readProjectsShowDone } from '../../shared/synced-prefs'
 import { workModeClause } from '../../shared/work-scope'
+import { activeProjectTreeIds } from '../../shared/standalone-projects'
 
 /**
  * "Show completed tasks" (Settings, Projects; cross-app semantics 12.6, synced as
@@ -42,42 +43,95 @@ function combinePages(results: UseQueryResult<Task[], Error>[]) {
 }
 
 /**
- * A project's Completed row: how many done tasks the project has itself, and, while `open`, those
- * tasks a page at a time, newest completion first. It follows the Work and Personal mode as the
- * Logbook does (section 22; `showAll` is the project screen's "Show" of the other mode's tasks).
- * `shownAbove` are the rows the open list already shows (a task held there after its completion).
+ * The rolled-up completed task count of `projectId` and its active descendant sections (contract
+ * 12.6 & 25.4), respecting the Work and Personal mode. Uses the cached per-project done totals so
+ * hidden carrier tasks are subtracted accurately for every project in the tree.
  */
-export function useProjectCompleted(projectId: number, open: boolean, shownAbove: ReadonlySet<number>, showAll = false) {
+export function useProjectTreeDoneCount(projectId: number, showAll = false, enabled = true): number | undefined {
+  const { data: projectData } = useProjects()
   const work = useWorkMode()
   const mode = showAll ? 'all' : work.mode
-  const plan = useMemo(() => projectDoneCountPlan(projectId, work.scope, mode), [projectId, work.scope, mode])
-  const { clause } = useMemo(() => workModeClause(work.scope, mode), [work.scope, mode])
+  const treeIds = useMemo(
+    () => activeProjectTreeIds(projectId, projectData?.all ?? []),
+    [projectId, projectData?.all],
+  )
+  const plans = useMemo(
+    () => treeIds.map((id) => ({ id, plan: projectDoneCountPlan(id, work.scope, mode) })),
+    [treeIds, work.scope, mode],
+  )
 
-  // The count: the cheap one-task totals (the sidebar ring's own count for the whole project, and
-  // the done tasks with the work label when the mode needs them).
-  const all = useProjectDoneCount(projectId, plan.kind === 'all' || plan.kind === 'allButLabelled')
-  const label = plan.kind === 'labelled' || plan.kind === 'allButLabelled' ? plan.label : null
-  const labelled = useQuery({
-    queryKey: ['project-counts', projectId, 'done', 'label', label],
-    queryFn: async () => {
-      const result = await api.countTasks(projectDoneLabelFilter(projectId, label!))
-      if (!result.success) throw new Error(result.error)
-      return result.data
-    },
-    enabled: label !== null,
-    staleTime: 60_000,
-    retry: false,
-    meta: { silent: true },
+  const allQueries = useQueries({
+    queries: plans.map(({ id, plan }) => ({
+      queryKey: ['project-counts', id, 'done'] as const,
+      queryFn: async () => {
+        const result = await api.countProjectTasks(id, true)
+        if (!result.success) throw new Error(result.error)
+        return result.data
+      },
+      enabled: enabled && (plan.kind === 'all' || plan.kind === 'allButLabelled'),
+      staleTime: 60_000,
+      retry: false,
+      meta: { silent: true },
+    })),
   })
-  const count = projectDoneCount(plan, all, labelled.data)
+
+  const labelledQueries = useQueries({
+    queries: plans.map(({ id, plan }) => {
+      const label = plan.kind === 'labelled' || plan.kind === 'allButLabelled' ? plan.label : null
+      return {
+        queryKey: ['project-counts', id, 'done', 'label', label] as const,
+        queryFn: async () => {
+          const result = await api.countTasks(projectDoneLabelFilter(id, label!))
+          if (!result.success) throw new Error(result.error)
+          return result.data
+        },
+        enabled: enabled && label !== null,
+        staleTime: 60_000,
+        retry: false,
+        meta: { silent: true },
+      }
+    }),
+  })
+
+  if (!enabled) return undefined
+  let total = 0
+  for (let i = 0; i < plans.length; i++) {
+    const part = projectDoneCount(plans[i].plan, allQueries[i]?.data, labelledQueries[i]?.data)
+    if (part === undefined) return undefined
+    total += part
+  }
+  return total
+}
+
+/**
+ * A project's Completed row: how many done tasks the project and its active descendant sections
+ * have, and, while `open`, those tasks a page at a time, newest completion first. It follows the
+ * Work and Personal mode as the Logbook does (section 22; `showAll` is the project screen's "Show"
+ * of the other mode's tasks). `shownAbove` are the rows the open list already shows (a task held
+ * there after its completion).
+ */
+export function useProjectCompleted(projectId: number, open: boolean, shownAbove: ReadonlySet<number>, showAll = false) {
+  const { data: projectData } = useProjects()
+  const work = useWorkMode()
+  const mode = showAll ? 'all' : work.mode
+  const treeIds = useMemo(
+    () => activeProjectTreeIds(projectId, projectData?.all ?? []),
+    [projectId, projectData?.all],
+  )
+  const { clause } = useMemo(() => workModeClause(work.scope, mode), [work.scope, mode])
+  const count = useProjectTreeDoneCount(projectId, showAll, true)
+  const anyPossible = useMemo(
+    () => treeIds.some((id) => projectDoneCountPlan(id, work.scope, mode).kind !== 'none'),
+    [treeIds, work.scope, mode],
+  )
 
   // The tasks, only while the row is open. Each page is an ordinary `['tasks', params]` query, so a
   // reopen updates it in place like every other list.
   const [pageCount, setPageCount] = useState(1)
-  const listed = open && plan.kind !== 'none'
+  const listed = open && anyPossible
   const { pages, refetchAll, isLoading, error, isLoadingMore, failed } = useQueries({
     queries: Array.from({ length: listed ? pageCount : 0 }, (_, index) => {
-      const params = projectDonePageParams(projectId, clause, index + 1)
+      const params = projectDonePageParams(treeIds, clause, index + 1)
       return {
         queryKey: ['tasks', params] as const,
         queryFn: async (): Promise<Task[]> => {
@@ -111,5 +165,5 @@ export function useProjectCompleted(projectId: number, open: boolean, shownAbove
   }, [hasMore])
   const retry = useCallback(() => { void failed?.refetch() }, [failed])
 
-  return { count, tasks, isLoading: listed && isLoading, isLoadingMore, error, hasMore, loadMore, retry }
+  return { count, treeIds, tasks, isLoading: listed && isLoading, isLoadingMore, error, hasMore, loadMore, retry }
 }

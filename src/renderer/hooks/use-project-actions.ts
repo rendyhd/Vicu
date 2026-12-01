@@ -16,6 +16,12 @@ import { toast, UNDO_TOAST_MS } from '@/stores/toast-store'
 import type { AppConfig, Project } from '@/lib/vikunja-types'
 import { sharedRoutineNamesIn } from '@/hooks/use-routines'
 import { SHARED_ROUTINE_ARCHIVE_NOTE, projectDeleteQuestion } from '@/lib/routine-sharing'
+import { hasVicuMetadataMarker } from '@/lib/metadata-tasks'
+import { projectDoneFilter } from '@/lib/project-completed'
+import { useSetSyncedPreference } from '@/hooks/use-synced-prefs'
+import { useWorkMode } from '@/hooks/use-work-mode'
+import { activeProjectTreeIds, standaloneProjectKey } from '../../shared/standalone-projects'
+import { workModeClause } from '../../shared/work-scope'
 import { t } from '../../shared/i18n'
 
 const MOVE_TOAST_KEY = 'project-move'
@@ -58,6 +64,8 @@ export function useProjectActions() {
   const { mutate: setArchived } = useSetProjectArchived()
   const { mutate: deleteProject } = useDeleteProject()
   const { mutate: moveProject } = useMoveProject()
+  const setSyncedPref = useSetSyncedPreference()
+  const work = useWorkMode()
 
   const { mutate: review } = useMutation({
     meta: { action: 'save the review' },
@@ -129,9 +137,74 @@ export function useProjectActions() {
       // Deleting the project deletes the shared routines in it, for everyone (section 6.9).
       const question = projectDeleteQuestion(deleteMessage(project.title), await sharedRoutineNamesIn(qc, project.id))
       const ok = await confirmDelete(question.message, { returnFocusTo, force: question.force })
-      if (ok) deleteProject(project.id)
+      if (ok) {
+        deleteProject(project.id)
+        setSyncedPref.mutate({ key: standaloneProjectKey(project.id), value: null })
+      }
     },
-    [qc, deleteProject],
+    [qc, deleteProject, setSyncedPref],
+  )
+
+  /**
+   * Reopens every completed non-metadata task in `project` and its active descendant sections
+   * (contract 12.6 & 25.4), sequentially through the write gate so Vikunja SQLite never locks.
+   */
+  const uncheckAll = useCallback(
+    async (project: Project, returnFocusTo?: HTMLElement | null, showAll = false) => {
+      const allProjects = qc.getQueryData<Project[]>(['projects']) ?? [project]
+      const treeIds = activeProjectTreeIds(project.id, allProjects)
+      const mode = showAll ? 'all' : work.mode
+      const { clause, empty } = workModeClause(work.scope, mode)
+      if (empty) {
+        toast.info(t('projects.actions.uncheckAllNone'))
+        return
+      }
+      const fetched = await api.fetchTasks({
+        filter: projectDoneFilter(treeIds, clause),
+        per_page: 1000,
+        keep_nested_subtasks: true,
+      })
+      if (!fetched.success) {
+        toast.error(fetched.error)
+        return
+      }
+      const targets = (fetched.data ?? []).filter(
+        (task) => task.done && !hasVicuMetadataMarker(task.description) && (mode === 'all' || work.passes(task)),
+      )
+      if (targets.length === 0) {
+        toast.info(t('projects.actions.uncheckAllNone'))
+        return
+      }
+      const hasSections = targets.some((task) => task.project_id !== project.id)
+      const question = hasSections
+        ? t('projects.actions.uncheckAllQuestionSections', { count: targets.length, title: project.title })
+        : t('projects.actions.uncheckAllQuestion', { count: targets.length, title: project.title })
+      const ok = await confirmDelete(question, {
+        force: true,
+        confirmLabel: t('projects.actions.uncheckAllConfirm'),
+        destructive: false,
+        returnFocusTo,
+      })
+      if (!ok) return
+
+      let reopened = 0
+      let failed = 0
+      for (const task of targets) {
+        const res = await api.updateTask(task.id, { done: false })
+        if (res.success) reopened++
+        else failed++
+      }
+      qc.invalidateQueries({ queryKey: ['tasks'] })
+      qc.invalidateQueries({ queryKey: ['project-counts'] })
+      if (failed > 0) {
+        toast.error(t('projects.actions.uncheckAllFailed', { count: failed, title: project.title }))
+      } else {
+        const message = t('projects.actions.uncheckAllDone', { count: reopened, title: project.title })
+        toast.success(message)
+        announce(message)
+      }
+    },
+    [qc, work],
   )
 
   /** Make a project the Inbox. Saved as a config patch, shown at once. */
@@ -185,8 +258,8 @@ export function useProjectActions() {
   )
 
   return useMemo(
-    () => ({ move, archive, restore, remove, setInbox, markReviewed, setReviewCadence, setExcludedFromReview }),
-    [move, archive, restore, remove, setInbox, markReviewed, setReviewCadence, setExcludedFromReview],
+    () => ({ move, archive, restore, remove, setInbox, markReviewed, setReviewCadence, setExcludedFromReview, uncheckAll }),
+    [move, archive, restore, remove, setInbox, markReviewed, setReviewCadence, setExcludedFromReview, uncheckAll],
   )
 }
 

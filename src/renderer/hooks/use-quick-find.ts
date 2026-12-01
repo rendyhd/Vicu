@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSearchTasks } from '@/hooks/use-search-tasks'
+import { useStandaloneProjects } from '@/hooks/use-standalone-projects'
 import { useOfflineStore } from '@/stores/offline-store'
 import { QUICK_FIND_DEBOUNCE_MS, QUICK_FIND_LIMIT, collectCachedTasks, quickFindTasks } from '@/lib/quick-find'
 import type { Task } from '@/lib/vikunja-types'
@@ -25,6 +26,7 @@ export function useQuickFindTasks(query: string, limit = QUICK_FIND_LIMIT): { ta
   const qc = useQueryClient()
   const settled = useDebounced(trimmed, QUICK_FIND_DEBOUNCE_MS)
   const server = useSearchTasks(settled)
+  const { standaloneIds } = useStandaloneProjects()
   const pendingItems = useOfflineStore((s) => s.snapshot?.pending)
   // Tasks whose delete is still waiting to sync: the server still has them, but the user removed them.
   const deleting = useMemo(() => {
@@ -38,9 +40,11 @@ export function useQuickFindTasks(query: string, limit = QUICK_FIND_LIMIT): { ta
   const tasks = useMemo(() => {
     if (trimmed === '') return []
     const cached = collectCachedTasks(qc.getQueryCache().findAll({ queryKey: ['tasks'] }).map((entry) => entry.state.data), deleting)
+      .filter((task) => !standaloneIds.has(task.project_id))
     const serverAnswered = settled === trimmed && serverTasks !== undefined
-    return quickFindTasks(trimmed, cached, serverAnswered ? serverTasks : [], limit, { serverAnswered, exclude: deleting })
-  }, [qc, trimmed, settled, serverTasks, limit, deleting])
+    const filteredServer = serverAnswered ? serverTasks.filter((task) => !standaloneIds.has(task.project_id)) : []
+    return quickFindTasks(trimmed, cached, filteredServer, limit, { serverAnswered, exclude: deleting })
+  }, [qc, trimmed, settled, serverTasks, limit, deleting, standaloneIds])
 
   return { tasks, pending: trimmed !== '' && (settled !== trimmed || server.isFetching) }
 }

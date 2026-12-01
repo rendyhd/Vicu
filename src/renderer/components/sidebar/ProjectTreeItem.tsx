@@ -1,7 +1,8 @@
 import { useRef } from 'react'
 import { useNavigate, useMatches } from '@tanstack/react-router'
 import { SelectionPill } from './SelectionPill'
-import { ChevronRight, FolderOpen, MoreHorizontal, Users } from 'lucide-react'
+import { ChevronRight, EyeOff, FolderOpen, MoreHorizontal, Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core'
 import { cn } from '@/lib/cn'
 import { normalizeHex } from '@/lib/constants'
@@ -22,6 +23,7 @@ import { openTaskCountLabel, shownOpenCount } from '@/lib/project-progress'
 import { useRowDropZone } from '@/stores/project-drop-store'
 import type { ProjectTreeNode } from '@/hooks/use-projects'
 import { useProjectsWithoutIcon } from '@/hooks/use-project-icons'
+import { useStandaloneProjects } from '@/hooks/use-standalone-projects'
 
 /** How the tree asks for the project menu: at the pointer (right-click) or at the … button. */
 export type OpenProjectMenu = (
@@ -187,6 +189,7 @@ export function ProjectTreeItem(props: ProjectTreeItemProps) {
               />
             )}
             <span className="min-w-0 flex-1 truncate text-xs">{node.title}</span>
+            <StandaloneMark projectId={node.id} />
             <SharedMark projectId={node.id} />
             {openCount !== null && <span className="sr-only">, {openTaskCountLabel(openCount)}</span>}
           </div>
@@ -234,6 +237,24 @@ export function ProjectTreeItem(props: ProjectTreeItemProps) {
           <ProjectTreeItem key={child.id} {...props} node={child} depth={depth + 1} />
         ))}
       {creatingUnder === node.id && <ProjectCreateRow parentId={node.id} depth={depth + 1} />}
+    </>
+  )
+}
+
+/** A standalone list's muted mark after its name (section 25.3). */
+function StandaloneMark({ projectId }: { projectId: number }) {
+  const { t } = useTranslation()
+  const { isStandalone } = useStandaloneProjects()
+  if (!isStandalone(projectId)) return null
+  const text = t('projects.actions.standaloneBadge')
+  return (
+    <>
+      <Tooltip label={text}>
+        <span className="ml-1 inline-flex shrink-0 text-text-secondary opacity-70" data-standalone-mark={projectId}>
+          <EyeOff aria-hidden="true" className="h-[13px] w-[13px]" />
+        </span>
+      </Tooltip>
+      <span className="sr-only">, {text.toLowerCase()}</span>
     </>
   )
 }

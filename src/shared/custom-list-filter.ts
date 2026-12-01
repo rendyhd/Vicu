@@ -22,6 +22,7 @@
 
 import { matchesProConditions, type ProListContext, type ProListTask } from './pro/list-conditions'
 import { compileRule, ruleUsesLike, ruleUsesWeekRounding, validateRule, type RuleTask } from './custom-list-rule'
+import { customListAllowsStandalone } from './standalone-projects'
 import { getWeekStart, type WeekStart } from './week-start'
 import {
   addLocalDays,
@@ -106,6 +107,8 @@ export interface CustomListContext {
   weekStart?: WeekStart
   /** Whether a task has a location reminder (section 11.7). Absent: none has. */
   hasLocationReminder?: (taskId: number) => boolean
+  /** Projects marked as standalone lists (section 25). Absent: none is. */
+  standaloneProjectIds?: ReadonlySet<number>
 }
 
 /** The assigned values this version knows. */
@@ -254,6 +257,7 @@ function matchesForm(
   const overdueToo = includesOverdue(filter)
 
   if (!filter.include_done && task.done) return false
+  if (!customListAllowsStandalone(task.project_id, filter, context.standaloneProjectIds)) return false
 
   const due = localDateOf(task.due_date)
   if (!inDateWindow(due, filter.due_date_filter, overdueToo, day, context.weekStart ?? getWeekStart())) return false

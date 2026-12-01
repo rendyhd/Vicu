@@ -3175,7 +3175,8 @@
         "empty": "No completed tasks yet",
         "failed": "Could not load the completed tasks.",
         "retry": "Try again",
-        "showMore": "Show more"
+        "showMore": "Show more",
+        "uncheckAll": "Uncheck all"
       }
     },
     "search": {
@@ -4072,6 +4073,8 @@
       "markReviewed": "Mark reviewed",
       "reviewCadence": "Review cadence",
       "excludeFromReview": "Exclude from review",
+      "standaloneList": "Standalone list",
+      "uncheckAll": "Uncheck all",
       "archive": "Archive"
     },
     "dialog": {
@@ -4145,7 +4148,17 @@
       "inboxFailed": "Could not change the Inbox",
       "markedReviewed": "Marked {{title}} reviewed",
       "excluded": "Excluded “{{title}}” from review",
-      "included": "Included “{{title}}” in review"
+      "included": "Included “{{title}}” in review",
+      "standaloneBadge": "Standalone list",
+      "uncheckAllConfirm": "Uncheck all",
+      "uncheckAllQuestion_one": "Uncheck 1 completed task in “{{title}}”?",
+      "uncheckAllQuestion_other": "Uncheck {{count}} completed tasks in “{{title}}”?",
+      "uncheckAllQuestionSections_one": "Uncheck 1 completed task in “{{title}}” and its sections?",
+      "uncheckAllQuestionSections_other": "Uncheck {{count}} completed tasks in “{{title}}” and its sections?",
+      "uncheckAllDone_one": "Unchecked 1 task in “{{title}}”",
+      "uncheckAllDone_other": "Unchecked {{count}} tasks in “{{title}}”",
+      "uncheckAllFailed": "Could not uncheck {{count}} tasks in “{{title}}”",
+      "uncheckAllNone": "No completed tasks to uncheck"
     },
     "categoryActions": {
       "created": "Created category “{{name}}”",

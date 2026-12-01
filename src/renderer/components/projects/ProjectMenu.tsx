@@ -49,6 +49,8 @@ import { CalendarRange } from 'lucide-react'
 import { useProjectPlans } from '@/hooks/use-project-plans'
 import { useWorkMode } from '@/hooks/use-work-mode'
 import { useMarkWorkProject } from '@/hooks/use-work-marking'
+import { useStandaloneProjects } from '@/hooks/use-standalone-projects'
+import { useProjectTreeDoneCount } from '@/hooks/use-project-completed'
 import { Briefcase } from 'lucide-react'
 
 interface ParentPickerProps {
@@ -200,6 +202,9 @@ export function ProjectMenu({ project, surface, anchorRef, anchorPoint, opener =
   // Work and Personal (22.7): a tick that writes the project's own entry.
   const workMode = useWorkMode()
   const markWork = useMarkWorkProject()
+  // Standalone lists (25.2): a tick that writes the project's own entry, plus Uncheck all (25.4).
+  const standalone = useStandaloneProjects()
+  const doneCount = useProjectTreeDoneCount(project.id, false, !project.is_archived)
   const [sub, setSub] = useState<Sub>(null)
   const { data } = useProjects()
   const { data: config } = useAppConfig()
@@ -387,6 +392,20 @@ export function ProjectMenu({ project, surface, anchorRef, anchorPoint, opener =
         <MenuCheckItem icon={<Briefcase />} checked={workMode.isWorkProject(project.id)} onSelect={() => void markWork(project, !workMode.isWorkProject(project.id))}>
           {t('workMode.workProject')}
         </MenuCheckItem>
+      )}
+      {!isInbox && (
+        <MenuCheckItem
+          icon={<EyeOff />}
+          checked={standalone.isStandalone(project.id)}
+          onSelect={() => standalone.setStandalone(project, !standalone.isStandalone(project.id))}
+        >
+          {t('projects.menu.standaloneList')}
+        </MenuCheckItem>
+      )}
+      {doneCount !== undefined && doneCount > 0 && (
+        <MenuItem icon={<RotateCcw />} onSelect={() => void actions.uncheckAll(project, opener)}>
+          {t('projects.menu.uncheckAll')}
+        </MenuItem>
       )}
 
       {(!isInbox || showReview) && <MenuSeparator />}

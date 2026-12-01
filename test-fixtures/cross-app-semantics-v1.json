@@ -7081,5 +7081,120 @@
         { "name": "a search looks everywhere, the parent's project first", "parent": 4, "search": "flights", "expect": [2] }
       ]
     }
+  },
+  "standaloneProjects": {
+    "about": "Vectors for docs/cross-app-semantics-v1.md section 25. Expected id lists are in ascending order.",
+    "inboxProjectId": 1,
+    "projects": [
+      { "id": 1, "title": "Inbox", "parent": 0 },
+      { "id": 2, "title": "General", "parent": 0 },
+      { "id": 3, "title": "Packing list", "parent": 0 },
+      { "id": 4, "title": "Clothes", "parent": 3 },
+      { "id": 5, "title": "Winter", "parent": 4 },
+      { "id": 6, "title": "Tech", "parent": 3 },
+      { "id": 7, "title": "Old trip", "parent": 3, "archived": true },
+      { "id": 8, "title": "Under archived", "parent": 7 },
+      { "id": 12, "title": "Under Inbox", "parent": 1 },
+      { "id": 15, "title": "Orphan", "parent": 99 },
+      { "id": 20, "title": "Loop A", "parent": 21 },
+      { "id": 21, "title": "Loop B", "parent": 20 }
+    ],
+    "keys": [
+      { "key": "standalone.project.12", "expect": 12 },
+      { "key": "standalone.project.1", "expect": 1 },
+      { "key": "standalone.project.0", "expect": null },
+      { "key": "standalone.project.-3", "expect": null },
+      { "key": "standalone.project.01", "expect": null },
+      { "key": "standalone.project.abc", "expect": null },
+      { "key": "work.project.12", "expect": null },
+      { "key": "standalone.project.", "expect": null }
+    ],
+    "writable": [
+      { "key": "standalone.project.3", "value": true, "expect": true },
+      { "key": "standalone.project.3", "value": false, "expect": true },
+      { "key": "standalone.project.3", "value": null, "expect": true },
+      { "key": "standalone.project.3", "value": "true", "expect": false },
+      { "key": "standalone.project.3", "value": 1, "expect": false },
+      { "key": "standalone.project.0", "value": true, "expect": false },
+      { "key": "other.key", "value": true, "expect": false }
+    ],
+    "resolve": [
+      {
+        "name": "no entries means none standalone",
+        "entries": {},
+        "expect": []
+      },
+      {
+        "name": "parent marks all descendants, including archived",
+        "entries": { "standalone.project.3": true },
+        "expect": [3, 4, 5, 6, 7, 8]
+      },
+      {
+        "name": "child opts out with false and grandchild opts back in with true",
+        "entries": {
+          "standalone.project.3": true,
+          "standalone.project.4": false,
+          "standalone.project.5": true
+        },
+        "expect": [3, 5, 6, 7, 8]
+      },
+      {
+        "name": "inbox entry is ignored and not inherited by its subprojects",
+        "entries": { "standalone.project.1": true },
+        "expect": []
+      },
+      {
+        "name": "subproject of inbox can still be standalone on its own",
+        "entries": {
+          "standalone.project.1": true,
+          "standalone.project.12": true
+        },
+        "expect": [12]
+      },
+      {
+        "name": "unlisted parent and parent loop terminate cleanly",
+        "entries": {
+          "standalone.project.15": true,
+          "standalone.project.20": true
+        },
+        "expect": [15, 20, 21]
+      },
+      {
+        "name": "invalid entry value is ignored",
+        "entries": { "standalone.project.3": "yes" },
+        "expect": []
+      }
+    ],
+    "mark": [
+      { "parentIsStandalone": false, "want": true, "expect": true },
+      { "parentIsStandalone": false, "want": false, "expect": null },
+      { "parentIsStandalone": true, "want": true, "expect": null },
+      { "parentIsStandalone": true, "want": false, "expect": false }
+    ],
+    "descendants": [
+      { "name": "parent rolls up active descendants only, skipping archived subtree", "projectId": 3, "expect": [3, 4, 5, 6] },
+      { "name": "leaf project returns itself", "projectId": 2, "expect": [2] },
+      { "name": "cycle terminates cleanly", "projectId": 20, "expect": [20, 21] }
+    ],
+    "logbookClause": [
+      { "name": "none standalone and no work clause", "standalone": [], "workClause": null, "expect": null },
+      { "name": "standalone ids only", "standalone": [6, 3, 4], "workClause": null, "expect": "project not in 3, 4, 6" },
+      { "name": "combined with work clause", "standalone": [3, 4], "workClause": "project in 2, 5", "expect": "(project in 2, 5) && project not in 3, 4" },
+      { "name": "work clause only", "standalone": [], "workClause": "project not in 9", "expect": "project not in 9" }
+    ],
+    "customListAllows": [
+      { "name": "normal project is always allowed", "standalone": [3, 4], "projectId": 2, "filter": {}, "expect": true },
+      { "name": "plain list hides standalone project", "standalone": [3, 4], "projectId": 3, "filter": {}, "expect": false },
+      { "name": "include project list allows named standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "project_ids": [3] }, "expect": true },
+      { "name": "include project list still hides unnamed standalone project", "standalone": [3, 4], "projectId": 4, "filter": { "project_ids": [3] }, "expect": false },
+      { "name": "exclude project list hides standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "project_ids": [2], "project_filter_mode": "exclude" }, "expect": false },
+      { "name": "label filter allows standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "label_ids": [7] }, "expect": true },
+      { "name": "rule with positive labels allows standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "rule": "labels = 7" }, "expect": true },
+      { "name": "rule with labels in allows standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "rule": "labels in 7, 8" }, "expect": true },
+      { "name": "rule with negative labels does not allow standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "rule": "labels != 7" }, "expect": false },
+      { "name": "rule with positive project allows standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "rule": "project = 3" }, "expect": true },
+      { "name": "rule with negative project does not allow standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "rule": "project != 2" }, "expect": false },
+      { "name": "priority-only filter hides standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "priority_filter": [3, 4] }, "expect": false }
+    ]
   }
 }

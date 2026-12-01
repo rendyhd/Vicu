@@ -852,3 +852,14 @@ export function ruleUsesLike(text: string | null | undefined): boolean {
   if (!text || text.trim() === '') return false
   return ruleTerms(text).some((term) => term.op === 'like')
 }
+
+/**
+ * Whether `text` is a valid rule that contains at least one positive term (`=` or `in`) on any of
+ * `fields` (docs/cross-app-semantics-v1.md, section 25.3).
+ */
+export function ruleHasPositiveField(text: string | null | undefined, fields: ReadonlySet<string>): boolean {
+  if (!text || text.trim() === '') return false
+  const parsed = parseRule(text)
+  if (!parsed.ok || checkRule(parsed.root) !== null) return false
+  return ruleTerms(text).some((term) => (term.op === '=' || term.op === 'in') && fields.has(term.field))
+}

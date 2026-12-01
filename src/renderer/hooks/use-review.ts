@@ -4,6 +4,7 @@ import { api } from '@/lib/api'
 import { isRetriableError } from '@/lib/error-classify'
 import { useProjects } from './use-projects'
 import { useWorkMode } from './use-work-mode'
+import { useStandaloneProjects } from './use-standalone-projects'
 import type { ProjectTreeNode } from './use-projects'
 import { useAppConfig } from './use-app-config'
 import { useDayKey } from '@/stores/day-store'
@@ -29,6 +30,7 @@ function selectProjects(
   projects: Project[] | undefined,
   cfg: AppConfig | null | undefined,
   predicate: (s: ReviewStatus) => boolean,
+  standaloneIds?: ReadonlySet<number>,
 ): ProjectWithStatus[] {
   if (!projects || !cfg?.review?.enabled) return []
   const defaultCadence = cfg.review.default_cadence_days
@@ -38,6 +40,7 @@ function selectProjects(
   return projects
     .filter((p) => !p.is_archived)
     .filter((p) => !(excludeInbox && p.id === inboxId))
+    .filter((p) => !standaloneIds?.has(p.id))
     .map((p): ProjectWithStatus => {
       const meta = parseReviewFooter(p.description)
       const status = computeStatus(meta, defaultCadence, now)
@@ -58,9 +61,10 @@ export function useProjectsNeedingReview() {
   const dayKey = useDayKey()
   // Work and Personal (22.4): only the projects the mode lists are due for review.
   const shownProjects = useWorkMode().shownProjects
+  const { standaloneIds } = useStandaloneProjects()
   const data = useMemo(
-    () => selectProjects(shownProjects ? projectsData?.flat.filter((project) => shownProjects.has(project.id)) : projectsData?.flat, cfg, (s) => s.isOverdue),
-    [projectsData, cfg, dayKey, shownProjects],
+    () => selectProjects(shownProjects ? projectsData?.flat.filter((project) => shownProjects.has(project.id)) : projectsData?.flat, cfg, (s) => s.isOverdue, standaloneIds),
+    [projectsData, cfg, dayKey, shownProjects, standaloneIds],
   )
   return { data, isLoading: projectsLoading || cfgLoading }
 }
@@ -69,9 +73,10 @@ export function useTrackedProjects() {
   const { data: projectsData, isLoading: projectsLoading } = useProjects()
   const { data: cfg, isLoading: cfgLoading } = useAppConfig()
   const dayKey = useDayKey()
+  const { standaloneIds } = useStandaloneProjects()
   const data = useMemo(
-    () => selectProjects(projectsData?.flat, cfg, () => true),
-    [projectsData, cfg, dayKey],
+    () => selectProjects(projectsData?.flat, cfg, () => true, standaloneIds),
+    [projectsData, cfg, dayKey, standaloneIds],
   )
   return { data, isLoading: projectsLoading || cfgLoading }
 }
@@ -102,15 +107,21 @@ function buildTrackedTree(
   excludeInbox: boolean,
   inboxId: number,
   now: Date,
+  standaloneIds?: ReadonlySet<number>,
 ): ReviewTreeNode[] {
   const result: ReviewTreeNode[] = []
   for (const node of nodes) {
     if (node.is_archived) continue
     if (excludeInbox && node.id === inboxId) continue
+    const children = buildTrackedTree(node.children, defaultCadence, excludeInbox, inboxId, now, standaloneIds)
+    if (standaloneIds?.has(node.id)) {
+      // A non-standalone child under a standalone parent still stays reachable in Review.
+      result.push(...children)
+      continue
+    }
     const meta = parseReviewFooter(node.description)
     const status = computeStatus(meta, defaultCadence, now)
     if (status.metadata.state === 'excluded') continue
-    const children = buildTrackedTree(node.children, defaultCadence, excludeInbox, inboxId, now)
     result.push({ project: node, status, children })
   }
   return result
@@ -134,6 +145,7 @@ export function useReviewTree(filter: 'due' | 'all', keepVisible: ReadonlySet<nu
   const { data: projectsData, isLoading: projectsLoading } = useProjects()
   const { data: cfg, isLoading: cfgLoading } = useAppConfig()
   const dayKey = useDayKey()
+  const { standaloneIds } = useStandaloneProjects()
   const data = useMemo<ReviewTreeNode[]>(() => {
     if (!projectsData?.tree || !cfg?.review?.enabled) return []
     const now = new Date()
@@ -143,9 +155,10 @@ export function useReviewTree(filter: 'due' | 'all', keepVisible: ReadonlySet<nu
       cfg.review.exclude_inbox,
       cfg.inbox_project_id,
       now,
+      standaloneIds,
     )
     return filter === 'all' ? tracked : pruneToDue(tracked, keepVisible)
-  }, [projectsData, cfg, filter, keepVisible, dayKey])
+  }, [projectsData, cfg, filter, keepVisible, dayKey, standaloneIds])
   return { data, isLoading: projectsLoading || cfgLoading }
 }
 

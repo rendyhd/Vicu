@@ -13,6 +13,7 @@ import { usePro } from './use-pro'
 import { useProLedger } from './use-pro-ledger'
 import { useFocusBlock } from './use-focus-block'
 import { useWorkMode } from './use-work-mode'
+import { useStandaloneProjects } from './use-standalone-projects'
 import { useWorkMuted } from './use-work-muted'
 import { estimateOf, type ProLedger } from '../../shared/pro/ledger'
 import { NULL_DATE } from '@/lib/constants'
@@ -105,7 +106,15 @@ export function usePlanSession() {
   // Work and Personal (22.4): Plan my day lists and plans the tasks the mode shows. A block of the
   // other mode stays on the timeline and counts as busy time, but is never moved or planned here.
   const work = useWorkMode()
-  const canChange = useCallback((task: Task) => (access.get(task.project_id)?.permission ?? 1) > 0 && work.passes(task), [access, work.passes])
+  const { standaloneIds } = useStandaloneProjects()
+  const canChange = useCallback(
+    (task: Task) => (access.get(task.project_id)?.permission ?? 1) > 0 && work.passes(task),
+    [access, work.passes],
+  )
+  const canChangeUnscheduled = useCallback(
+    (task: Task) => canChange(task) && !standaloneIds.has(task.project_id),
+    [canChange, standaloneIds],
+  )
 
   // The tasks.
   const days = useMemo(() => [day], [day])
@@ -133,7 +142,7 @@ export function usePlanSession() {
   const estimateFor = useCallback((id: number) => (powerOn ? estimateOf(ledger, id) : null), [powerOn, ledger])
   const focusBlock = useFocusBlock(canChange)
 
-  const leftovers = useMemo(() => leftoversQueue(leftoverQuery.data.filter(canChange), now), [leftoverQuery.data, canChange, today])
+  const leftovers = useMemo(() => leftoversQueue(leftoverQuery.data.filter(canChangeUnscheduled), now), [leftoverQuery.data, canChangeUnscheduled, today])
   const onDay = useMemo(() => onDayTasks(range.tasks.filter(canChange), day, now), [range.tasks, canChange, day, today])
   const inboxTasks = useMemo(() => withoutTasks(inboxCandidates(inbox.data.filter(canChange), inboxId), onDay), [inbox.data, canChange, inboxId, onDay])
   const comingUp = useMemo(() => withoutTasks(comingUpTasks(upcoming.data.filter(canChange), day), onDay), [upcoming.data, canChange, day, onDay])

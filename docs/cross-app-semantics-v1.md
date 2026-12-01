@@ -8,7 +8,7 @@ Test vectors live in `test-fixtures/` in both repos and must stay byte-identical
 
 | Fixture | Covers |
 |---|---|
-| `cross-app-semantics-v1.json` | due-date rules, smart lists, weeks, custom-list windows, rules and sorting, saved-filter import, review math, completion hold, date display, collaboration, hidden tasks, synced preferences, task order, project categories, guided organizing, routines on Today, time blocks, Events and calendars, Pro, Work and Personal, When choices, making a task a subtask |
+| `cross-app-semantics-v1.json` | due-date rules, smart lists, weeks, custom-list windows, rules and sorting, saved-filter import, review math, completion hold, date display, collaboration, hidden tasks, synced preferences, task order, project categories, guided organizing, routines on Today, time blocks, Events and calendars, Pro, Work and Personal, When choices, making a task a subtask, standalone lists |
 | `nlp-corpus-v1.json` | quick-add parsing |
 | `routine-archive-v1.json` | routine merge, pruning and archive rules |
 | `ai-tools-v1.json` | the assistant (see `ai-assistant-v1.md`) and Pro's Copilot prompt (section 21.12) |
@@ -1606,6 +1606,7 @@ A key is added here, in both repos, in the release that starts writing it.
 | `repeat_rule.<taskId>` | `{"until"?, "count"?, "catch_up"?}`, or `null`; section 21.13 | no end |
 | `work.label` | the id of the work label, a whole number above 0, or `null`. Any other value acts as the default and is kept; section 22.1 | no work label |
 | `work.project.<projectId>` | `true` (work) or `false` (not work), or `null`. Any other value acts as the default and is kept; section 22.1 | follows the parent project, then not work (section 22.2) |
+| `standalone.project.<projectId>` | `true` (standalone list) or `false` (normal), or `null`. Any other value acts as the default and is kept; section 25.1 | follows the parent project, then normal (section 25.2) |
 | `when.times` | the times of day, `[{"name", "time"}]`, or `null`. Any other value acts as the default and is kept; section 23.1 | Morning 09:00, Noon 12:00, Afternoon 15:00, Evening 18:00 |
 | `when.days` | the When pickers' day choices, an array of choice ids, or `null`. Any other value acts as the default and is kept; section 23.2 | `["today", "this_evening", "tomorrow", "this_weekend", "next_week"]` |
 | `when.move_by` | the When pickers' Move by steps, an array of step ids, or `null`. Any other value acts as the default and is kept; section 23.3 | `["1d", "2d", "1w", "1m"]` |
@@ -1724,15 +1725,7 @@ used. `taskOrder.drag` gives an order and the ids that can be dragged.
 
 ### 12.6 Completed tasks in a project
 
-While `projects.show_done` is `true` (Settings, Projects: "Show completed tasks"), a project's list,
-the Inbox included, ends with a folded row: "Completed" and how many done tasks the project has
-itself (not its subprojects'). Opened, it lists them by completion, newest first (`done_at`, then
-the higher id), 20 at a time with "Show more"; each row is struck through and shows the day it was
-completed as the Logbook groups it (`logbook.group`, section 8.3). A done subtask is a row of its
-own, not nested under its parent, so the rows add up to the count. Ticking a row reopens the task,
-as anywhere else. The row follows the Work and Personal mode as the Logbook does (section 22), and
-not a project's label filter (section 17.2). Whether it is open is per device and forgotten when
-the project is left. Smart lists, labels, custom lists and widgets do not have it.
+While `projects.show_done` is `true` (Settings, Projects: "Show completed tasks") — or on any standalone list regardless of that setting (section 25.4) — a project's list, the Inbox included, ends with a folded row: "Completed" and how many done tasks the project and its active descendant sections have (hidden metadata tasks excluded). Opened, it lists them by completion, newest first (`done_at`, then the higher id), 20 at a time with "Show more"; each row is struck through, shows the day it was completed as the Logbook groups it (`logbook.group`, section 8.3), and names its section when it belongs to a subproject. A done subtask is a row of its own, not nested under its parent, so the rows add up to the count. Ticking a row reopens the task, as anywhere else. When the count is above 0, an "Uncheck all" action is offered (on the Completed row and in the project menu) to reopen every rolled-up done task after confirmation. The row follows the Work and Personal mode as the Logbook does (section 22), and not a project's label filter (section 17.2). Whether it is open is per device and forgotten when the project is left. Smart lists, labels, custom lists and widgets do not have it.
 
 ---
 
@@ -3635,3 +3628,92 @@ this device is related once its create has reached the server.
 tasks with their title and project (`done` and `hidden` when true), the writable projects, the tasks
 being attached and the search, and the ids offered in order; `candidates.children` the same for
 "Add existing task", with the parent instead of the tasks being attached.
+
+---
+
+## 25. Standalone lists
+
+A project can be marked as a **standalone list** (for packing lists, shopping lists, reference
+checklists, and other collections whose tasks should not spill into passive views). Nothing leaves a
+standalone list unless explicitly pulled out by a due date, a time block, a reminder, a tag, or a
+custom list that asks for it. The setting belongs to the account and syncs through the preferences
+carrier (section 11); Vikunja still sees an ordinary project and tasks, so sharing works unchanged.
+
+### 25.1 Keys
+
+- `standalone.project.<projectId>`: `true` (standalone list) or `false` (normal), or `null` (no
+  entry). `<projectId>` is the server's project id, a whole number above 0. A value of another shape
+  is no entry and is kept.
+- Entries of deleted projects are not used; the app that deletes a project writes `null` to its
+  entry.
+
+### 25.2 Standalone projects
+
+A project is a **standalone list** by its own entry, else by the entry of its nearest ancestor that
+has one (walking `parent_project_id`; a parent that is not listed and a loop end the walk), else it
+is normal (`false`). So marking a project marks every subproject below it, a subproject can be
+opted back out with `false`, and one below that can be marked standalone again with `true`.
+
+- The Inbox is never a standalone list. Its own entry is not used, also not by its subprojects,
+  which follow their own entry or are normal. Marking is not offered on the Inbox.
+- Archived projects follow the same rule.
+- **Marking:** toggling "Standalone list" writes the project's own entry and nothing else: `null`
+  when the project would be what the person wants without an entry (`want === parentIsStandalone`),
+  else `true` or `false`. Entries below it are left alone.
+
+### 25.3 Where tasks show
+
+- **Always shown:**
+  - the project's own screen (and the sidebar / drawer, where standalone projects display a muted
+    eye-off indicator);
+  - **Today** and **Upcoming** whenever a task has a due date or time block;
+  - **reminders and notifications** of any kind (task reminders, location reminders, daily summary
+    due-today counts);
+  - **Tag views** (a task carrying a label always shows under that label).
+- **Hidden from:**
+  - **Anytime** (and Anytime widgets / Quick View);
+  - **Logbook** (excluded on the server with `project not in <ids>`, combined with any Work and
+    Personal clause using `&&`, and filtered on the device);
+  - **Review** (excluded from Due, All, and review badge counts);
+  - **Search**, **Quick Find**, and **Command Palette tasks** (the standalone project itself remains
+    searchable as a project destination in Command Palette);
+  - **Plan** unscheduled task lists and Plan my day (time blocks stay on the timeline);
+  - **Guided organizing** queues;
+  - **AI Assistant** general task lists and searches (unless inspecting that specific project or
+    filtering by label);
+  - **Custom lists** (and Quick View / Custom List widgets), **except** when the list explicitly
+    pulls the task in:
+    1. `project_ids` is non-empty, `project_filter_mode` is not `"exclude"`, and `project_ids`
+       contains `task.project_id`; or
+    2. `label_ids` is non-empty (filtering by a label includes tagged tasks from standalone lists);
+       or
+    3. `rule` is a valid rule containing a positive term (`=` or `in`) on `labels`, `project`, or
+       `project_id`.
+- **Nested subtasks:** where a list nests subtasks under their parent, a row under a shown row stays
+  shown with it; a subtask in a standalone project that matches a shown view (such as Today or a Tag
+  view) is listed as that view lists a task without its parent.
+
+### 25.4 Completed rollup and Uncheck all
+
+- A standalone list always shows the folded **Completed** row on its project screen (section 12.6),
+  even while `projects.show_done` is off, because its completed tasks are hidden from the Logbook.
+- **Section rollup:** for a project `P`, its rolled-up project ids are `P` together with every
+  non-archived descendant reachable by following `parent_project_id` down from `P` (cycle-safe,
+  sorted ascending). Both the **Completed** row and **Uncheck all** operate across these rolled-up
+  project ids, excluding hidden metadata tasks (section 10.1) and respecting Work and Personal mode
+  (section 22).
+- **Uncheck all:** offered on any project when its rolled-up completed count is above 0 (in the
+  project menu and on the Completed row header). After confirmation showing the count, it reopens
+  every rolled-up non-metadata done task (`{ "done": false }`) sequentially through the app's write
+  gate.
+
+### 25.5 Vectors
+
+`standaloneProjects` in `cross-app-semantics-v1.json`. `keys` gives a key and the project id it
+names; `writable` a key, a value and whether an app may write it; `resolve` runs on
+`standaloneProjects.projects` (`id`, `parent`, `archived` optional) with `inboxProjectId` and gives
+entries and the standalone project ids; `mark` gives `parentIsStandalone`, `want` and the entry
+written; `descendants` gives a project id and its rolled-up active project ids (self + active
+descendants); `logbookClause` gives standalone ids and an optional Work/Personal clause and the
+combined server clause; `customListAllows` gives standalone ids, a task's `project_id`, a custom
+list filter and whether the task is allowed by the standalone rule.

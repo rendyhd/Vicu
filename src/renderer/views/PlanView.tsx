@@ -60,6 +60,7 @@ import { withDefaultReminder } from '../../shared/default-reminder'
 import { withoutNestedSubtasks } from '../../shared/nested-subtasks'
 import { useAvailability } from '@/hooks/use-availability'
 import { useWorkMode } from '@/hooks/use-work-mode'
+import { useStandaloneProjects } from '@/hooks/use-standalone-projects'
 import { useWorkMuted } from '@/hooks/use-work-muted'
 import { confirmDelete } from '@/lib/confirm-bridge'
 import { blockReplacesLaterStart, startDateOf } from '../../shared/pro/start-dates'
@@ -301,6 +302,7 @@ function PlanScreen() {
   // Work and Personal (22.4): the left panel lists what the mode shows. The timeline keeps every
   // block, muted, because a block of the other mode is still busy time.
   const work = useWorkMode()
+  const { standaloneIds } = useStandaloneProjects()
   const mutedIds = useWorkMuted(range.tasks)
   const project = useProjectTasks(projectSourceId, true, true)
   // Only what is cached: a list that is not shown is never fetched for its count.
@@ -317,8 +319,8 @@ function PlanScreen() {
   )
   const nextSevenTasks = useMemo(() => upcoming.data.filter((task) => inNextSevenDays(task.due_date, today)), [upcoming.data, today, dayKey])
   const noDateTasks = useMemo(
-    () => anytime.data.filter((task) => isNoDueDate(task.due_date) && task.project_id !== inboxId),
-    [anytime.data, inboxId],
+    () => anytime.data.filter((task) => isNoDueDate(task.due_date) && task.project_id !== inboxId && !standaloneIds.has(task.project_id)),
+    [anytime.data, inboxId, standaloneIds],
   )
   const sourceTasks = useMemo(() => {
     switch (source) {

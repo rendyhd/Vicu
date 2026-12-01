@@ -11,19 +11,21 @@ import type { WorkMode, WorkScope } from '../../shared/work-scope'
 /** The done tasks are listed 20 at a time, with "Show more". */
 export const PROJECT_DONE_PAGE_SIZE = 20
 
-/** The server filter of a project's own done tasks (not its subprojects'), with the mode's clause (22.9). */
-export function projectDoneFilter(projectId: number, workClause: string | null = null): string {
-  const base = `done = true && project = ${projectId}`
+/** The server filter of one project's (or a rolled-up project tree's) done tasks, with the mode's clause (22.9). */
+export function projectDoneFilter(projectIds: number | readonly number[], workClause: string | null = null): string {
+  const ids = typeof projectIds === 'number' ? [projectIds] : projectIds
+  const projectClause = ids.length === 1 ? `project = ${ids[0]}` : `project in ${ids.join(', ')}`
+  const base = `done = true && ${projectClause}`
   return workClause ? `${base} && ${workClause}` : base
 }
 
 /**
- * One page of a project's done tasks, newest completion first (`done_at`, then the higher id).
- * Subtasks are kept as rows of their own, so the rows add up to the count.
+ * One page of a project's (or project tree's) done tasks, newest completion first (`done_at`, then
+ * the higher id). Subtasks are kept as rows of their own, so the rows add up to the count.
  */
-export function projectDonePageParams(projectId: number, workClause: string | null, page: number): TaskQueryParams {
+export function projectDonePageParams(projectIds: number | readonly number[], workClause: string | null, page: number): TaskQueryParams {
   return {
-    filter: projectDoneFilter(projectId, workClause),
+    filter: projectDoneFilter(projectIds, workClause),
     sort_by: ['done_at', 'id'],
     order_by: ['desc', 'desc'],
     page,

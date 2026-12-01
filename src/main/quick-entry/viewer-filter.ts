@@ -66,6 +66,8 @@ export interface SelectViewerTasksOptions {
   inboxProjectId?: number
   /** Who you are and which projects are shared, for a custom list's collaboration conditions. */
   context?: CustomListContext
+  /** Projects marked as standalone lists (section 25): hidden from Anytime and default custom lists. */
+  standaloneProjectIds?: ReadonlySet<number>
   /** When true (synced `anytime.exclude_dated`), "anytime" leaves out tasks that have a due date. */
   anytimeExcludeDated?: boolean
 }
@@ -97,10 +99,15 @@ export function selectViewerTasks<T extends CustomListTask>(
         (task) =>
           !task.done
           && !(options.inboxProjectId && task.project_id === options.inboxProjectId)
+          && !options.standaloneProjectIds?.has(task.project_id)
           && (!options.anytimeExcludeDated || isNoDueDate(task.due_date)),
       )
-    default:
-      return filterCustomList(tasks, viewerFilter, today, options.context)
+    default: {
+      const context = options.standaloneProjectIds?.size
+        ? { ...options.context, standaloneProjectIds: options.standaloneProjectIds }
+        : options.context
+      return filterCustomList(tasks, viewerFilter, today, context)
+    }
   }
 }
 

@@ -2,6 +2,7 @@ import { useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useSearchTasks } from '@/hooks/use-search-tasks'
 import { useProjects } from '@/hooks/use-projects'
+import { useStandaloneProjects } from '@/hooks/use-standalone-projects'
 import { useMemo, useState } from 'react'
 import { TaskList } from '@/components/task-list/TaskList'
 import { RowViewProvider } from '@/components/task-list/RowViewContext'
@@ -21,10 +22,11 @@ export function SearchView() {
   const filtered = searchFiltersActive(filters)
   const { data: tasks = [], isLoading } = useSearchTasks(q, filters)
   const { data: projects } = useProjects()
+  const { standaloneIds } = useStandaloneProjects()
   const visibleTasks = useMemo(() => {
     const activeIds = new Set(projects?.flat.map((project) => project.id) ?? [])
-    return tasks.filter((task) => activeIds.has(task.project_id))
-  }, [tasks, projects?.flat])
+    return tasks.filter((task) => activeIds.has(task.project_id) && !standaloneIds.has(task.project_id))
+  }, [tasks, projects?.flat, standaloneIds])
 
   // One tree whatever the state: the chips stay under the title, and an open filter stays open while
   // its results load.

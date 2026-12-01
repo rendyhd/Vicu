@@ -378,8 +378,14 @@ export function ProjectView() {
       {availability.on && availability.view === 'available' && (
         <HiddenSummary count={hiddenCount} onShow={() => availability.setView('remaining')} />
       )}
-      {/* Completed tasks (12.6): the project's own, by the mode, never by the label filter. */}
-      <ProjectCompletedRow key={pid} projectId={pid} shownAbove={everyTask} showAll={showAll} />
+      {/* Completed tasks (12.6, 25.4): rolled up across this project and its active sections. */}
+      <ProjectCompletedRow
+        key={pid}
+        projectId={pid}
+        project={activeProject}
+        shownAbove={[...everyTask, ...sectionTasks(everySection)]}
+        showAll={showAll}
+      />
     </TaskList>
     </RowViewProvider>
   )
