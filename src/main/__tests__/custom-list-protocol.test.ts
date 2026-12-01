@@ -167,7 +167,7 @@ describe('include_overdue', () => {
 describe('unknown fields from a newer app', () => {
   const withUnknown = (): CustomListWire => ({
     ...list('a', 'Focus'),
-    color: '#ff8800',
+    badge: 'beta',
     filter: {
       ...list('a').filter,
       include_overdue: false,
@@ -178,7 +178,7 @@ describe('unknown fields from a newer app', () => {
 
   it('keeps them in list values and filters when normalizing', () => {
     const normalized = normalizeWireList(withUnknown())
-    expect(normalized.color).toBe('#ff8800')
+    expect(normalized.badge).toBe('beta')
     expect(normalized.filter.due_in_days).toBe(3)
     expect(normalized.filter.future_options).toEqual({ nested: [1, 2, { deep: true }] })
     // Known fields are still normalized.
@@ -195,7 +195,7 @@ describe('unknown fields from a newer app', () => {
     const once = normalizeWireList(withUnknown())
     expect(JSON.stringify(normalizeWireList(once))).toBe(JSON.stringify(once))
     const reordered: CustomListWire = {
-      color: '#ff8800',
+      badge: 'beta',
       ...list('a', 'Focus'),
       filter: { future_options: withUnknown().filter.future_options, due_in_days: 3, ...list('a').filter, include_overdue: false },
     }
@@ -207,7 +207,7 @@ describe('unknown fields from a newer app', () => {
     const parsed = parseCustomListEnvelope(encodeCustomListEnvelope(left)).document!
     const merged = mergeCustomListDocuments(documentFromLists([list('b')], 'desktop', 50), parsed)
     const survivor = activeLists(merged).find((entry) => entry.id === 'a')!
-    expect(survivor.color).toBe('#ff8800')
+    expect(survivor.badge).toBe('beta')
     expect(survivor.filter.due_in_days).toBe(3)
     expect(survivor.filter.future_options).toEqual({ nested: [1, 2, { deep: true }] })
     expect(survivor.filter.include_overdue).toBe(false)
@@ -222,7 +222,7 @@ describe('unknown fields from a newer app', () => {
 
   it('keeps them between the synced value and the list the app stores in its config', () => {
     const stored = wireToAppList(normalizeWireList(withUnknown()))
-    expect(stored.color).toBe('#ff8800')
+    expect(stored.badge).toBe('beta')
     expect(stored.filter.due_in_days).toBe(3)
     expect(stored.filter.include_overdue).toBe(false)
 
@@ -361,5 +361,43 @@ describe('collaboration and activity conditions (cross-app semantics 3.3)', () =
     const synced = activeLists(merged).find((entry) => entry.id === 'a')!
     expect(synced.filter).toMatchObject({ assigned: 'others', changed_within_days: 3 })
     expect(appListToWire(wireToAppList(synced))).toEqual(synced)
+  })
+})
+
+describe('color (cross-app semantics 3)', () => {
+  it('stays absent when nobody set it, so lists are not rewritten on load', () => {
+    const normalized = normalizeWireList(list('a'))
+    expect('color' in normalized).toBe(false)
+    for (const record of Object.values(fixtures.populated.lists)) {
+      expect('color' in normalizeWireList(record.value!)).toBe(false)
+    }
+  })
+
+  it('normalizes six-digit hex colours to lowercase with a leading hash and drops invalid values', () => {
+    const withColor = (color: unknown) => normalizeWireList({ ...list('a'), color: color as string })
+    expect(withColor('#e74c3c').color).toBe('#e74c3c')
+    expect(withColor('#E74C3C').color).toBe('#e74c3c')
+    expect(withColor('3498DB').color).toBe('#3498db')
+    expect(withColor('  #1ABC9C ').color).toBe('#1abc9c')
+    for (const bad of ['', '   ', '#', '#fff', '#80e74c3c', 'red', '##e74c3c', 123, null, undefined]) {
+      expect('color' in withColor(bad), String(bad)).toBe(false)
+    }
+  })
+
+  it('survives the envelope, a merge, and the app config round trip, and clears cleanly', () => {
+    const colored = { ...list('a', 'Work'), color: '#E74C3C' }
+    const left = documentFromLists([colored], 'desktop', 100)
+    const parsed = parseCustomListEnvelope(encodeCustomListEnvelope(left)).document!
+    const merged = mergeCustomListDocuments(parsed, documentFromLists([list('b')], 'android', 50))
+    const synced = activeLists(merged).find((entry) => entry.id === 'a')!
+    expect(synced.color).toBe('#e74c3c')
+
+    const appList = wireToAppList(synced)
+    expect(appList.color).toBe('#e74c3c')
+    expect(appListToWire(appList)).toEqual(synced)
+
+    const cleared = appListToWire({ ...appList, color: '' })
+    expect('color' in cleared).toBe(false)
+    expect('color' in wireToAppList(cleared)).toBe(false)
   })
 })

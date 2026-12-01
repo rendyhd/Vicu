@@ -1,11 +1,12 @@
 // The shapes live with the config types so the renderer sees the same ones (D-CFG-3).
 import { base64ToBytes, bytesToBase64Url, bytesToUtf8, utf8Bytes } from '../shared/bytes'
-import type {
-  CustomList,
-  CustomListRevision,
-  CustomListSyncDocumentV1,
-  CustomListSyncRecord,
-  CustomListWire,
+import {
+  normalizeCustomListColor,
+  type CustomList,
+  type CustomListRevision,
+  type CustomListSyncDocumentV1,
+  type CustomListSyncRecord,
+  type CustomListWire,
 } from '../shared/config-types'
 import { changedWithinDays } from '../shared/custom-list-filter'
 import { isHiddenTask, kindMarkerPattern } from '../shared/hidden-tasks'
@@ -112,7 +113,7 @@ export function pruneTombstones(document: CustomListSyncDocumentV1, now = Date.n
   return { ...document, lists }
 }
 
-const KNOWN_LIST_KEYS: ReadonlySet<string> = new Set(['id', 'name', 'icon', 'filter', 'saved_filter_id', 'project_view', 'import_base'])
+const KNOWN_LIST_KEYS: ReadonlySet<string> = new Set(['id', 'name', 'icon', 'color', 'filter', 'saved_filter_id', 'project_view', 'import_base'])
 const KNOWN_BASE_KEYS: ReadonlySet<string> = new Set(['updated', 'name', 'rule', 'rule_include_nulls', 'sort_by', 'order_by', 'then_by'])
 const KNOWN_FILTER_KEYS: ReadonlySet<string> = new Set([
   'project_ids',
@@ -200,11 +201,13 @@ export function normalizeWireList(value: CustomListWire): CustomListWire {
   const { assigned, comments, reminder, rule } = value.filter
   const changedDays = changedWithinDays(value.filter)
   const thenBy = normalizeThenBy(value.filter.then_by)
+  const color = normalizeCustomListColor(value.color)
   const savedFilterId = value.saved_filter_id
   return {
     id: value.id,
     name: value.name.trim(),
     icon: value.icon || '',
+    ...(color ? { color } : {}),
     filter: {
       project_ids: [...new Set(value.filter.project_ids ?? [])],
       project_filter_mode: value.filter.project_filter_mode === 'exclude' ? 'exclude' : 'include',

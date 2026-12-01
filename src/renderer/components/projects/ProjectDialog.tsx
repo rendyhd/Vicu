@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Dialog } from '@/components/overlay/Dialog'
 import { Button } from '@/components/shared/Button'
+import { ColorField, PROJECT_COLORS } from '@/components/shared/ColorField'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useProjects } from '@/hooks/use-projects'
 import { setProjectShowIcon, useProjectsWithoutIcon } from '@/hooks/use-project-icons'
@@ -12,10 +13,7 @@ import { cn } from '@/lib/cn'
 import { childrenOf, descendantIds, effectiveParent, placeAt, TOP_LEVEL } from '@/lib/project-moves'
 import type { Project } from '@/lib/vikunja-types'
 
-export const PROJECT_COLORS = [
-  '#e74c3c', '#e67e22', '#f1c40f', '#2ecc71', '#1abc9c', '#3498db',
-  '#9b59b6', '#e91e63', '#795548', '#607d8b', '#34495e', '#000000',
-]
+export { PROJECT_COLORS }
 
 /** The active projects as indented options, depth first. */
 export function parentOptions(projects: readonly Project[], exclude: ReadonlySet<number>): { project: Project; depth: number }[] {
@@ -153,46 +151,7 @@ export function ProjectDialog({ project, initialParentId = TOP_LEVEL, returnFocu
             </select>
           </div>
 
-          <fieldset>
-            <legend className="mb-1 block text-xs text-[var(--text-secondary)]">{t('projects.dialog.color')}</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {PROJECT_COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  aria-label={color}
-                  aria-pressed={hexColor.toLowerCase() === color}
-                  onClick={() => setHexColor(color)}
-                  className={cn(
-                    'h-6 w-6 rounded-full border border-black/10 transition-transform duration-fade-fast hover:scale-110 motion-reduce:hover:scale-100',
-                    hexColor.toLowerCase() === color && 'ring-2 ring-[var(--text-primary)] ring-offset-1 ring-offset-[var(--bg-primary)]',
-                  )}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
-            <div className="mt-2 flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="h-6 w-6 shrink-0 rounded-full border border-[var(--border-color)]"
-                style={{ backgroundColor: hexColor || 'var(--bg-hover)' }}
-              />
-              <input
-                type="text"
-                aria-label={t('projects.dialog.colorHex')}
-                value={hexColor}
-                onChange={(event) => setHexColor(event.target.value)}
-                // i18n-ignore: hex colour format example
-                placeholder="#hex"
-                className="flex-1 rounded-control border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
-              />
-              {hexColor && (
-                <Button variant="quiet" onClick={() => setHexColor('')}>
-                  {t('projects.dialog.clear')}
-                </Button>
-              )}
-            </div>
-          </fieldset>
+          <ColorField value={hexColor} onChange={setHexColor} />
           {project && (
             <fieldset>
               <legend className="mb-1 block text-xs text-[var(--text-secondary)]">{t('projects.dialog.icon')}</legend>

@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest'
 const renderer = resolve(__dirname, '..', '..')
 
 const ALLOWED: Record<string, string> = {
-  'components/projects/ProjectDialog.tsx':
-    'the colour picker of the project dialog: swatches the user chooses from; the choice is stored on the project (data)',
+  'components/shared/ColorField.tsx':
+    'the shared colour picker of the project and custom-list dialogs: swatches the user chooses from; the choice is stored as data',
   'components/sidebar/TagList.tsx':
     'the colour picker of the label dialog: swatches the user chooses from; the choice is stored on the label (data)',
   'views/RoutinesView.tsx':

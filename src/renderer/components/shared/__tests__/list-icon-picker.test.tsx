@@ -27,6 +27,13 @@ describe('ListIconPicker', () => {
     expect(buttons[0]).toContain('tabindex="0"')
   })
 
+  it('previews selectedColor on the chosen icon, but not on None', () => {
+    const colored = renderToStaticMarkup(<ListIconPicker value="favorite" onChange={() => {}} allowNone selectedColor="#e74c3c" />)
+    expect(colored).toContain('style="color:#e74c3c"')
+    const noneSelected = renderToStaticMarkup(<ListIconPicker value="none" onChange={() => {}} allowNone selectedColor="#e74c3c" />)
+    expect(noneSelected).not.toContain('style="color:#e74c3c"')
+  })
+
   it('moves with the arrows, wrapping, and jumps with Home and End', () => {
     expect(nextIconIndex('ArrowRight', 0, 17)).toBe(1)
     expect(nextIconIndex('ArrowDown', 16, 17)).toBe(0)

@@ -132,14 +132,15 @@ these fields:
 | `rule_include_nulls` | boolean, optional | Whether a condition of the rule also matches a task without a value for its field (section 3.5). Absent means `false`. |
 | `then_by` | array, optional | Further sort keys after `sort_by` and `order_by`, each `{ "sort_by", "order_by" }` (section 3.6). Absent means none. |
 
-The list value (next to `id`, `name`, `icon` and `filter`) gains `saved_filter_id`, a whole
+The list value (next to `id`, `name`, `icon` and `filter`) gains `color`, a 6-digit hex colour
+(`#rrggbb`, lowercase); `saved_filter_id`, a whole
 number, when the list was imported from a Vikunja saved filter (section 3.7); `project_view`, an
 object `{ "project_id", "view_id" }` of whole numbers, when it was imported from a project view
 (section 3.9); and `import_base`, an object, what the import took from Vikunja (section 3.7). The
 custom-list document gains `imported_saved_filters` at its top level: the ids of every saved filter
 any device imported, as an array of whole numbers (section 3.7).
 
-Apps write `assigned`, `comments`, `shared_only`, `changed_within_days`, `reminder`, `rule`,
+Apps write `color`, `assigned`, `comments`, `shared_only`, `changed_within_days`, `reminder`, `rule`,
 `rule_include_nulls`, `then_by`, `saved_filter_id`, `project_view` and `import_base` only when they
 are set. A string value of `assigned`, `comments` or `reminder` that this version does not know is
 kept as it is and is no condition, like a `due_date_filter` from a newer app.
@@ -151,6 +152,11 @@ A list's `icon` is a key of the shared icon set (`folder`, `star`, ... `palette`
 an app does not know is drawn as the filter icon), or `none`: the list is drawn without an icon,
 and its name starts where the icon would be (a name may begin with an emoji instead). Places that
 need an icon whatever the list says (a bottom-bar slot, which has its own) are not affected.
+
+A list's `color` tints its icon wherever the list is drawn (sidebar, drawer, Settings), just like
+a project's `hex_color`. Input with or without a leading `#` and in any case normalizes to
+lowercase `#rrggbb`; empty or invalid values are omitted (default icon colour). Places that pick
+their own colour (such as a bottom-bar slot) are not affected.
 
 ### 3.1 Date windows (`due_date_filter`)
 
@@ -432,8 +438,8 @@ source that has a list, the app shows the parts that are not `same`, with their 
 values, and asks:
 
 - **Overwrite**: the four parts take the new import's values and `import_base` becomes the new
-  import's. Everything else stays: the list's `id`, `icon`, place in the order, its other conditions,
-  Pro's keys and unknown fields.
+  import's. Everything else stays: the list's `id`, `icon`, `color`, place in the order, its other
+  conditions, Pro's keys and unknown fields.
 - **Skip**: the list stays as it is and `import_base` becomes the new import's, so the same change
   is not offered again. A part that differs then reads `vicu`.
 

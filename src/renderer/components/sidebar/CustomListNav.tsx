@@ -7,6 +7,7 @@ import { useSortable, SortableContext, verticalListSortingStrategy, arrayMove } 
 import { useDndMonitor } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { cn } from '@/lib/cn'
+import { normalizeHex } from '@/lib/constants'
 import { listIconOrNone } from '@/lib/custom-list-icons'
 import { CustomListDialog } from '@/components/shared/CustomListDialog'
 import { Menu, MenuItem } from '@/components/overlay/Menu'
@@ -32,6 +33,7 @@ function CustomListItem({
   onContextMenu: (e: React.MouseEvent) => void
 }) {
   const ItemIcon = listIconOrNone(item.icon, List)
+  const color = normalizeHex(item.color)
   const {
     attributes,
     listeners,
@@ -69,7 +71,13 @@ function CustomListItem({
       )}
     >
       {isActive && <SelectionPill />}
-      {ItemIcon && <ItemIcon className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" strokeWidth={1.8} />}
+      {ItemIcon && (
+        <ItemIcon
+          className="h-4 w-4 shrink-0"
+          style={{ color: color || 'var(--text-secondary)' }}
+          strokeWidth={1.8}
+        />
+      )}
       <span className="flex-1 truncate text-left">{item.name}</span>
     </button>
   )

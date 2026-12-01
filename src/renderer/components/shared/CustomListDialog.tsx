@@ -4,11 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { t, type TranslationKey } from '../../../shared/i18n'
 import { Dialog } from '@/components/overlay/Dialog'
+import { ColorField } from '@/components/shared/ColorField'
 import { ListIconPicker } from '@/components/shared/ListIconPicker'
 import { useProjects } from '@/hooks/use-projects'
 import { useLabels } from '@/hooks/use-labels'
 import { useSharedProjectIds } from '@/hooks/use-project-access'
+import { normalizeHex } from '@/lib/constants'
 import { DEFAULT_CUSTOM_LIST_ICON } from '@/lib/custom-list-icons'
+import { normalizeCustomListColor } from '../../../shared/config-types'
 import {
   ASSIGNED_VALUES,
   COMMENTS_VALUES,
@@ -130,6 +133,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
   const titleId = useId()
   const [name, setName] = useState('')
   const [icon, setIcon] = useState(DEFAULT_CUSTOM_LIST_ICON)
+  const [color, setColor] = useState('')
   const [filter, setFilter] = useState<CustomListFilter>(DEFAULT_FILTER)
   const { data: projectData } = useProjects()
   const { data: labels } = useLabels()
@@ -153,10 +157,12 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
     if (list) {
       setName(list.name)
       setIcon(list.icon || DEFAULT_CUSTOM_LIST_ICON)
+      setColor(normalizeHex(list.color) ?? '')
       setFilter({ ...DEFAULT_FILTER, ...list.filter })
     } else {
       setName('')
       setIcon(DEFAULT_CUSTOM_LIST_ICON)
+      setColor('')
       setFilter(DEFAULT_FILTER)
     }
   }, [list, open])
@@ -180,12 +186,14 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
     const { rule: _rule, rule_include_nulls: includeNulls, ...rest } = filter
     // What the editor does not show (where the list was imported from, its import base, fields
     // from a newer app) stays as it was (cross-app semantics 3 and 3.7).
-    const { id: _id, name: _name, icon: _icon, filter: _filter, ...kept }: Partial<CustomList> = list ?? {}
+    const { id: _id, name: _name, icon: _icon, color: _color, filter: _filter, ...kept }: Partial<CustomList> = list ?? {}
+    const savedColor = normalizeCustomListColor(color)
     onSave({
       ...kept,
       id: list?.id ?? crypto.randomUUID(),
       name: trimmed,
       icon,
+      ...(savedColor ? { color: savedColor } : {}),
       filter: {
         ...rest,
         ...(savedRule.rule ? { rule: savedRule.rule } : {}),
@@ -321,8 +329,10 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
 
         <div>
           <span id={`${titleId}-icon`} className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t('customLists.dialog.icon')}</span>
-          <ListIconPicker value={icon} onChange={setIcon} labelledBy={`${titleId}-icon`} allowNone />
+          <ListIconPicker value={icon} onChange={setIcon} labelledBy={`${titleId}-icon`} allowNone selectedColor={normalizeHex(color)} />
         </div>
+
+        <ColorField value={color} onChange={setColor} />
 
         {/* Sort + Order, then a further key (section 3.6) */}
         <div className="flex gap-3">

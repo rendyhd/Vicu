@@ -1078,7 +1078,7 @@ export function AppShell() {
           <SectionDragOverlay title={dragItem.project.title} />
         )}
         {dragItem?.type === 'custom-list' && (
-          <CustomListDragOverlay name={dragItem.list.name} />
+          <CustomListDragOverlay name={dragItem.list.name} icon={dragItem.list.icon} color={dragItem.list.color} />
         )}
       </DragOverlay>
     </DndContext>

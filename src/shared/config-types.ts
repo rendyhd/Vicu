@@ -79,6 +79,8 @@ export interface CustomListWire {
   id: string
   name: string
   icon: string
+  /** Optional 6-digit hex colour (`#rrggbb`, lowercase); written only when set (section 3). */
+  color?: string
   filter: CustomListWireFilter
   /** The Vikunja saved filter the list was imported from (section 3.7). */
   saved_filter_id?: number
@@ -163,6 +165,8 @@ export interface CustomList {
   id: string
   name: string
   icon?: string
+  /** Optional 6-digit hex colour (`#rrggbb`, lowercase); absent means default icon colour. */
+  color?: string
   filter: CustomListFilter
   /** The Vikunja saved filter the list was imported from (section 3.7). */
   saved_filter_id?: number
@@ -171,6 +175,16 @@ export interface CustomList {
   /** What the last import took from Vikunja (section 3.7, "The import base"). */
   import_base?: ImportBase
   [unknownField: string]: unknown
+}
+
+/**
+ * Canonical form of a custom list's synced colour (cross-app semantics section 3): lowercase
+ * `#rrggbb`, accepting an optional leading `#` and surrounding whitespace; undefined otherwise.
+ */
+export function normalizeCustomListColor(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const digits = value.trim().replace(/^#/, '')
+  return /^[0-9a-fA-F]{6}$/.test(digits) ? `#${digits.toLowerCase()}` : undefined
 }
 
 export type CustomListSyncStatus =

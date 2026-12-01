@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { cn } from '@/lib/cn'
-import { CUSTOM_LIST_ICONS, NONE_ICON_OPTION } from '@/lib/custom-list-icons'
+import { CUSTOM_LIST_ICONS, LIST_ICON_NONE, NONE_ICON_OPTION } from '@/lib/custom-list-icons'
 
 interface ListIconPickerProps {
   value: string
@@ -8,6 +8,8 @@ interface ListIconPickerProps {
   labelledBy?: string
   /** Offers None first: the name alone, with no icon (cross-app semantics 3). */
   allowNone?: boolean
+  /** Optional colour previewed on the chosen icon. */
+  selectedColor?: string
 }
 
 /** The step an arrow, Home or End key takes through [count] icons from [index], or null for another key. */
@@ -33,7 +35,7 @@ export function nextIconIndex(key: string, index: number, count: number): number
  * the chosen icon (the first one when the stored key is unknown); the arrows move and choose.
  * A key this version does not offer (from a newer app) selects nothing and is kept until one is clicked.
  */
-export function ListIconPicker({ value, onChange, labelledBy, allowNone = false }: ListIconPickerProps) {
+export function ListIconPicker({ value, onChange, labelledBy, allowNone = false, selectedColor }: ListIconPickerProps) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const icons = allowNone ? [NONE_ICON_OPTION, ...CUSTOM_LIST_ICONS] : CUSTOM_LIST_ICONS
   const selectedIndex = icons.findIndex((option) => option.key === value)
@@ -52,6 +54,7 @@ export function ListIconPicker({ value, onChange, labelledBy, allowNone = false 
       {icons.map((option, index) => {
         const selected = index === selectedIndex
         const Icon = option.icon
+        const tint = selected && option.key !== LIST_ICON_NONE ? selectedColor : undefined
         return (
           <button
             key={option.key}
@@ -71,7 +74,7 @@ export function ListIconPicker({ value, onChange, labelledBy, allowNone = false 
                 : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             )}
           >
-            <Icon className="h-4 w-4" aria-hidden="true" />
+            <Icon className="h-4 w-4" style={tint ? { color: tint } : undefined} aria-hidden="true" />
           </button>
         )
       })}
