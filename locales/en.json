@@ -3394,7 +3394,8 @@
       "noTasks": "No tasks found",
       "useSearchBar": "Use the search bar to find tasks, or a filter above",
       "tryFewerFilters": "Try fewer filters",
-      "noResults": "No results for \"{{query}}\""
+      "noResults": "No results for \"{{query}}\"",
+      "completed": "Completed"
     },
     "tag": {
       "fallbackName": "Tag",
@@ -4557,6 +4558,7 @@
       "label": "Quick find",
       "searchAll": "Search all tasks for “{{query}}”",
       "results": "Quick find results",
+      "completed": "Completed",
       "summary_one": "{{count}} task",
       "summary_other": "{{count}} tasks",
       "summarySearching_one": "{{count}} task, still searching",

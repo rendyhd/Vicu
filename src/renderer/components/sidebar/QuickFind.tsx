@@ -174,11 +174,33 @@ function Results({ anchor, listId, tasks, query, pending, activeIndex, optionId,
     document.getElementById(optionId(activeIndex))?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex, optionId])
 
-  const rows = [
-    ...tasks.map((task) => ({ key: `task-${task.id}`, title: task.title, detail: projectTitle(task), done: task.done, all: false, other: otherModeOf({ task }) })),
-    { key: 'all', title: t('sidebarNav.quickFind.searchAll', { query }), detail: '', done: false, all: true, other: null },
-  ]
+  const completedHeadingId = `${listId}-completed`
+  const openTasks = tasks.filter((task) => !task.done)
+  const completedTasks = tasks.filter((task) => task.done)
   const summary = pending ? t('sidebarNav.quickFind.summarySearching', { count: tasks.length }) : t('sidebarNav.quickFind.summary', { count: tasks.length })
+
+  const renderTaskRow = (task: Task, index: number) => {
+    const detail = projectTitle(task)
+    const other = otherModeOf({ task })
+    return (
+      <div
+        key={`task-${task.id}`}
+        id={optionId(index)}
+        role="option"
+        aria-selected={index === activeIndex}
+        onMouseMove={() => onHover(index)}
+        onClick={() => onChoose(index)}
+        className={cn(
+          'flex cursor-default items-center gap-2 px-3 py-1.5 text-xs',
+          index === activeIndex && 'bg-[var(--bg-hover)]',
+        )}
+      >
+        <span className={cn('min-w-0 flex-1 truncate', task.done && 'text-[var(--text-secondary)] line-through')}>{task.title}</span>
+        {other && <WorkModeWord other={other} />}
+        {detail && <span className="max-w-[40%] shrink-0 truncate text-caption text-[var(--text-secondary)]">{detail}</span>}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -192,26 +214,36 @@ function Results({ anchor, listId, tasks, query, pending, activeIndex, optionId,
         onMouseDown={(event) => event.preventDefault()}
         className="m-0 inset-auto w-[360px] overflow-y-auto rounded-popover border border-[var(--border-color)] bg-[var(--bg-primary)] py-1 text-[var(--text-primary)] shadow-lg"
       >
-        {rows.map((row, index) => (
-          <div
-            key={row.key}
-            id={optionId(index)}
-            role="option"
-            aria-selected={index === activeIndex}
-            onMouseMove={() => onHover(index)}
-            onClick={() => onChoose(index)}
-            className={cn(
-              'flex cursor-default items-center gap-2 px-3 py-1.5 text-xs',
-              index === activeIndex && 'bg-[var(--bg-hover)]',
-              row.all && 'text-[var(--text-secondary)]',
-            )}
-          >
-            {row.all && <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
-            <span className={cn('min-w-0 flex-1 truncate', row.done && 'text-[var(--text-secondary)] line-through')}>{row.title}</span>
-            {row.other && <WorkModeWord other={row.other} />}
-            {row.detail && <span className="max-w-[40%] shrink-0 truncate text-caption text-[var(--text-secondary)]">{row.detail}</span>}
+        {openTasks.map((task, index) => renderTaskRow(task, index))}
+        {completedTasks.length > 0 && (
+          <div role="group" aria-labelledby={completedHeadingId}>
+            {openTasks.length > 0 && <div aria-hidden="true" className="my-1 h-px bg-[var(--border-color)]" />}
+            <div
+              id={completedHeadingId}
+              role="presentation"
+              className="px-3 py-1 text-caption font-semibold uppercase tracking-wide text-[var(--text-secondary)]"
+            >
+              {t('sidebarNav.quickFind.completed')}
+            </div>
+            {completedTasks.map((task, index) => renderTaskRow(task, openTasks.length + index))}
           </div>
-        ))}
+        )}
+        {tasks.length > 0 && <div aria-hidden="true" className="my-1 h-px bg-[var(--border-color)]" />}
+        <div
+          key="all"
+          id={optionId(tasks.length)}
+          role="option"
+          aria-selected={tasks.length === activeIndex}
+          onMouseMove={() => onHover(tasks.length)}
+          onClick={() => onChoose(tasks.length)}
+          className={cn(
+            'flex cursor-default items-center gap-2 px-3 py-1.5 text-xs text-[var(--text-secondary)]',
+            tasks.length === activeIndex && 'bg-[var(--bg-hover)]',
+          )}
+        >
+          <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{t('sidebarNav.quickFind.searchAll', { query })}</span>
+        </div>
       </div>
       <div role="status" className="sr-only">{summary}</div>
     </>

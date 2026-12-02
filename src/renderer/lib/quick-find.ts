@@ -58,7 +58,9 @@ export interface QuickFindOptions {
 
 /**
  * The tasks for a query: before the server has answered, the cached ones; after, the server's list
- * (it is the whole answer, ranked the same way), each task once. An empty query lists nothing.
+ * (it is the whole answer, ranked the same way), each task once. Open tasks always come before
+ * completed ones (preserving relevance order within each group) so completed tasks do not crowd out
+ * open matches. An empty query lists nothing.
  */
 export function quickFindTasks(
   query: string,
@@ -73,5 +75,6 @@ export function quickFindTasks(
   if (!options.serverAnswered) for (const task of cached) byId.set(task.id, task)
   for (const task of server) byId.set(task.id, task)
   const candidates = [...byId.values()].filter((task) => task.id > 0 && !exclude?.has(task.id))
-  return rankTasks(candidates, query).slice(0, limit)
+  const ranked = rankTasks(candidates, query)
+  return [...ranked.filter((task) => !task.done), ...ranked.filter((task) => task.done)].slice(0, limit)
 }
