@@ -279,7 +279,7 @@ export function QuickEntrySettings({ config, projects, onChange, hotkeyWarnings 
                       <label
                         key={mod}
                         className={cn(
-                          'flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
+                          'relative flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
                           config.project_cycle_modifier === mod
                             ? 'border-accent-blue bg-accent-blue/10 text-accent-blue'
                             : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)]'

@@ -486,7 +486,7 @@ export function SettingsView() {
                   <label
                     key={opt}
                     className={cn(
-                      'flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
+                      'relative flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
                       theme === opt
                         ? 'border-accent-blue bg-accent-blue/10 text-accent-blue'
                         : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)]'
@@ -519,7 +519,7 @@ export function SettingsView() {
                     <label
                       key={opt.value}
                       className={cn(
-                        'flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
+                        'relative flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
                         current === opt.value
                           ? 'border-accent-blue bg-accent-blue/10 text-accent-blue'
                           : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)]'
@@ -555,7 +555,7 @@ export function SettingsView() {
                     <label
                       key={opt.value}
                       className={cn(
-                        'flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
+                        'relative flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
                         current === opt.value
                           ? 'border-accent-blue bg-accent-blue/10 text-accent-blue'
                           : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)]'
@@ -693,7 +693,7 @@ export function SettingsView() {
                     <label
                       key={opt.value}
                       className={cn(
-                        'flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
+                        'relative flex cursor-pointer items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors',
                         current === opt.value
                           ? 'border-accent-blue bg-accent-blue/10 text-accent-blue'
                           : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--text-secondary)]'

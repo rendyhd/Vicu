@@ -143,7 +143,7 @@ export function Sidebar() {
 
       {/* The smart lists and Pro's section scroll too: with Pro on they can fill the height, and a
           scroller under them was then a few rows tall. */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         {scrolling.map((section, index) => (
           <Fragment key={section.key}>
             {index > 0 && <div className="mx-4 border-t border-[var(--border-color)]" />}

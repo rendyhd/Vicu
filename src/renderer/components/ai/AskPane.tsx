@@ -285,7 +285,7 @@ function AskFrame({ children, onClose, toolbar }: { children: React.ReactNode; o
       aria-label={t('ai.askPane.title')}
       data-side-pane
       className={cn(
-        'vicu-pane-in flex w-[380px] shrink-0 flex-col overflow-hidden border-l border-[var(--border-color)]',
+        'vicu-pane-in flex min-h-0 w-[380px] shrink-0 flex-col overflow-clip border-l border-[var(--border-color)]',
         narrow ? 'absolute inset-y-0 right-0 z-40 max-w-full bg-[var(--bg-secondary)] shadow-xl' : 'bg-[var(--bg-sidebar)]',
       )}
       onKeyDown={(e) => {

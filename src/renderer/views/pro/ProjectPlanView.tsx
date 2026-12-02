@@ -354,7 +354,7 @@ function PlanPage({ projectId, projectTitle, project, plan, data }: PlanPageProp
       ) : (
         <div
           ref={scrollRef}
-          className="mx-6 overflow-x-auto rounded-card border border-border"
+          className="relative mx-6 overflow-x-auto rounded-card border border-border"
           tabIndex={0}
           role="region"
           aria-label={t('pro.plan.table.label', { name: projectTitle })}

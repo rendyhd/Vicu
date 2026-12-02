@@ -56,7 +56,7 @@ export function GuidedFrame({ title, icon, position, status, exitLabel, onExit, 
         </div>
         {status && <div className="mt-2 text-caption text-[var(--text-secondary)]">{status}</div>}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-8">
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-6 py-8">
         <div className="mx-auto w-full max-w-[640px]">{children}</div>
       </div>
       {hints && hints.length > 0 && (

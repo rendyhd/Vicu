@@ -106,7 +106,7 @@ export function CommentsPaneHost() {
       aria-label={t('comments.pane.title')}
       data-side-pane
       className={cn(
-        'vicu-pane-in flex w-[352px] shrink-0 flex-col overflow-hidden border-l border-[var(--border-color)]',
+        'vicu-pane-in flex min-h-0 w-[352px] shrink-0 flex-col overflow-clip border-l border-[var(--border-color)]',
         narrow ? 'absolute inset-y-0 right-0 z-40 max-w-full bg-[var(--bg-secondary)] shadow-xl' : 'bg-[var(--bg-sidebar)]',
       )}
       onKeyDown={(e) => {
@@ -262,7 +262,7 @@ function CommentsThread({ task, access, me, onClose, focusComposer }: ThreadProp
         <p className="mt-1 truncate text-meta text-text-secondary">{task.title}</p>
       </header>
 
-      <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 pt-1.5" role="region" aria-labelledby={titleId} tabIndex={-1}>
+      <div ref={scrollRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 pt-1.5" role="region" aria-labelledby={titleId} tabIndex={-1}>
         {access.members.length > 0 && (
           <div className="flex items-center gap-2 pb-1.5 pt-2 text-meta text-text-secondary">
             <AvatarStack people={access.members} size={16} max={4} surface="sidebar" />

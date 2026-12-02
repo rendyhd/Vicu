@@ -974,8 +974,9 @@ export function AppShell() {
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      {/* With Mica behind the window the root stays clear so the translucent sidebar shows it; the content column and the splitter carry the page colour themselves. */}
-      <div className={`relative flex h-screen w-screen overflow-hidden${window.api.windowMaterial === 'mica' ? '' : ' bg-[var(--bg-primary)]'}`}>
+      {/* With Mica behind the window the root stays clear so the translucent sidebar shows it; the content column and the splitter carry the page colour themselves.
+          overflow-clip (not CSS overflow: hidden) keeps the shell from becoming a scroll container that focus/scrollIntoView can shift. */}
+      <div className={`relative flex h-screen w-screen overflow-clip${window.api.windowMaterial === 'mica' ? '' : ' bg-[var(--bg-primary)]'}`}>
         {/* Window drag region overlay */}
         {/* The title band: the drag region, the sidebar button and the window controls. It stays
             above an open drawer, so the button that opened the drawer closes it. */}
@@ -1015,14 +1016,14 @@ export function AppShell() {
             : undefined}
           // The display class would win over the hidden attribute, so a hidden sidebar says so in its class too.
           className={placement === 'drawer-open'
-            ? 'vicu-drawer-in absolute inset-y-0 left-0 z-40 flex flex-col overflow-hidden border-r border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-xl'
+            ? 'vicu-drawer-in absolute inset-y-0 left-0 z-40 flex flex-col overflow-clip border-r border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-xl'
             : placement === 'docked'
-              ? 'flex shrink-0 flex-col overflow-hidden border-r border-[var(--border-color)] bg-[var(--bg-sidebar)]'
+              ? 'flex min-h-0 shrink-0 flex-col overflow-clip border-r border-[var(--border-color)] bg-[var(--bg-sidebar)]'
               : 'hidden'}
           style={{ width: placement === 'drawer-open' ? drawerWidth(sidebarWidth, windowWidth) : dockedSidebarWidth(sidebarWidth, windowWidth) }}
         >
           <div className="h-8 shrink-0" />
-          <div className="flex-1 overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-clip">
             {settingsMenuHere && routePath === '/settings' ? <SettingsMenu variant="sidebar" /> : <Sidebar />}
           </div>
         </aside>
@@ -1036,7 +1037,7 @@ export function AppShell() {
           />
         )}
 
-        <div ref={contentColumnRef} className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-primary)]">
+        <div ref={contentColumnRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-[var(--bg-primary)]">
           <div className="h-8 shrink-0" />
           {can('updates') && <UpdateBanner />}
           <ContentArea>

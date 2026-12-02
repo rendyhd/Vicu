@@ -13,7 +13,7 @@ interface ContentAreaProps {
  */
 export function ContentArea({ children, className }: ContentAreaProps) {
   return (
-    <main className={cn('flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-primary)]', className)}>
+    <main className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-[var(--bg-primary)]', className)}>
       {children}
     </main>
   )

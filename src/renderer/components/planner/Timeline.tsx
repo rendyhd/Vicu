@@ -629,7 +629,7 @@ export function Timeline({
   )
 
   return (
-    <section aria-label={t('planner.timeline.dayTimeline')} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section aria-label={t('planner.timeline.dayTimeline')} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <p id={instructionsId} className="sr-only">
         {t('planner.timeline.blockHelp')}
       </p>
