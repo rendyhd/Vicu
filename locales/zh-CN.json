@@ -144,8 +144,8 @@
       "parse": "从文本中解析任务信息",
       "parseNote": "从你的输入中提取标签、项目、优先级、日期和重复规则",
       "syntaxMode": "语法模式",
-      "todoistNote": "熟悉的 Todoist 风格前缀",
-      "vikunjaNote": "原生的 Vikunja 风格前缀",
+      "todoistNote": "沿用你熟悉的 Todoist 风格前缀",
+      "vikunjaNote": "采用原生的 Vikunja 风格前缀",
       "exclamation": "任务标题中的 <mark>!</mark> 会将截止日期设为今天",
       "exclamationNote": "在任务标题前后添加 ! 可将其截止日期设为今天（例如 \"buy groceries !\" 或 \"! buy groceries\"）"
     },
@@ -164,9 +164,9 @@
         "step1": "打开 <gnome>设置 → 键盘 → 自定义快捷键</gnome>（GNOME）或 <kde>系统设置 → 快捷键 → 自定义快捷键</kde>（KDE）。",
         "step2": "添加一个新快捷键。在 <field>命令</field> 中粘贴下面的命令。",
         "step3": "设置组合键（例如 <combo>Alt+Shift+V</combo>）。",
-        "step4": "让 Vicu 保持运行在托盘 — 快捷键会唤醒正在运行的实例。",
+        "step4": "让 Vicu 保持运行在托盘 — 快捷键会唤醒正在运行的 Vicu 实例。",
         "loading": "正在加载命令…",
-        "devNotice": "<notice>开发版本提示：</notice> 下面的命令指向未打包的源码目录，在此开发会话之外无法使用。请使用已安装的 AppImage 来设置真正的快捷键。",
+        "devNotice": "<notice>开发版提示：</notice> 下方的命令指向未打包的源码目录，仅在当前开发会话中有效。如需长期使用快捷键，请改用已安装的 AppImage。",
         "entryCommand": "快速录入命令：",
         "viewCommand": "快速查看命令：",
         "copy": "复制",
@@ -179,7 +179,7 @@
           "label": "默认项目",
           "aria": "默认项目",
           "placeholder": "选择项目…",
-          "archived": "保存的默认项目已归档。在你选择其他项目之前，快速录入会使用一个可用的备用项目。"
+          "archived": "保存的默认项目已归档。在你选择其他项目之前，快速录入会自动改用一个可用的项目。"
         },
         "secondary": {
           "label": "次要项目（按住修饰键 + 方向键切换）",
@@ -222,7 +222,7 @@
       },
       "extensionId": {
         "label": "Chrome 扩展 ID（可选）",
-        "placeholder": "用于即时检测 — 留空则自动检测"
+        "placeholder": "用于即时检测 — 留空则由 Vicu 自动检测"
       },
       "bridge": {
         "chromeRegistered": "Chrome 桥接：已注册",
@@ -235,7 +235,7 @@
       "setup": {
         "toggle": "如何设置 {{arrow}}",
         "howItWorks": "工作原理",
-        "introMac": "快速录入打开时，Vicu 通过 AppleScript 读取当前活动浏览器标签页的 URL。支持 Chrome、Safari、Edge、Brave、Opera、Vivaldi 和 Arc。Firefox 的支持有限。浏览器扩展可提供即时（<1ms）检测；没有扩展时，Vicu 会改用 AppleScript（约 300ms）。",
+        "introMac": "快速录入打开时，Vicu 通过 AppleScript 读取当前活动浏览器标签页的 URL。支持 Chrome、Safari、Edge、Brave、Opera、Vivaldi 和 Arc。不过对 Firefox 的支持有限。浏览器扩展可提供即时（<1ms）检测；没有扩展时，Vicu 会改用 AppleScript（约 300ms）。",
         "introOther": "快速录入打开时，Vicu 会自动从当前活动浏览器窗口的地址栏读取 URL。支持 Chrome、Firefox、Edge、Brave、Opera 和 Vivaldi。浏览器扩展可提供即时（<1ms）检测；没有扩展时，Vicu 会改用 Windows 辅助功能 API（约 300ms）。",
         "macNoSetup": "Chrome、Safari、Edge、Brave、Vivaldi 和 Arc 无需设置。首次使用时，macOS 会询问是否允许 Vicu 控制浏览器。",
         "hint": "在有浏览器标签页处于活动状态时打开快速录入，即可看到链接提示。"
@@ -298,7 +298,7 @@
         "show": "显示"
       },
       "vaultName": {
-        "label": "仓库名称",
+        "label": "仓库 (Vault) 名称",
         "placeholder": "显示在 Obsidian 的标题栏中"
       },
       "port": {
@@ -313,15 +313,15 @@
     },
     "secretNotice": {
       "keyPlaintext": "密钥未加密",
-      "keyObfuscated": "密钥只是混淆，并未加密",
+      "keyObfuscated": "密钥仅做了混淆，未加密",
       "tokenPlaintext": "登录令牌未加密",
-      "tokenObfuscated": "登录令牌只是混淆，并未加密",
-      "keyPlaintextBody": "此系统未向 Vicu 提供安全存储，因此你的服务商密钥会以明文保存在 Vicu 的数据文件夹中。任何能读取你的用户配置文件的人都能读取它。只有文件权限在保护它。",
-      "tokenPlaintextBody": "此系统未向 Vicu 提供安全存储，因此你的登录令牌会以明文保存在 Vicu 的数据文件夹中。任何能读取你的用户配置文件的人都能读取它。只有文件权限在保护它。",
-      "keyObfuscatedBody": "你的服务商密钥保存在 Vicu 数据文件夹的一个文件中，该文件只是被遮盖，并未用密钥保护。任何能读取你的用户配置文件的人都能将其还原。只有文件权限在保护它。",
-      "tokenObfuscatedBody": "你的登录令牌保存在 Vicu 数据文件夹的一个文件中，该文件只是被遮盖，并未用密钥保护。任何能读取你的用户配置文件的人都能将其还原。只有文件权限在保护它。",
-      "keyObfuscatedBodyLinux": "在 Linux 上，Vicu 不使用系统钥匙串。你的服务商密钥保存在 Vicu 数据文件夹的一个文件中，该文件只是被遮盖，并未用密钥保护。任何能读取你的用户配置文件的人都能将其还原。只有文件权限在保护它。",
-      "tokenObfuscatedBodyLinux": "在 Linux 上，Vicu 不使用系统钥匙串。你的登录令牌保存在 Vicu 数据文件夹的一个文件中，该文件只是被遮盖，并未用密钥保护。任何能读取你的用户配置文件的人都能将其还原。只有文件权限在保护它。"
+      "tokenObfuscated": "登录令牌仅做了混淆，未加密",
+      "keyPlaintextBody": "此系统未向 Vicu 提供安全存储，因此你的服务商密钥会以明文保存在 Vicu 的数据文件夹中。任何能读取你的用户配置文件的人都能读取它，实际只靠文件权限保护。",
+      "tokenPlaintextBody": "此系统未向 Vicu 提供安全存储，因此你的登录令牌会以明文保存在 Vicu 的数据文件夹中。任何能读取你的用户配置文件的人都能读取它，实际只靠文件权限保护。",
+      "keyObfuscatedBody": "你的服务商密钥保存在 Vicu 数据文件夹中的文件里。该文件只做了混淆处理，并未加密；任何能读取你的用户配置文件的人都能还原它，实际只靠文件权限保护。",
+      "tokenObfuscatedBody": "你的登录令牌保存在 Vicu 数据文件夹中的文件里。该文件只做了混淆处理，并未加密；任何能读取你的用户配置文件的人都能还原它，实际只靠文件权限保护。",
+      "keyObfuscatedBodyLinux": "在 Linux 上，Vicu 不使用系统钥匙串。你的服务商密钥保存在 Vicu 数据文件夹中的文件里。该文件只做了混淆处理，并未加密；任何能读取你的用户配置文件的人都能还原它，实际只靠文件权限保护。",
+      "tokenObfuscatedBodyLinux": "在 Linux 上，Vicu 不使用系统钥匙串。你的登录令牌保存在 Vicu 数据文件夹中的文件里。该文件只做了混淆处理，并未加密；任何能读取你的用户配置文件的人都能还原它，实际只靠文件权限保护。"
     },
     "voice": {
       "checking": "正在检查语音输入…",
@@ -331,15 +331,15 @@
       "onDevice": "使用{{engine}}，在本机完成：你说的话不会发送到任何地方。",
       "servers": "使用{{engine}}。你的语言由 Apple 的服务器识别。",
       "title": "语音输入",
-      "intro": "长按 + 按钮，说出类似“明天下午 3 点给妈妈打电话”的任务。松手添加，按 Esc 取消。除非你指明项目或日期，否则任务会放到当前列表默认的新任务位置。在下方设置快捷键后，可以同样长按使用，或点按它保持聆听，直到再次按下或按 Enter。命令面板中的“语音添加任务”无需长按即可使用。",
-      "smart": "开启智能听写后（设置 > AI 助手），点按快捷键或从长按的 + 上滑，就会启动智能听写：继续说，任务会以卡片形式出现。",
+      "intro": "按住 + 按钮，说出任务，例如“明天下午 3 点给妈妈打电话”；松开即可添加，按 Esc 取消。新任务会按当前列表的默认设置创建，除非你指明项目或日期。设置好下方的快捷键后，按住它同样可以说话；点按则会持续聆听，直到再次按下或按 Enter。命令面板中的“语音添加任务”无需按住。",
+      "smart": "开启智能听写后（设置 > AI 助手），点按快捷键，或按住 + 再上滑，就会改为启动智能听写：继续说话，任务会以卡片形式陆续出现。",
       "shortcut": "快捷键（Vicu 在前台时）",
       "notSet": "未设置",
       "shortcutLabel": "语音输入快捷键"
     },
     "hotkey": {
       "label": "快捷键",
-      "pressKeys": "请按键…",
+      "pressKeys": "请按下按键…",
       "record": "录制",
       "clear": "清除"
     },
@@ -350,7 +350,7 @@
       "cancel": "取消",
       "cleartext": "此地址未加密（http）且不在本地网络内：你的密钥和发送的内容可能被中途读取。请使用 https。",
       "languages": {
-        "auto": "按每段话自动识别",
+        "auto": "逐句自动识别",
         "en": "英语",
         "nl": "荷兰语",
         "de": "德语",
@@ -371,8 +371,8 @@
       },
       "thinking": {
         "title": "思考模型",
-        "intro": "将你的话变成任务并回答问题的模型。它由你的服务商运行。",
-        "requests": "请求会带着你的密钥，从这台电脑直接发往你选择的服务商；中间没有 Vicu 的服务器，也不显示价格。",
+        "intro": "将你的话变成任务并回答问题的模型。它由你选择的服务商运营。",
+        "requests": "请求会带着你的密钥，从这台电脑直接发往你选择的服务商；中间没有 Vicu 的服务器，也不知道具体开销。",
         "provider": "服务商",
         "off": "关闭",
         "key": "密钥",
@@ -400,12 +400,12 @@
         "load": "加载模型列表",
         "count_other": "{{count}} 个模型",
         "loadError": "{{error}} 你仍然可以手动输入模型名称。",
-        "model": "模型",
+        "model": "模型 ID",
         "modelName": "模型名称",
         "usedDictation": "用于智能听写。",
         "usedAll": "用于智能听写、提问与对话。",
         "useDifferent": "提问时使用不同的模型",
-        "askModel": "提问模型",
+        "askModel": "提问模型 ID",
         "usedAsk": "用于提问与对话。",
         "usedAskSuggested": "用于提问与对话。推荐：{{model}}。",
         "testing": "测试中…",
@@ -414,10 +414,10 @@
         "enterAddressFirst": "请先输入 API 地址。",
         "testingModels": "正在测试 {{models}}…",
         "autoTest": "选择模型后会自动进行测试。",
-        "readModel": "图片读取模型",
+        "readModel": "图片读取模型 ID",
         "readHelp": "上述模型均不支持读取图片，因此笔记中的图片将由这个模型读取。",
         "readUsed": "笔记中的图片由 {{model}} 读取。",
-        "readNone": "笔记中的图片需要支持图像读取的模型。"
+        "readNone": "笔记中的图片需要支持图像读取的模型来读取。"
       },
       "features": {
         "blockedProvider": "请先在“思考模型”中选择服务商。",
@@ -496,7 +496,7 @@
       "privacy": {
         "deleted": "对话已删除",
         "title": "隐私",
-        "text": "对话记录（最近五条）和请求失败后保留的文字记录都保存在这台电脑上，并在退出登录时删除。AI 助手的设置和密钥只保存在这台电脑上。",
+        "text": "对话记录（最近五条）和请求失败后留下的文字记录都保存在这台电脑上，退出登录时会一并删除。AI 助手的设置和密钥则始终留在这台电脑上。",
         "delete": "删除对话"
       }
     },
@@ -515,7 +515,7 @@
         "previousTask": "移到上一个任务",
         "nextTask": "移到下一个任务",
         "openTask": "展开 / 打开任务",
-        "collapseTask": "收起任务 / 清除焦点",
+        "collapseTask": "收起任务 / 取消焦点",
         "toggleSidebar": "显示或隐藏侧边栏",
         "newTask": "新建任务",
         "newTaskFromClipboard": "从剪贴板新建任务",
@@ -532,10 +532,10 @@
         "focusNotes": "将焦点移到备注",
         "completeAndClose": "完成任务并关闭",
         "toggleComments": "显示或隐藏评论（共享项目）",
-        "toggleAsk": "显示或隐藏提问",
+        "toggleAsk": "显示或隐藏“提问”面板",
         "sendMessage": "发送消息",
         "makeTasks": "从文本生成任务",
-        "focusProjects": "聚焦部分项目",
+        "focusProjects": "聚焦于部分项目",
         "flag": "标记或取消标记所选任务",
         "importMeeting": "导入会议笔记",
         "inspector": "所选任务的检查器",
@@ -569,9 +569,9 @@
       },
       "task": {
         "title": "任务提醒",
-        "note": "你使用铃铛图标在单个任务上设置的提醒。",
+        "note": "你在单个任务上设置的提醒（铃铛图标）。",
         "defaultReminder": "默认提醒",
-        "defaultNote": "会添加到每个设有截止日期且没有单独设置提醒的新任务（不会在你更改现有任务的日期时添加）。",
+        "defaultNote": "会添加到每个设有截止日期且没有单独设置提醒的新任务上（但不会在你更改现有任务的日期时添加）。",
         "relativeLabel": "默认提醒的基准",
         "relativeDue": "相对于截止日期",
         "relativeStart": "相对于开始日期",
@@ -589,17 +589,17 @@
       },
       "places": {
         "title": "地点",
-        "note": "在你到达或离开某个地点时提醒自己：在任务的提醒中选择该地点。手机端会在那里提醒你。",
+        "note": "在你到达或离开某个地点时提醒自己：在任务的提醒中可以选择该地点。手机端会在那里提醒你。",
         "empty": "请在手机上的 Vicu 中保存地点：设置 > 通知 > 地点。"
       },
       "test": "测试通知",
-      "testSent": "通知已发送"
+      "testSent": "通知已发送啦"
     },
     "pro": {
       "title": "Pro",
       "note": "适合更繁重工作的进阶工具：帮你理清当下能做什么、你与他人之间的承诺，以及由举措组成的项目组合。Pro 模式只做加法：关闭 Pro 模式后，Vicu 会恢复原样，不会删除任何内容。此设置仅对当前设备生效。",
       "turnOn": "在此设备上开启 Pro 模式",
-      "standalone": "Pro 需要 Vikunja 服务器；在独立模式下不可用。",
+      "standalone": "Pro 需要连接 Vikunja 服务器，因此在单机模式下无法使用。",
       "followUps": {
         "title": "跟进",
         "note": "选择“今日”在什么时候提醒你检查他人欠你的行动，以及为他人书写的文本用什么语言。这些设置会同步到你的其他设备。",
@@ -607,7 +607,7 @@
         "workdays": "工作日",
         "noteDay": "周报日期",
         "noteDayNone": "无",
-        "textLanguage": "为他人复制的文本所用语言"
+        "textLanguage": "复制给他人时采用的文本语言"
       },
       "layers": {
         "availability": {
@@ -629,7 +629,7 @@
       },
       "assistant": {
         "title": "在 Pro 中启用 AI 助手协助",
-        "note": "承诺草稿、从任意文本导入，以及“提问”中的 Pro 问题，都使用“AI 助手”中设置的模型。工作文本会发送给该服务商；请确认你的雇主允许这样做。"
+        "note": "承诺草稿、从任意文本导入，以及“提问”中的 Pro 问题，都使用“AI 助手”中设置的模型。工作文本会发送给该服务商；请确认你的团队允许这样做。"
       },
       "startDates": {
         "title": "开始日期",
@@ -648,7 +648,7 @@
       },
       "portfolio": {
         "title": "项目组合",
-        "note": "会同步到你的其他设备。",
+        "note": "这会同步到你的其他设备。",
         "cap": "活跃举措上限",
         "noLimit": "不限",
         "agreedWith": "与谁约定",
@@ -678,10 +678,10 @@
         "dueDatePriority": "截止日期优先，其次优先级"
       },
       "inbox": {
-        "note": "没有项目的任务会落在这里。它在侧边栏中显示为“待整理”，而不在项目列表中。",
+        "note": "未指定项目的任务会落在这里。它在侧边栏中显示为“待整理”，而不在项目列表中。",
         "project": "“待整理”项目",
         "select": "选择项目…",
-        "missing": "配置的“待整理”项目已归档或不可用。请选择一个可用的项目。"
+        "missing": "指定用作“待整理”的项目已归档或不可用。请选择一个可用的项目。"
       },
       "list": {
         "title": "项目",
@@ -698,7 +698,7 @@
         "progress": "在侧边栏中显示项目进度",
         "taskCount": "在侧边栏中显示任务数量",
         "showDone": "显示已完成任务",
-        "showDoneNote": "在每个项目末尾显示可展开的“已完成”行。",
+        "showDoneNote": "在每个项目末尾显示可展开的“已完成任务”行。",
         "anytimeExcludeDated": "在“全部待办”中隐藏有截止日期的任务",
         "anytimeExcludeDatedNote": "“全部待办”只显示没有截止日期的任务。"
       }
@@ -709,14 +709,14 @@
       "introSome_other": "你的服务器上有 {{count}} 个已保存筛选器。导入的筛选器和项目视图会变成自定义列表。",
       "notNow": "暂不",
       "review": "查看",
-      "importButton": "导入已保存筛选器与视图",
+      "importButton": "导入已保存的筛选器与视图",
       "close": "关闭",
       "sheetNote": "每一项都会成为 Vicu 中的自定义列表。你对这些列表所做的修改不会影响服务器。",
-      "reading": "正在读取已保存筛选器…",
+      "reading": "正在读取已保存的筛选器…",
       "readingViews": "正在读取项目视图…",
-      "readFailed": "Vicu 无法读取已保存筛选器。请检查网络连接后重试。",
+      "readFailed": "Vicu 无法读取已保存的筛选器。请检查网络连接后重试。",
       "viewsReadFailed": "Vicu 无法读取项目视图。",
-      "filtersHeading": "已保存筛选器",
+      "filtersHeading": "已保存的筛选器",
       "viewsHeading": "项目视图",
       "noViews": "目前还没有项目有自己的视图。自带筛选或排序设置的视图会显示在这里。",
       "cancel": "取消",
@@ -726,8 +726,8 @@
       "colPart": "部分",
       "colYours": "你的列表",
       "colVikunja": "Vikunja 当前",
-      "keptNote": "无论选“覆盖”还是“跳过”，都会保留：图标、位置和列表的其他条件。",
-      "sameForNext_other": "接下来 {{count}} 个也同样处理",
+      "keptNote": "无论选“覆盖”还是“跳过”，都会保留的：图标、位置和列表的其他条件。",
+      "sameForNext_other": "其余 {{count}} 个也照此处理",
       "skip": "跳过",
       "overwrite": "覆盖",
       "noRule": "无规则",
@@ -756,7 +756,7 @@
         "differs": "与 Vikunja 的不同",
         "importedBefore": "此前已导入",
         "exact": "可完整导入",
-        "leavesOut": "忽略 {{things}}"
+        "leavesOut": "不导入 {{things}}"
       },
       "change": {
         "vikunja": "Vikunja 中有变更",
@@ -808,11 +808,11 @@
       "quit": "退出 Vicu",
       "minimizeNote": "Vicu 会保留任务栏按钮，并显示任务数量（如果已开启）。",
       "trayNote": "Vicu 继续在托盘中运行；点击图标可恢复窗口。",
-      "quitNote": "Vicu 将退出，快速录入和快速查看也会一起退出。"
+      "quitNote": "Vicu 将退出。"
     },
     "copyLink": {
       "label": "复制任务链接",
-      "vicuDeeplink": "Vicu 深度链接",
+      "vicuDeeplink": "Vicu 应用链接",
       "vikunja": "Vikunja 链接",
       "vicuWeb": "Vicu 网页链接",
       "vicuDeeplinkNote": "复制一个可在 Vicu 中打开该任务的链接（{{example}}）。",
@@ -839,7 +839,7 @@
     },
     "sidebar": {
       "title": "侧边栏",
-      "arrange": "选择侧边栏中显示的内容，并拖动调整顺序。隐藏的列表仍可正常使用，也仍会出现在命令面板中。最后一个分组下方的列表会固定在侧边栏底部。",
+      "arrange": "选择侧边栏中显示的内容，并拖动调整顺序。隐藏的列表仍可正常使用，也仍会出现在命令面板中。排在最后一个分组后面的列表会始终显示在侧边栏底部。",
       "projects": "项目",
       "lists": "自定义列表",
       "labels": "标签",
@@ -854,8 +854,8 @@
       "monday": "星期一",
       "sunday": "星期日",
       "saturday": "星期六",
-      "note": "日历、“本周”和“下周”都将遵循此设置。会同步到你的其他设备。",
-      "vikunjaIs": "Vikunja 当前设为{{day}}。",
+      "note": "日历、“本周”和“下周”都将遵循此设置。这会同步到你的其他设备。",
+      "vikunjaIs": "Vikunja 当前设为了{{day}}。",
       "use": "采用{{day}}",
       "inText": {
         "monday": "星期一",
@@ -875,11 +875,11 @@
       "newTimeName": "时间 {{number}}",
       "addTime": "添加时间",
       "days": "日期选项",
-      "daysLimit": "（最多 {{max}} 项，按此顺序）",
+      "daysLimit": "（最多 {{max}} 项，按列表顺序）",
       "moveUp": "上移 {{label}}",
       "moveDown": "下移 {{label}}",
       "moveBy": "顺延",
-      "moveByLimit": "（最多 {{max}} 项，仅对已有日期的任务）",
+      "moveByLimit": "（最多 {{max}} 项，仅适用于有日期的任务）",
       "reset": "恢复默认",
       "problemNone": "请至少保留一个时间。",
       "problemName": "名称由 1 到 {{max}} 个字母、数字和单个空格组成。",
@@ -895,7 +895,7 @@
       "cadenceNote": "项目应多久回顾一次，除非针对单个项目另行设置。",
       "cadenceAria": "默认回顾周期（天）",
       "excludeInbox": "将“待整理”排除在回顾列表之外",
-      "excludeInboxNote": "“待整理”用于收集，不用于定期回顾。",
+      "excludeInboxNote": "让“待整理”仅用于收集，不用于定期回顾。",
       "excluded": {
         "title": "已从回顾中排除",
         "note": "你已移出回顾列表的项目。将其中一个重新纳入即可再次追踪。",
@@ -929,7 +929,7 @@
         "projects": "项目增删改查",
         "labels": "标签增删改查",
         "taskLabels": "添加/移除标签",
-        "taskRelations": "子任务与关系",
+        "taskRelations": "子任务与任务关联",
         "taskAttachments": "文件附件",
         "projectViews": "排序位置"
       }
@@ -940,8 +940,8 @@
     },
     "workMode": {
       "title": "工作与个人",
-      "note": "在同一个账号中管理工作和私人生活，一次只查看一边。工作模式显示带工作标签的任务以及工作项目中的任务；个人模式显示其余所有内容。搜索会找到全部内容，提醒也照常发送。",
-      "enable": "显示“个人/工作”切换",
+      "note": "在同一个账号中管理工作和私人生活，一次只查看一边。工作模式显示带工作标签的任务以及工作项目中的任务；个人模式显示其余所有内容。搜索会找到全部内容，提醒也都会照常发送。",
+      "enable": "显示“个人/工作”切换栏",
       "enableNote": "在侧边栏顶部添加“个人”和“工作”。此选择仅对当前设备生效。",
       "showAll": "在切换栏中显示“全部”",
       "showAllNote": "在“个人”和“工作”后添加“全部”选项，以便同时查看所有内容。仅对当前设备生效。",
@@ -950,12 +950,12 @@
       "labelNote": "工作模式下需要为“待整理”项目选择工作标签。“待整理”项目不能设为工作项目，因此在工作模式下添加到“待整理”的任务会自动带上该标签。带此标签的任何任务都属于工作，无论在哪个项目中。此设置会同步到你的其他设备。",
       "noLabel": "请选择一个工作标签，以便在工作模式下使用“待整理”项目。未设置时，工作模式中的“待整理”项目将保持为空，在其中添加的任务会留在个人模式。",
       "showWorkLabel": "在工作模式下显示工作标签",
-      "showWorkLabelNote": "默认在工作模式的任务行中隐藏，避免每项任务重复显示。打开任务时仍然可见。",
+      "showWorkLabelNote": "工作模式下，任务行默认不显示这个标签，免得每行都重复一遍；打开任务后仍能看到。",
       "projects": "工作项目",
       "projectsNote": "勾选属于工作的项目。其子项目会随之生效，子项目也可单独取消。只有“待整理”是按标签区分的。此设置会同步到你的其他设备。",
       "noProjects": "你还没有项目。",
-      "proOnly": "仅在工作模式下显示 Pro",
-      "proOnlyNote": "在个人模式下，此设备会像关闭 Pro 时一样。不会更改或丢失任何 Pro 数据。"
+      "proOnly": "仅在工作模式下显示 Pro 相关内容",
+      "proOnlyNote": "在个人模式下，此设备会像关闭 Pro 时一样。这不会更改或丢失任何 Pro 数据。"
     }
   },
   "notes": {
@@ -985,7 +985,7 @@
     },
     "typedText": "输入的文字",
     "pastedPicture": "粘贴的图片",
-    "readAsImage": "按图片读取",
+    "readAsImage": "作为图片读取",
     "useTextLayer": "使用 PDF 文本层",
     "moveUp": "上移第 {{n}} 页",
     "moveDown": "下移第 {{n}} 页",
@@ -1010,7 +1010,7 @@
     "readFirst": "请先读取图片，或将其移除。",
     "discard": "丢弃",
     "close": "关闭",
-    "tooManyPages": "最多 {{count}} 页，其余页面已忽略。",
+    "tooManyPages": "最多 {{count}} 页，其余页面已被忽略。",
     "morePdfPages": "{{name}}：仅添加了前几页。",
     "fileProblem": {
       "type": "{{name}}：无法读取此类文件。",
@@ -1037,7 +1037,7 @@
       "filterKnown": "我和认识的人",
       "filterAll": "全部",
       "agreed": "会议中已达成一致",
-      "agreedHelp": "开启后，Pro 中给某个人的事项会直接记为对方的承诺，无需再与对方确认。",
+      "agreedHelp": "开启后，Pro 中给某个人的事项会直接作为对方的承诺，不再需要向对方确认。",
       "include": "添加“{{title}}”",
       "owner": "给谁",
       "mine": "我",
@@ -1056,11 +1056,11 @@
       "ticked": "已勾选 {{ticked}}/{{total}}",
       "add_other": "添加 {{count}} 项任务",
       "repeated_other": "已忽略 {{count}} 项重复内容。",
-      "overLimit": "超过了 {{count}} 项任务，其余已忽略。",
+      "overLimit": "超出了 {{count}} 项任务，其余已忽略。",
       "updateOff": "请手动修改卡片：“更新”仅适用于只整理成一批、且不超过 {{count}} 项任务的笔记。",
       "nothingTicked": "请勾选要添加的任务。",
       "ready_other": "{{count}} 项任务待确认",
-      "offline": "新项目需要联网。请在上线后再次添加。",
+      "offline": "新建项目需要联网，请联网后再试一次。",
       "projectFailed": "无法创建项目“{{title}}”，因此没有添加任何内容。{{error}}",
       "assignFailed": "无法分配“{{title}}”。",
       "adding": "正在添加…",
@@ -1073,27 +1073,27 @@
       "title": "标准作业",
       "new": "新建",
       "outOfOffice": "不在办公室",
-      "oooDone": "已将今天标记为不在办公室",
+      "oooDone": "今天已标记为不在办公室。",
       "oooTag": "不在办公室",
       "summary": "每日完成 {{done}}/{{total}} · 本月 {{monthDone}}/{{monthTotal}} 个工作日 · {{pdca}} 条 PDCA 建议",
       "emptyTitle": "暂无标准作业",
-      "emptySubtitle": "写下当前完成某件周期性领导工作的最佳方法，到现场验证，并通过 PDCA 加以改进。",
+      "emptySubtitle": "写下完成一项例行领导工作的当前最佳做法，到现场验证，再通过 PDCA 持续改进。",
       "edit": "编辑",
       "done": "完成",
       "add": "添加",
       "todayAll": "全部",
       "flagDeviation": "标记偏差",
       "addPdca": "添加 PDCA 建议",
-      "pdcaPlaceholder": "有什么办法能让这个标准更好？",
-      "pdcaSaved": "PDCA 建议已保存",
+      "pdcaPlaceholder": "这项标准还能怎么改进？",
+      "pdcaSaved": "已保存 PDCA 建议。",
       "resolvePdca": "标为完成",
       "updateToVersion": "更新到 v{{version}}",
       "versionUpdated": "标准已更新到 v{{version}}",
       "deviationLogged": "偏差已记录",
-      "deviationPushed": "偏差已记录并添加到会议准备",
+      "deviationPushed": "偏差已记录，并已加入关联会议的准备内容。",
       "deviationLine": "偏差（{{date}}）· {{text}}",
       "pdcaLine": "PDCA 建议 · {{text}}",
-      "openLinkedMeeting": "打开关联的会议准备",
+      "openLinkedMeeting": "打开关联会议的准备页",
       "cadence": {
         "daily": "每天 · 工作日",
         "weekly": "每周",
@@ -1112,7 +1112,7 @@
       "monthRule": {
         "firstWorkday": "第一个工作日",
         "lastWorkday": "最后一个工作日",
-        "dayOfMonth": "每月日期",
+        "dayOfMonth": "指定日期",
         "dayShort": "{{day}} 日"
       },
       "dialog": {
@@ -1121,10 +1121,10 @@
         "title": "名称",
         "titlePlaceholder": "例如：早晨 Tier-2 现场巡视",
         "cadence": "周期",
-        "weekday": "目标星期",
+        "weekday": "每周几",
         "anyWorkday": "任意工作日",
         "monthRule": "每月哪一天",
-        "monthDay": "每月日期",
+        "monthDay": "每月几号",
         "time": "目标时间",
         "duration": "分钟",
         "reference": "参考 / SOP",
@@ -1141,7 +1141,7 @@
       "deviation": {
         "title": "标记偏差",
         "what": "哪里偏离了标准？",
-        "placeholder": "例如：B 工位的交接记录缺失",
+        "placeholder": "例如：交接班时忘了填写设备检查表",
         "pushToMeeting": "同时添加到领导层会议",
         "keepOnly": "仅保留在标准作业中",
         "submit": "记录偏差"
@@ -1149,7 +1149,7 @@
       "bump": {
         "title": "将标准更新到 v{{version}}",
         "note": "找到更好的方法后，更新书面方法，使其成为新的基准。",
-        "why": "改进了什么？",
+        "why": "改进了些什么？",
         "whyPlaceholder": "例如：增加了交接班检查，以发现夜间产生的缺陷",
         "publish": "发布 v{{version}}"
       }
@@ -1171,13 +1171,13 @@
       "exportButton": "导出",
       "tabs": {
         "prepare": "准备",
-        "run": "进行与记录",
+        "run": "开会与记录",
         "template": "模板"
       },
       "kind": {
         "discuss": "讨论",
         "decision": "决议",
-        "escalate": "升级",
+        "escalate": "升级事项",
         "fyi": "供参考"
       },
       "live": {
@@ -1216,11 +1216,11 @@
         "topicSaved": "议题已添加"
       },
       "template": {
-        "note": "每个新的一周都从这些环节和常设议题重新开始。",
+        "note": "每周的会议都从这些环节和常设议题重新开始。",
         "moveUp": "上移环节",
         "moveDown": "下移环节",
         "removeChapter": "移除环节",
-        "addStandingPlaceholder": "添加每周常设议题…",
+        "addStandingPlaceholder": "添加每周的常设议题…",
         "liveNone": "普通议题",
         "liveDeviations": "实时：标准作业偏差",
         "liveOverdue": "实时：已逾期行动",
@@ -1238,7 +1238,7 @@
         "schedulePlaceholder": "例如：每周一 · 09:00",
         "linkedGroup": "关联的 Pro 小组（可选）",
         "noGroup": "无（独立）",
-        "linkedGroupHint": "记录的行动和决议会自动标记到该小组。",
+        "linkedGroupHint": "记录的行动和决议会自动加上该小组的标签。",
         "delete": "删除",
         "cancel": "取消",
         "save": "保存"
@@ -1263,7 +1263,7 @@
         "richText": "富文本",
         "markdown": "Markdown",
         "includeNotes": "备注",
-        "includeTimeboxes": "时间盒",
+        "includeTimeboxes": "环节时长",
         "includePrivate": "包含私密备注",
         "downloadMd": "下载 .md",
         "print": "打印 / PDF",
@@ -1340,7 +1340,7 @@
         "order": "最后一天不能早于第一天。",
         "group": "小组",
         "noGroup": "无",
-        "unknownGroup": "一个已不存在的小组",
+        "unknownGroup": "原小组已不存在",
         "remove": "移除计划",
         "cancel": "取消",
         "save": "保存"
@@ -1352,23 +1352,23 @@
         "delivered_other": "已交付 {{count}} 项",
         "open_other": "{{count}} 项未完成",
         "dropped_other": "{{count}} 项已放弃",
-        "carry": "将未完成的工作带入新计划",
-        "carryHint_other": "{{count}} 项未完成任务将移动到与当前项目同级的新项目中。",
+        "carry": "将未完成的工作带入一个新计划",
+        "carryHint_other": "{{count}} 项未完成的任务将移动到与当前项目同级的新项目中。",
         "nothingOpen": "没有未完成的事项，因此不会结转。",
         "name": "新项目名称",
         "nextName": "{{name}} {{month}}",
         "carried": "未完成的工作将在 {{name}} 中继续。",
         "offline": "结转工作需要连接服务器，但当前无法连接。未移动或关闭任何内容。",
         "createFailed": "无法创建新项目，因此未移动或关闭任何内容。",
-        "moveFailed_other": "已将 {{count}} 项中的 {{moved}} 项任务移动到 {{name}}，随后移动失败。计划保持打开。",
-        "moveFailedWhy_other": "已将 {{count}} 项中的 {{moved}} 项任务移动到 {{name}}，随后移动失败：{{error}}。计划保持打开。"
+        "moveFailed_other": "已将 {{count}} 项任务中的 {{moved}} 项移动到 {{name}}，但之后有任务移动失败。计划仍未关闭。",
+        "moveFailedWhy_other": "已将 {{count}} 项任务中的 {{moved}} 项移动到 {{name}}，但之后有任务移动失败：{{error}}。计划仍未关闭。"
       }
     },
     "topics": {
       "title": "议题",
       "later": "稍后",
       "add": "添加议题",
-      "empty": "暂无可讨论的内容。添加一个议题，或给某个任务加上此人的标签。",
+      "empty": "暂无可讨论的内容。添加一个议题，或给任务加上代表这个人的标签。",
       "private": "私密",
       "privateLabel": "私密标签"
     },
@@ -1421,7 +1421,7 @@
       "meetingInitiatives": "举措"
     },
     "weekly": {
-      "noteHint": "提交给领导层的周报，依据本周的结论、决议和问题。",
+      "noteHint": "根据本周的结论、决议和问题，写给领导层的周报。",
       "noteOpen": "撰写周报"
     },
     "group": {
@@ -1595,10 +1595,10 @@
       "copy": "复制提示词"
     },
     "focus": {
-      "change": "更改聚焦",
+      "change": "更改聚焦范围",
       "banner": "聚焦：{{names}}",
       "nothing": "无",
-      "clear": "清除聚焦",
+      "clear": "取消聚焦",
       "title": "聚焦",
       "intro": "在此设备上仅显示这些项目。“待整理”始终保留。",
       "categories": "分类",
@@ -2325,7 +2325,7 @@
     "status": {
       "refreshFailed": "无法刷新（缓存于 {{ago}}）",
       "offline": "离线 — 缓存于 {{ago}}",
-      "standalone": "独立模式",
+      "standalone": "单机模式",
       "pending_other": "{{count}} 项操作等待同步",
       "failed_other": "{{count}} 项失败 — 打开 Vicu 查看",
       "pendingAndFailed_other": "{{pending}}，{{count}} 项失败 — 打开 Vicu 查看"
