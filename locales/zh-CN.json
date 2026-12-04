@@ -589,7 +589,7 @@
       },
       "places": {
         "title": "地点",
-        "note": "在你到达或离开某个地点时提醒自己：在任务的提醒中可以选择该地点。手机端会在那里提醒你。",
+        "note": "在你到达或离开某个地点时提醒自己：在任务的提醒中选择该地点。到那个地点时，手机会提醒你。",
         "empty": "请在手机上的 Vicu 中保存地点：设置 > 通知 > 地点。"
       },
       "test": "测试通知",
@@ -1836,7 +1836,7 @@
       "mixed": "混合",
       "startSet_other": "已为 {{count}} 项任务设置开始日期",
       "startRemoved_other": "已从 {{count}} 项任务移除开始日期",
-      "label": "检查器",
+      "label": "批量编辑",
       "openTasks_other": "{{count}} 项未完成任务",
       "start": "开始日期",
       "set": "设置",
@@ -3469,12 +3469,12 @@
       "atPlace": "在某个地点",
       "removeLocationNamed": "移除地点提醒 {{reminder}}",
       "removeLocation": "移除地点提醒",
-      "noPlaces": "请在手机上的 Vicu 中保存地点：设置 > 通知 > 地点。手机端会在那里提醒你。",
+      "noPlaces": "请先在手机的 Vicu 里保存地点：设置 > 通知 > 地点。保存后，到达或离开时手机会提醒你。",
       "remindMe": "提醒时机",
       "whenArrive": "当我到达时",
       "whenLeave": "当我离开时",
       "distance": "范围",
-      "phoneReminds": "手机端会在那里提醒你。",
+      "phoneReminds": "到达或离开那个地点时，手机会提醒你。",
       "targetStart": "开始日期",
       "targetEnd": "结束日期",
       "targetDue": "截止日期",
@@ -3517,12 +3517,12 @@
       "sort": "排序与已完成的子任务",
       "sortAZ": "按 A 到 Z 排序",
       "doneToEnd": "将已完成移至末尾",
-      "keepDoneAtEnd": "保持已完成在末尾",
+      "keepDoneAtEnd": "已完成始终排在末尾",
       "hideDone": "隐藏已完成",
       "doneHeading": "已完成",
       "hiddenDone_other": "已完成 {{count}} 项",
       "addedBy": "由 {{name}} 添加",
-      "copyNotLinked": "无法将副本设为“{{parent}}”的子任务。"
+      "copyNotLinked": "无法把副本设为“{{parent}}”的子任务。"
     },
     "attach": {
       "makeSubtaskOf": "设为其他任务的子任务…",
@@ -3586,14 +3586,14 @@
       "custom": "自定义…",
       "customTitle": "自定义重复",
       "presets": "预设",
-      "customHint": "间隔、起点、结束",
+      "customHint": "间隔、起点和结束",
       "customHintBasic": "间隔、从完成日算起",
       "dontRepeat": "不重复",
       "remove": "移除",
       "cancel": "取消",
       "save": "保存",
       "repeatEvery": "重复间隔",
-      "fixedMonthly": "固定为每月",
+      "fixedMonthly": "固定每月一次",
       "decreaseInterval": "减少间隔",
       "increaseInterval": "增加间隔",
       "intervalCount": "间隔数量",
@@ -3606,7 +3606,7 @@
       "dueDate": "截止日期",
       "fixedSchedule": "按日期重复",
       "sameCalendarDay": "每月同一天",
-      "completion": "完成日",
+      "completion": "完成日期",
       "afterFinish": "完成后再计算",
       "notForMonthly": "按月重复时不可用",
       "noDueDateHint": "先给任务加一个截止日期，重复才会开始计算。",
@@ -3642,9 +3642,9 @@
       "schedule": "安排",
       "complete": "完成",
       "move": "移动",
-      "tag": "标签",
+      "tag": "添加标签",
       "assign": "分配",
-      "inspector": "检查器",
+      "inspector": "批量编辑",
       "delete": "删除",
       "clear": "清除选择",
       "clearEsc": "清除选择（Esc）"
@@ -3655,8 +3655,8 @@
       "loadingPeople": "正在加载人员…",
       "you": "（你）",
       "viewOnly": "仅可查看",
-      "sharedWithProject": "这些成员能看到“{{project}}”。分配给这项任务的人会收到通知。",
-      "sharedWithProjects": "这些成员能看到任务所在的项目。分配给所选任务的人会收到通知。"
+      "sharedWithProject": "这些人是“{{project}}”的共享成员。分配后，对方会收到通知。",
+      "sharedWithProjects": "这些人是这些项目的共享成员。分配后，对方会收到通知。"
     },
     "labels": {
       "title": "标签",
@@ -3708,7 +3708,7 @@
     "description": {
       "uploadFailed": "上传失败",
       "uploading": "正在上传图片…",
-      "retryImage": "重试图片",
+      "retryImage": "重新加载图片",
       "attachmentNamed": "附件 {{id}}",
       "viewNamed": "查看 {{name}}",
       "viewImage": "查看图片",
@@ -3716,14 +3716,14 @@
     },
     "list": {
       "newTask": "新建任务",
-      "holdToTalk": "点击输入任务，按住说出任务",
+      "holdToTalk": "点击输入任务，按住后说出任务",
       "addTask": "添加任务",
       "noTasks": "暂无任务"
     },
     "sync": {
       "failedTitle": "对此任务的一项更改未能同步。打开侧边栏中的同步面板即可重试或丢弃。",
       "failed": "同步失败",
-      "waitingTitle": "正在等待同步。它已保存在这台电脑上。",
+      "waitingTitle": "正在等待同步。这项更改已保存在这台电脑上。",
       "waiting": "等待同步"
     },
     "link": {
@@ -3761,9 +3761,9 @@
       "priority": "优先级",
       "flag": "标记",
       "tasks": "任务",
-      "sortTipInOrder": "点击以排序。接着点击的列会排在其后；第三次点击会取消按该列排序。",
+      "sortTipInOrder": "点击即可排序。之后再点别的列，会依次作为次级排序；同一列点第三次，会取消这一列的排序。",
       "sortPlace": "排序键 {{n}}",
-      "resetSort": "重置排序"
+      "resetSort": "取消排序"
     },
     "template": {
       "edit": "编辑模板",
@@ -3777,7 +3777,7 @@
       "deleteSubtaskWithChildren_other": "要删除此子任务及其下的 {{count}} 个子任务吗？",
       "deleteAll": "全部删除",
       "keepSubtasks": "保留子任务",
-      "keepChildren_other": "将其子任务保留为独立任务，只删除此子任务？",
+      "keepChildren_other": "要只删除这个子任务，并把它的子任务保留为独立任务吗？",
       "deleteSubtask": "要删除此子任务吗？此操作无法撤销。",
       "completeTaskSubtask": "要完成 {{tasks}} 项任务及 {{subtasks}} 项未完成的子任务吗？",
       "completeTaskSubtasks": "要完成 {{tasks}} 项任务及 {{subtasks}} 项未完成的子任务吗？",
@@ -3786,7 +3786,7 @@
       "completeAll": "全部完成",
       "selectionHasParent": "所选内容包含父任务。请打开该父任务，选择删除还是保留其子任务。",
       "close": "关闭",
-      "deleteTasks_other": "删除 {{count}} 项任务？此操作无法撤销。",
+      "deleteTasks_other": "要删除 {{count}} 项任务吗？此操作无法撤销。",
       "deleteTask": "要删除此任务吗？此操作无法撤销。",
       "taskHasSubtasks_other": "此任务包含 {{count}} 个子任务。要将它们一并删除，还是保留为独立任务？",
       "deleteProject": "要删除此项目吗？其中的所有任务都将被删除。此操作无法撤销。"
@@ -3851,7 +3851,7 @@
       "fromPerson": "来自 {{name}}",
       "forNewPerson": "给 {{name}}（新人员）",
       "fromNewPerson": "来自 {{name}}（新人员）",
-      "dismiss": "关闭 {{label}}",
+      "dismiss": "移除 {{label}}",
       "today": "今天"
     },
     "suggestions": {
@@ -3860,7 +3860,7 @@
       "label": "标签建议"
     },
     "enterTitle": "输入任务标题",
-    "initiativeNotReady": "此举措尚未就绪（{{done}}/{{total}}）。仍要记录任务吗？",
+    "initiativeNotReady": "这个举措还没就绪（{{done}}/{{total}}）。仍要记录这项任务吗？",
     "logAnyway": "仍要记录"
   },
   "editor": {
@@ -3889,7 +3889,7 @@
   },
   "search": {
     "filters": {
-      "any": "任意",
+      "any": "任意日期",
       "overdue": "已逾期",
       "today": "今天",
       "thisWeek": "本周",
@@ -4015,7 +4015,7 @@
       "sharedNote": "“分配对象”和“未读评论”只会匹配别人也能看到的项目（即共享项目）中的任务。",
       "rule": "规则",
       "suggestions": "建议",
-      "ruleHelp": "任务还必须满足此条件，语法与 Vikunja 的已保存筛选器相同。",
+      "ruleHelp": "任务还要同时满足这里的条件，写法和 Vikunja 的已保存筛选器一样。",
       "ruleIncludeNulls": "包含该字段为空的任务",
       "includeDone": "包含已完成任务",
       "includeTodayAll": "包含所有项目中今天到期的任务",
@@ -4186,7 +4186,7 @@
       "moveDown": "下移",
       "delete": "删除分类",
       "actions": "{{name}} 操作",
-      "label_other": "{{name}}，分类，{{count}} 个项目"
+      "label_other": "分类 {{name}}，共 {{count}} 个项目"
     },
     "row": {
       "rename": "重命名 {{title}}",
@@ -4232,16 +4232,16 @@
     "panel": {
       "reason": {
         "rejected": "服务器拒绝了这个变更。",
-        "tooLarge": "文件对服务器来说过大。请缩小文件或提高限制后重试。",
-        "conflict": "任务在其他地方被修改，产生了冲突。",
-        "taskGone": "该任务已不存在。",
-        "notFound": "此变更引用的某项内容已不存在。",
-        "dependencyFailed": "未发送，因为其所属的任务未能创建。",
-        "gaveUp": "多次出错后已停止。",
-        "otherAccount": "是在登录其他账号时所做的变更，因此未发送。",
-        "forbidden": "你已无权在该项目中执行此变更。",
-        "tokenPermission": "你的 API 令牌无权执行此变更。",
-        "noWriteAccess": "你已没有该项目的写入权限，因此服务器拒绝了此变更。"
+        "tooLarge": "文件太大了。请缩小文件或调高上限后再重试。",
+        "conflict": "任务已在别处被修改，和这个变更冲突。",
+        "taskGone": "任务已经不存在了。",
+        "notFound": "这个变更引用的内容已经不存在了。",
+        "dependencyFailed": "没有发送，因为它所属的任务没能创建成功。",
+        "gaveUp": "连续出错太多次，已停止。",
+        "otherAccount": "做这个变更时登录的是另一个账号，所以没有发送。",
+        "forbidden": "你已经没有权限在这个项目里做这个变更。",
+        "tokenPermission": "你的 API 令牌没有权限做这个变更。",
+        "noWriteAccess": "你已经没有这个项目的写入权限，所以服务器拒绝了这个变更。"
       },
       "retry": "重试",
       "discard": "丢弃",
@@ -4251,8 +4251,8 @@
       "couldNotRetry": "无法重试",
       "couldNotDiscard": "无法丢弃",
       "couldNotSync": "无法同步",
-      "confirmDiscardFailed_other": "要丢弃 {{count}} 项失败的变更吗？它们将不会发送。",
-      "confirmDiscardWaiting_other": "要丢弃 {{count}} 项等待中的变更吗？它们将不会发送。",
+      "confirmDiscardFailed_other": "要丢弃 {{count}} 项失败的变更吗？它们将不会被发送。",
+      "confirmDiscardWaiting_other": "要丢弃 {{count}} 项等待中的变更吗？它们将不会被发送。",
       "title": "同步状态",
       "close": "关闭",
       "signInAgainTitle": "重新登录以同步你的变更",
@@ -4373,7 +4373,7 @@
     "undo": "撤销",
     "open": "打开",
     "refreshing": "正在刷新",
-    "refreshingDeferred": "正在发送等待中的变更，然后刷新"
+    "refreshingDeferred": "正在发送待同步的变更，然后刷新"
   },
   "sidebarNav": {
     "lists": {
@@ -4443,8 +4443,8 @@
     "alreadyFirstUndated": "“{{title}}”已经是第一个没有截止日期的任务",
     "alreadyFirst": "“{{title}}”已经排在最前",
     "alreadyLast": "“{{title}}”已经排在最后",
-    "notSyncedSubtasks": "此任务尚未同步。保存完成后再添加子任务。",
-    "notSyncedReorder": "此任务尚未同步。保存完成后再调整顺序。",
+    "notSyncedSubtasks": "这项任务还没同步，等保存好之后再添加子任务。",
+    "notSyncedReorder": "这项任务还没同步，等保存好之后再调整顺序。",
     "uploadFailed": "上传失败",
     "attached": "已附加 {{name}}"
   },
@@ -4466,7 +4466,7 @@
     "edit": "编辑",
     "removed": "已移除“{{title}}”",
     "labelFailed": "无法为“{{title}}”添加某个标签。",
-    "offlineNoSubtasks": "“{{title}}”已在离线状态下保存，因此未添加其子任务。",
+    "offlineNoSubtasks": "“{{title}}”已离线保存，子任务没有一并添加；等这项任务同步后再添加即可。",
     "subtaskFailed": "无法添加“{{title}}”的某个子任务。",
     "couldNotMake": "无法创建任务",
     "andMore": "{{first}}（另有 {{count}} 项）"
