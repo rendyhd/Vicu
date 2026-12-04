@@ -424,7 +424,7 @@
         "blockedKey": "请先在“思考模型”中保存密钥。",
         "blockedAddress": "请先在“思考模型”中输入 API 地址。",
         "blockedModel": "请先在“思考模型”中选择模型。",
-        "turnOnAsk": "请先开启提问。",
+        "turnOnAsk": "请先开启提问功能。",
         "turnOnDictation": "请先开启智能听写。",
         "title": "功能",
         "intro": "长按 +（或使用语音快捷键）后松手，始终会直接添加一条任务，无需使用模型。",
@@ -602,7 +602,7 @@
       "standalone": "Pro 需要连接 Vikunja 服务器，因此在单机模式下无法使用。",
       "followUps": {
         "title": "跟进",
-        "note": "选择“今日”在什么时候提醒你检查他人欠你的行动，以及为他人书写的文本用什么语言。这些设置会同步到你的其他设备。",
+        "note": "选择“今日”在什么时候提醒你检查别人答应你的行动，以及为他人书写的文本用什么语言。这些设置会同步到你的其他设备。",
         "checkDays": "提前多少个工作日检查行动",
         "workdays": "工作日",
         "noteDay": "周报日期",
@@ -628,7 +628,7 @@
         }
       },
       "assistant": {
-        "title": "在 Pro 中启用 AI 助手协助",
+        "title": "在 Pro 中使用 AI 助手",
         "note": "承诺草稿、从任意文本导入，以及“提问”中的 Pro 问题，都使用“AI 助手”中设置的模型。工作文本会发送给该服务商；请确认你的团队允许这样做。"
       },
       "startDates": {
@@ -1431,7 +1431,7 @@
       "noOwner": "无负责人",
       "isPerson": "此标签是人员，不能作为小组。",
       "notGroup": "此标签不是小组。",
-      "makeGroup": "将此项设为小组",
+      "makeGroup": "将此标签设为小组",
       "edit": "编辑",
       "start": "开始{{kind}}",
       "copyAgenda": "复制{{kind}}议程",
@@ -1441,7 +1441,7 @@
       "reliabilityMore": "{{dropped}} 项已放弃，{{takenOver}} 项由你完成。",
       "sessions": "历史会议",
       "recapNotCopied": "纪要未复制",
-      "scoreHint": "你为本次会议打的分数。它绝不会被复制给别人。",
+      "scoreHint": "你给本次会议打的分数，不会随纪要复制给别人。",
       "kind": {
         "weekly": "周会",
         "standup": "站会"
@@ -1473,7 +1473,7 @@
         "notShared": "尚未共享",
         "questions": "待定问题",
         "addQuestion": "添加待定问题",
-        "noQuestions": "无待定问题。",
+        "noQuestions": "暂无待定问题。",
         "answered": "已回答：{{text}}",
         "add": "添加",
         "makeAction": "设为行动：{{text}}"
@@ -1495,7 +1495,7 @@
         "checksHint": "在行动到期前的几个工作日，“跟进”中会出现一行提醒，并附上可复制的消息。",
         "language": "复制文本所用语言",
         "languageDefault": "默认（设置 > Pro）",
-        "unmark": "取消小组标记",
+        "unmark": "不再作为小组",
         "cancel": "取消",
         "save": "保存"
       },
@@ -1523,7 +1523,7 @@
       "yoursFor": "你的，给 {{requester}}"
     },
     "chip": {
-      "requester": "承诺给 {{name}}",
+      "requester": "给 {{name}} 的承诺",
       "checkOn": "于 {{date}} 跟进"
     },
     "session": {
@@ -1551,7 +1551,7 @@
       "captured": "本次会议已记录",
       "noCaptured": "还没有内容。在此添加的任务会带上小组标签。",
       "actionMade": "已创建行动：{{title}}",
-      "readBackHint": "在结束前把这段内容大声读出来，让所有人都听到同样的决议和行动。",
+      "readBackHint": "结束前请把这段内容大声读一遍，确保在场所有人对决议和行动的理解一致。",
       "readBackDone": "已向在场人员复述确认",
       "score": "你的评分",
       "scoreNone": "无",
@@ -1572,7 +1572,7 @@
       "title": "周报",
       "language": "语言",
       "loading": "正在读取本周内容…",
-      "hint": "按小组统计数量和条目，绝不是评分。复制后会记录日期，下一份周报从该日期之后开始。",
+      "hint": "按小组列出数量和条目，不是评分。复制时会记下当天日期，下一份周报从这天之后开始统计。",
       "close": "关闭",
       "copy": "复制",
       "copyMarkdown": "复制为 Markdown",
@@ -1600,7 +1600,7 @@
       "nothing": "无",
       "clear": "取消聚焦",
       "title": "聚焦",
-      "intro": "在此设备上仅显示这些项目。“待整理”始终保留。",
+      "intro": "在此设备上仅显示这些项目。“待整理”会始终保留。",
       "categories": "分类",
       "projects": "项目"
     },
@@ -1626,7 +1626,7 @@
         "openItem": "打开条目",
         "decision": "决议",
         "owed": "待决定",
-        "value": "价值"
+        "value": "价值记录"
       },
       "group": {
         "updates": "进展",
@@ -1644,7 +1644,7 @@
       "intro": "粘贴 Copilot 给出的回答，或 Vicu 导出的内容。在你点击“添加”前不会添加任何内容。",
       "pastedText": "粘贴文本",
       "notReadable": "这不是 Vicu 能读取的导入内容。",
-      "textIs": "文本类型为",
+      "textIs": "文本类型",
       "kindMeeting": "会议笔记",
       "kindMail": "邮件会话",
       "kindChat": "聊天记录",
@@ -1679,9 +1679,9 @@
       "markAgreed": "标记为今天已约定",
       "kind": "类型",
       "kindDecision": "决议",
-      "kindValue": "价值",
+      "kindValue": "价值记录",
       "kindOpen": "待定问题",
-      "logPlaceholder": "记录一项决议、结果或问题",
+      "logPlaceholder": "记录一项决议、结果或待定问题",
       "logEntry": "记录条目",
       "decided": "已决定",
       "open": "待定问题",
@@ -1700,7 +1700,7 @@
       "addPerson": "添加人员",
       "meets": "开会频率",
       "rhythm": {
-        "none": "开会时",
+        "none": "不定期",
         "weekly": "每周",
         "everyTwoWeeks": "每两周",
         "monthly": "每月"
@@ -1755,7 +1755,7 @@
       "nextWeek": "下周",
       "inTwoWeeks": "两周后",
       "removeStart": "移除开始日期",
-      "startNote": "在到达该日期前，任务将处于等待状态：它不会出现在“可执行”中，而是在开始当天显示在“即将到来”。",
+      "startNote": "在开始日期之前，任务会一直等待：它不会出现在“可执行”中，到开始当天才会在“即将到来”里显示。",
       "minutes": "分钟",
       "set": "设置",
       "removeEstimate": "移除预估耗时",
@@ -1781,10 +1781,10 @@
       "flag": "标记",
       "notes": "备注",
       "starters": {
-        "next": "后续行动",
+        "next": "下一步行动",
         "waiting": "等待中",
-        "quick": "快速处理",
-        "flagged": "按项目标记"
+        "quick": "快速搞定",
+        "flagged": "标记任务（按项目）"
       },
       "pro": "Pro",
       "show": "显示",
@@ -1804,7 +1804,7 @@
       "either": "二者皆可",
       "groupBy": "分组依据",
       "people": "人员",
-      "rowsShow": "行显示",
+      "rowsShow": "行内显示",
       "usualFields": "常规字段",
       "tableShows": "表格显示",
       "usualColumns": "常规列",
@@ -1812,7 +1812,7 @@
       "startFrom": "起始日期"
     },
     "offNotice": {
-      "text": "此功能属于 Pro，当前设备未启用 Pro。",
+      "text": "此功能属于 Pro，当前设备未启用 Pro 模式。",
       "settings": "Pro 设置"
     },
     "projectMenu": {
@@ -1829,7 +1829,7 @@
       "makeActive": "设为活跃",
       "park": "搁置",
       "closeDone": "关闭（已完成）",
-      "notInitiative": "取消举措"
+      "notInitiative": "不再作为举措"
     },
     "batch": {
       "none": "无",
@@ -1851,7 +1851,7 @@
     "drafts": {
       "nonFound": "在所述内容中没有找到承诺。",
       "whatWasSaid": "所述内容",
-      "placeholder": "{{person}} 与你商定的内容，用你的话说",
+      "placeholder": "用你自己的话，写下你和 {{person}} 商定的事",
       "drafting": "正在起草…",
       "draft": "起草承诺",
       "you": "你：",
@@ -1883,8 +1883,8 @@
       "increaseCount": "增加次数",
       "timesIncludingThis": "次数（含本次）",
       "skipMissed": "跳过已错过的日期",
-      "skipMissedHint": "如果完成得晚，就直接跳到下一个日期，而不是堆积多个逾期日期。",
-      "skipMissedCompletionHint": "不需要 — 始终从完成日算起。",
+      "skipMissedHint": "如果完成得晚，就直接跳到下一次，不会把错过的日期都变成逾期。",
+      "skipMissedCompletionHint": "不需要 — 每次都从完成当天算起。",
       "summaryUntil": "，至 {{date}}",
       "summaryFinal": "，最后一次",
       "summaryTimesTotal": "，共 {{count}} 次",
@@ -1956,12 +1956,12 @@
       "showRemaining": "显示其余任务"
     },
     "weeklySteps": {
-      "verdicts": "他人对你承诺且已到期的承诺：已交付、尚未完成，或给出其他结论。",
+      "verdicts": "别人对你许下、已经到期的承诺：已交付、尚未完成，或给出其他结论。",
       "unsent": "会议中已商定、但尚未通过纪要发送的内容。",
-      "escalations": "已起草或已列入议程的升级事项，以及他人欠你的决定。",
+      "escalations": "已经起草、或已列入议程的升级事项，以及别人还没给出的决定。",
       "portfolio": "未就绪、超出上限或没有可执行任务的举措。",
-      "portfolioLogged_other": "未就绪、超出上限或没有可执行任务的举措。仍有 {{count}} 项任务被记录。",
-      "value": "本周关闭但未记录所创造价值的举措。",
+      "portfolioLogged_other": "未就绪、超出上限或没有可执行任务的举措。不过还是记录了 {{count}} 项任务。",
+      "value": "本周已关闭、但还没记录其价值的举措。",
       "review": "执行回顾",
       "steps": "执行步骤",
       "done": "已完成",
@@ -1996,7 +1996,7 @@
       "toWhom": "转交给谁",
       "whyPlaceholder": "原因（可选）",
       "reason": "原因",
-      "apply": "执行并复制回复"
+      "apply": "按此处理并复制回复"
     },
     "flaggedView": {
       "title": "已标记",
@@ -2007,7 +2007,7 @@
     "waitingView": {
       "title": "等待中",
       "emptyTitle": "没有等待的事项",
-      "emptySubtitle": "例如输入“Jan: 发送方案”，就能记下别人答应你的事",
+      "emptySubtitle": "例如输入“小王: 把方案发给我”，就能记下小王答应你的事",
       "open": "打开 {{name}}"
     },
     "peopleView": {
@@ -2017,7 +2017,7 @@
       "fromYou": "你的承诺 {{count}} 项",
       "meetings": "会议",
       "newMeeting": "新建会议",
-      "meetingsEmpty": "会议会依次轮到每个人：对方承诺了什么、你欠对方什么、有什么新情况。",
+      "meetingsEmpty": "会议会依次轮到每个人：对方承诺了什么、你答应对方什么、有什么新情况。",
       "label": "标签",
       "chooseLabel": "选择标签",
       "addAsPerson": "添加为人员"
@@ -2032,7 +2032,7 @@
       "recap": "纪要",
       "copyForCopilot": "为 Copilot 复制",
       "nextOneOnOne": "下次 1:1",
-      "youOwe": "你欠 {{name}} 的",
+      "youOwe": "你答应 {{name}} 的事",
       "toConfirm": "待确认"
     },
     "portfolioView": {
@@ -2056,13 +2056,13 @@
     "sponsorView": {
       "title": "发起人工作台",
       "someone": "某人",
-      "copied": "一页纸已复制",
-      "copyOnePager": "复制一页纸",
+      "copied": "单页摘要已复制",
+      "copyOnePager": "复制单页摘要",
       "print": "打印",
       "escalations": "升级事项",
       "noEscalations": "无。一项承诺两次落空后，会在这里起草升级事项。",
-      "draftSince": "草稿，自 {{date}}",
-      "agendaSince": "已列入议程，自 {{date}}",
+      "draftSince": "草稿，自 {{date}} 起",
+      "agendaSince": "已列入议程，自 {{date}} 起",
       "resolvedMessage": "升级事项已解决",
       "decisionPlaceholder": "决定了什么",
       "decision": "决议",
@@ -2092,12 +2092,12 @@
       "discussed": "已讨论",
       "before": "开始之前",
       "makeTask": "创建任务",
-      "yourCard": "你的卡片：你欠在场人员的事项",
+      "yourCard": "你的卡片：你答应在场人员的事",
       "skip": "跳过",
       "absent": "缺席",
       "next": "下一步",
       "promisedToYou": "对方对你承诺的",
-      "youOweThem": "你欠对方的",
+      "youOweThem": "你答应对方的事",
       "youPromise": "你承诺…",
       "theyPromise": "{{name}} 承诺…",
       "newPromise": "新建承诺",
@@ -2196,9 +2196,9 @@
     "all": "全部",
     "work": "工作",
     "personal": "个人",
-    "announceAll": "正在显示全部",
-    "announceWork": "正在显示工作",
-    "announcePersonal": "正在显示个人",
+    "announceAll": "已切换到全部",
+    "announceWork": "已切换到工作",
+    "announcePersonal": "已切换到个人",
     "paletteAll": "显示全部",
     "paletteWork": "切换到工作",
     "palettePersonal": "切换到个人",
@@ -2244,7 +2244,7 @@
       "planNudgeTitle": "规划明天",
       "planNudgeBody": "在“计划我的一天”中安排好明天。",
       "routineFollowUpTitle": "仍待完成：{{name}}",
-      "routineFollowUpBody": "温馨跟进提醒",
+      "routineFollowUpBody": "温和提醒",
       "routineBody": "例行任务提醒",
       "taskTitle": "提醒：{{title}}",
       "taskBody": "任务提醒",
@@ -2254,7 +2254,7 @@
       "summaryDueTomorrow_other": "{{count}} 项明日到期"
     },
     "ai": {
-      "proAssistantOff": "请在“设置 > Pro”中开启 Pro 的助手。",
+      "proAssistantOff": "请先在“设置 > Pro”中开启“在 Pro 中使用 AI 助手”。",
       "requestFailed": "请求失败。"
     },
     "api": {
@@ -2263,7 +2263,7 @@
     },
     "auth": {
       "signInWindow": "登录",
-      "stateMismatch": "登录响应与本次登录尝试不匹配（state 不一致），已被忽略。请重试。"
+      "stateMismatch": "登录响应与本次登录尝试的状态不匹配。请重试。"
     },
     "dialogs": {
       "importCalendarTitle": "导入日历文件",
@@ -2297,7 +2297,7 @@
       "openNote": "在 Obsidian 中打开“{{name}}”",
       "openPage": "打开“{{title}}”",
       "toggleDescription": "显示或隐藏描述",
-      "queuedUndo": "已离线排队 — 按 Enter 撤销",
+      "queuedUndo": "已离线保存 — 按 Enter 撤销",
       "completedUndo": "任务已完成 — 按 Enter 撤销",
       "fallbackTitle": "任务"
     },
@@ -2337,10 +2337,10 @@
     "descriptionHint": "按 TAB 添加描述",
     "todayHint": "安排到今天",
     "descriptionPlaceholder": "描述…",
-    "linkHint": "按 {{key}} 链接“{{name}}”",
+    "linkHint": "按 {{key}} 链接到“{{name}}”",
     "removeLink": "移除链接",
     "removeImage": "移除图片",
-    "savedOffline": "已离线保存 — 连接后将同步",
+    "savedOffline": "已离线保存 — 连接云端后将同步",
     "pending_other": "{{count}} 项变更等待同步",
     "failed_other": "{{count}} 项失败 — 打开 Vicu 查看",
     "personNotMade": "任务已保存 — 无法将 {{name}} 设为人员，名字会保留在标题中",
@@ -2351,7 +2351,7 @@
   "ai": {
     "askAgenda": {
       "needsDecision": "需要你决定",
-      "ask": "提问"
+      "ask": "向 AI 提问"
     },
     "makeTasks": {
       "title": "基于此生成任务",
@@ -2413,7 +2413,7 @@
       "dumpLabel": "你的随心记录",
       "dumpPlaceholder": "把脑子里的事情按任意顺序说出来或写下来。",
       "updateLabel": "说出或输入要改的内容，或要补充的内容，然后点击“更新”",
-      "updatePlaceholder": "把棚屋相关的任务移到“家”，再添加：预约牙医",
+      "updatePlaceholder": "把“储物棚”里的任务移到“家”，再添加：预约牙医",
       "update": "更新",
       "inProject": "在{{project}}中",
       "inAProject": "某个项目",
@@ -2428,7 +2428,7 @@
       "leftOut": "未放入新项目"
     },
     "askPane": {
-      "needsSetup": "“提问”需要一个通过“测试连接”的服务商和模型。请在“设置 > AI 助手”中配置。",
+      "needsSetup": "使用“提问”需要一个通过连接测试的服务商和模型。请在“设置 > AI 助手”中配置。",
       "conversation": "对话",
       "newChat": "新对话",
       "talkOn": "对话已开启",
@@ -2447,7 +2447,7 @@
       "microphone": "麦克风",
       "micStopReading": "停止朗读并聆听",
       "micOff": "关闭麦克风",
-      "micOn": "打开麦克风说话",
+      "micOn": "打开麦克风并说话",
       "heardStarting": "正在启动…",
       "heardReading": "正在朗读回答…",
       "heardListening": "正在聆听…"
@@ -2503,7 +2503,7 @@
       "priorityHigh": "高",
       "priorityUrgent": "紧急",
       "nothing": "无",
-      "needsConnection": "新项目需要联网。请在上线后再次添加。",
+      "needsConnection": "新建项目需要联网，请联网后再试一次。",
       "projectNotCreated": "无法创建项目“{{title}}”，因此没有添加任何内容。{{message}}",
       "stepsFor": "“{{title}}”的步骤",
       "listening": "正在聆听…",
@@ -2511,15 +2511,15 @@
       "dictateTasks": "听写任务",
       "organizing": "正在整理…",
       "makingTasks": "正在生成任务…",
-      "dumpFailed": "随心记录无法整理",
+      "dumpFailed": "无法整理随心记录",
       "tasksFailed": "无法生成任务",
-      "nothingToAdd": "无可添加内容",
+      "nothingToAdd": "没有可以添加的内容",
       "projectsAndTasks": "{{projects}}，{{tasks}}",
       "addTask_other": "添加 {{count}} 项任务",
       "dialogBrainDump": "随心记录",
       "dialogDictated": "听写的任务",
       "close": "关闭",
-      "pauseHint": "停顿后任务会以卡片形式出现；继续说话可添加更多或修改。",
+      "pauseHint": "停顿后任务会以卡片形式出现；继续说话可添加更多或进行修改。",
       "micHint": "打开麦克风，说出你的任务。",
       "noTasksFound": "模型在你的话中未找到任务。",
       "updating": "正在更新：{{words}}",
@@ -2539,7 +2539,7 @@
       "micTurnOff": "关闭麦克风（完成）",
       "micTurnOn": "打开麦克风，用语音添加或修改任务",
       "heardStarting": "正在启动…",
-      "heardDumpCards": "继续说：你说的话会先暂存，直到点击“更新”",
+      "heardDumpCards": "继续说：你说的话会先留在下方，点击“更新”后再一起处理。",
       "heardDump": "继续说：每停顿一次，你说的话就会加入随心记录",
       "heardCards": "继续说以添加或修改任务，例如“把第一项改到周五”",
       "heardSay": "说出你的任务，例如“买牛奶，周五叫水管工”",
@@ -2574,8 +2574,8 @@
       "subtasks": "子任务",
       "subtaskN": "子任务 {{n}}",
       "removeSubtask": "移除子任务 {{title}}",
-      "notUnderstood": "未理解：{{field}} {{value}}",
-      "dashedCheck": "虚线标记：请确认{{fields}}"
+      "notUnderstood": "没听懂：{{field}} {{value}}",
+      "dashedCheck": "带虚线的字段为推测值，请确认：{{fields}}"
     }
   },
   "voice": {
@@ -2585,9 +2585,9 @@
       "placeholder": "说出任务，例如“明天下午 3 点给妈妈打电话”",
       "starting": "正在启动…",
       "adding": "正在添加…",
-      "releaseToCancel": "松开取消",
+      "releaseToCancel": "松开以取消",
       "listening": "正在聆听…",
-      "moveBack": "移回以保留内容 · Esc 取消",
+      "moveBack": "移回按钮可保留内容 · Esc 取消",
       "shortcutOrEnter": "{{shortcut}} 或 Enter 添加 · Esc 取消",
       "enterToAdd": "Enter 添加 · Esc 取消",
       "releaseToAdd": "松开添加 · Esc 取消",
@@ -2602,7 +2602,7 @@
       "nothingHeardToast": "未听到任何内容",
       "cancelled": "语音输入已取消",
       "nothingHeard": "未听到任何内容。",
-      "chooseInbox": "请先在设置中选择“待整理”项目。",
+      "chooseInbox": "请先在设置中指定用作“待整理”的项目。",
       "sayWhat": "请说出任务内容。",
       "labelFailed": "任务已添加，但有一个标签未能添加。",
       "labelsFailed": "任务已添加，但部分标签未能添加。",
@@ -2616,7 +2616,7 @@
     "undo": "撤销",
     "added": "已添加 {{title}}",
     "changed": "已更改 {{title}}",
-    "skippedThisTime": "已跳过 {{title}} 的本次安排",
+    "skippedThisTime": "已跳过 {{title}} 的这一次",
     "imported_other": "已导入 {{count}} 条日程",
     "deleted": "已删除 {{title}}",
     "scope": {
@@ -2642,9 +2642,9 @@
       "never": "永不",
       "onDate": "指定日期",
       "endsOn": "结束于",
-      "thisOnlyNote": "重复规则和结束条件会应用到本次及之后，或所有时间。",
+      "thisOnlyNote": "重复规则和结束条件不能只改本次，会应用到“本次及之后”或“所有时间”。",
       "busy": "计入忙碌时间",
-      "shownOnPlan": "仅在所有设备的“计划”中显示。",
+      "shownOnPlan": "在你的所有设备上，都只显示在“计划”里。",
       "skip": "跳过本次",
       "delete": "删除日程"
     }
@@ -2657,7 +2657,7 @@
       "plansFrom": "待安排的任务来源",
       "projectPrefix": "项目：",
       "project": "项目",
-      "planFromProject": "从项目安排",
+      "planFromProject": "从项目安排任务",
       "findProject": "查找项目",
       "noProject": "没有该项目。"
     },
@@ -2665,7 +2665,7 @@
       "day": "日",
       "threeDays": "3 天",
       "week": "周",
-      "laterStart": "此任务从 {{date}} 开始。提前安排会替换该日期。",
+      "laterStart": "此任务从 {{date}} 开始。安排在更早的日期，会替换这个开始日期。",
       "planIt": "安排",
       "plannedDueMoved": "已安排在 {{day}}。截止日期已从 {{from}} 移到这一天",
       "undo": "撤销",
@@ -2683,7 +2683,7 @@
       "settings": "计划设置",
       "fitToday": "自动排入今天",
       "fitDay": "自动排入 {{day}}",
-      "fitNote": "为没有时间的任务分配接下来的空闲时段，最紧急的优先。",
+      "fitNote": "为没安排具体时间段的任务分配接下来的空闲时段，最紧急的优先。",
       "tasksToPlan": "待安排的任务",
       "filter": "筛选这些任务",
       "noMatch": "没有匹配名称的内容",
@@ -2720,7 +2720,7 @@
       "taskTitle": "任务标题",
       "eventTitle": "日程标题",
       "repeat": "重复",
-      "eventNote": "非任务：显示在这里并计入忙碌",
+      "eventNote": "不是任务：显示在这里，并计入忙碌时间",
       "adds": "将添加“{{title}}”"
     },
     "planMyDay": {
@@ -2733,7 +2733,7 @@
       "stepArrange": "安排",
       "stepReady": "就绪",
       "leftoversNote": "这些是之前未完成的任务，不会自动移动，请逐条决定，或直接跳过。",
-      "applySuggestions_other": "应用这 {{count}} 条建议",
+      "applySuggestions_other": "应用 AI 的 {{count}} 条建议",
       "nothingLeft": "没有遗留任务。",
       "lengthChip": "时长 {{length}}。点击更改。",
       "estimateTitle": "AI 助手的预估。点击可更改。",
@@ -2750,7 +2750,7 @@
       "focusBlock": "专注时间段 · {{length}}",
       "added": "已添加",
       "add": "添加",
-      "focusNote": "用于推动你最重要举措的工作：{{tasks}}",
+      "focusNote": "用来推进最重要举措的任务：{{tasks}}",
       "nothingYet": "还没有安排。",
       "suggested": "AI 建议",
       "inbox": "待整理",
@@ -2790,11 +2790,11 @@
       "tentative": "暂定",
       "free": "空闲",
       "srDone": "，已完成",
-      "dropToRemove": "拖到这里：移除时间段，任务仍留在当天",
+      "dropToRemove": "拖到这里即可移除时间段，任务仍留在当天",
       "dayTimeline": "日时间轴",
       "blockHelp": "按 Enter 查看时长和微调。Alt+Shift+上/下 将时间段移动 15 分钟。Shift+上/下 改变其时长。",
       "eventHelp": "按 Enter 修改日程。Alt+Shift+上/下 将其移动 15 分钟。Shift+上/下 改变其时长。",
-      "noTime": "未安排具体时间的任务",
+      "noTime": "未安排具体时间段的任务",
       "dragToAdd": "在空白时段拖动以添加任务",
       "schedule": "安排",
       "scheduledTasks": "已安排的任务",
@@ -2817,7 +2817,7 @@
   "calendars": {
     "feeds": {
       "events": "日程",
-      "eventsNote": "你无法安排的时段，例如每周的管理者电话会议。在时间轴上拖动并选择“日程”即可添加。仅显示在“计划”中，并同步到你的设备。",
+      "eventsNote": "你没空的时段，例如每周的主管电话会。在时间轴上拖动并选择“日程”即可添加。只显示在“计划”中，并同步到你的设备。",
       "allDay": "全天",
       "timeLength": "{{time}}，{{length}}",
       "deleteEvent": "删除 {{title}}",
@@ -2829,8 +2829,8 @@
       "updatedJustNow": "刚刚更新",
       "updatedMinutesAgo_other": "{{count}} 分钟前更新",
       "updatedAt": "更新于 {{time}}",
-      "storageObscured": "此系统没有 Vicu 可用的钥匙串，因此日历链接和密码在磁盘上只是被遮盖，并未加密。任何能读取你的用户配置文件的人都能还原它们。",
-      "storagePlain": "此系统未向 Vicu 提供安全存储，因此日历链接和密码以明文保存，仅受文件权限保护。",
+      "storageObscured": "此系统没有可供 Vicu 使用的钥匙串，所以日历链接和密码只在磁盘上做了混淆处理，并未加密。任何能读取你的用户配置文件的人都能还原它们。",
+      "storagePlain": "此系统没有可供 Vicu 使用的安全存储，所以日历链接和密码会以明文保存，只能靠文件权限保护。",
       "colourOf": "{{name}} 的颜色",
       "show": "显示 {{name}}",
       "optionsFor": "{{name}} 的选项",
@@ -2853,12 +2853,12 @@
       "manage": "管理",
       "calendars": "日历",
       "readAllAgain": "重新读取所有日历",
-      "calendarsNote": "其日程会显示在时间轴上并计入忙碌时间。仅在此设备上读取，绝不会被修改。",
+      "calendarsNote": "这些日历里的日程会显示在时间轴上，并计入忙碌时间。只在这台设备上读取，绝不会修改它们。",
       "addCalendar": "添加日历"
     },
     "add": {
       "kindLink": "日历链接",
-      "summaryLink": "日历的私密地址（iCal、.ics）。每隔几分钟读取一次。",
+      "summaryLink": "日历的私密地址（iCal、.ics）。每隔几分钟会读取一次。",
       "kindAccount": "CalDAV 账号",
       "summaryAccount": "iCloud、Fastmail、Nextcloud 及其他 CalDAV 服务器。可选择要显示哪些日历。",
       "kindMac": "Mac 日历",
@@ -2874,7 +2874,7 @@
       "name": "名称",
       "namePlaceholder": "工作",
       "whereToFind": "在哪里找到私密链接",
-      "linkWarning": "任何拿到链接的人都能读取该日历。若是工作日历，请仅在组织允许发布时添加，并优先使用空闲/忙碌共享。",
+      "linkWarning": "任何拿到链接的人都能读取这个日历。如果是工作日历，请先确认组织允许发布再添加，并尽量改用空闲/忙碌共享。",
       "cancel": "取消",
       "reading": "正在读取…",
       "provider": "服务商",
@@ -2915,12 +2915,12 @@
       "fileNote3": "若只想一次性将日程复制到 Vicu，请使用“导入日历文件”。",
       "chooseFile": "选择文件…",
       "outlookHas": "经典 Outlook 中有这些日历。",
-      "beforeAdd": "添加之前",
-      "outlookNote1": "只能读取<strong>经典 Outlook</strong>，且必须在它打开时。Vicu 绝不会启动它。新版 Outlook 没有供其他应用读取的方式：请改用 Microsoft 365 账号或日历链接。",
-      "outlookNote2": "Outlook 可能会询问是否允许某个程序访问其数据。Vicu 只读取标题、地点、时间和你回复的状态，不读取人员或消息。",
-      "outlookNote3": "在工作电脑上，这会在 Vicu 中显示你组织的日历。它留在这台电脑上，绝不会发送到任何地方，但请确认你的组织允许这样做。",
-      "outlookAdded": "已添加经典 Outlook。请在列表中选择要显示其中的哪些日历。",
-      "mine": "这些是我的日历，我允许在这台电脑上的 Vicu 中显示",
+      "beforeAdd": "添加前须知",
+      "outlookNote1": "只能读取<strong>经典 Outlook</strong>，而且它必须处于打开状态。Vicu 绝不会自动启动它。新版 Outlook 不提供让其他应用读取的方式：请改用 Microsoft 365 账号或日历链接。",
+      "outlookNote2": "Outlook 可能会问你是否允许某个程序访问它的数据。Vicu 只读取标题、地点、时间和你的回复状态，不读取人员或消息。",
+      "outlookNote3": "在工作电脑上，这会让 Vicu 显示你所在组织的日历。它只留在这台电脑上，绝不会发送到任何地方；不过请先确认你的组织允许这样做。",
+      "outlookAdded": "已添加经典 Outlook。请在列表中选择要显示它的哪些日历。",
+      "mine": "这些是我的日历，我可以在这台电脑上的 Vicu 中显示它们。",
       "readingOutlook": "正在读取 Outlook…",
       "continue": "继续"
     },
@@ -2941,8 +2941,8 @@
       "whenRepeating": "{{repeat}}，自 {{day}} 起，{{time}}",
       "count": "共 {{total}} 条：{{repeating}} 条重复，{{single}} 条单次。",
       "title": "导入 {{name}}",
-      "empty": "此文件中没有可导入的内容。今天之前结束的日程、已取消的日程以及一年之后的日程都会被略过。",
-      "note": "它们会成为普通日程：显示在“计划”中，可以修改，并通过你的 Vikunja 服务器同步到你的设备。不会再与原文件关联；再次导入会重新创建它们。",
+      "empty": "这个文件里没有可导入的内容。今天之前已结束的、已取消的，以及距今超过一年的日程，都会被跳过。",
+      "note": "它们会成为普通日程：显示在“计划”中，可以修改，并通过你的 Vikunja 服务器同步到你的设备。这些日程不会和原文件保持关联，再次导入会重新创建一遍。",
       "confirm_other": "导入 {{count}} 条日程",
       "button": "导入日历文件…"
     }
@@ -2954,11 +2954,11 @@
       "url": "输入你的 Vikunja 服务器 URL 以开始。",
       "authMethod": "选择登录方式。",
       "oidcLogin": "请在浏览器中完成登录。",
-      "oidcTotp": "输入双重验证码以完成 SSO 登录。",
+      "oidcTotp": "输入二步验证码以完成 SSO 登录。",
       "passwordLogin": "使用你的账号密码登录。",
-      "totp": "输入双重验证码。",
+      "totp": "输入二步验证码。",
       "apiToken": "输入 API 令牌以连接。",
-      "project": "选择你的“待整理”项目。"
+      "project": "选择用作“待整理”的项目。"
     },
     "serverUrl": "服务器 URL",
     "checking": "检查中…",
@@ -2972,7 +2972,7 @@
     "useApiToken": "改用 API 令牌",
     "back": "返回",
     "provider": "服务商",
-    "twoFactorCode": "双重验证码",
+    "twoFactorCode": "二步验证码",
     "totpHintSso": "请输入验证器应用中的 6 位验证码。完成验证后，Vikunja 需要重新进行一次 SSO 授权。",
     "totpHint": "请输入验证器应用中的 6 位验证码。",
     "continueWithSso": "继续 SSO 登录",
@@ -3002,8 +3002,8 @@
     "browserSignIn": {
       "passkeyNamed": "{{provider}} 要求使用通行密钥。Vicu 的登录窗口不支持通行密钥，请改用浏览器登录。",
       "passkeyUnnamed": "登录页面要求使用通行密钥。Vicu 的登录窗口不支持通行密钥，请改用浏览器登录。",
-      "addressNamed": "浏览器会通过下方地址返回 Vicu。请到 {{provider}} 里，把这个地址添加为 Vikunja 客户端的重定向 URL（回调 URL），只需添加一次：",
-      "addressUnnamed": "浏览器会通过下方地址返回 Vicu。请到你的身份提供方里，把这个地址添加为 Vikunja 客户端的重定向 URL（回调 URL），只需添加一次：",
+      "addressNamed": "浏览器会通过下方地址回到 Vicu。请到 {{provider}} 里，把这个地址添加为 Vikunja 单点登录客户端的重定向 URL（回调 URL），只需添加一次：",
+      "addressUnnamed": "浏览器会通过下方地址回到 Vicu。请到你的身份提供方里，把这个地址添加为 Vikunja 单点登录客户端的重定向 URL（回调 URL），只需添加一次：",
       "copyLabel": "复制重定向 URL",
       "copied": "已复制",
       "copy": "复制",
@@ -3030,8 +3030,8 @@
       "namePlaceholder": "例如：吃维生素片",
       "color": "颜色",
       "useColor": "使用{{color}}",
-      "schedule": "安排",
-      "onSchedule": "固定日程",
+      "schedule": "重复方式",
+      "onSchedule": "按日期",
       "afterCompletion": "完成后",
       "scheduleNote": "无论上次是否完成，都会在你选择的日期重复。",
       "afterCompletionNote": "在你完成后经过指定天数再次出现。",
@@ -3045,7 +3045,7 @@
       "time": "时间",
       "removeTime": "移除时间",
       "remindMe": "提醒我",
-      "followUp": "跟进",
+      "followUp": "再次提醒",
       "followUpOff": "关闭",
       "followUp15": "15 分钟",
       "followUp30": "30 分钟",
@@ -3082,14 +3082,14 @@
     },
     "exportFailed": "无法导出例行任务",
     "title": "例行任务",
-    "subtitle": "你定期要做的事，按天记录",
+    "subtitle": "把你定期要做的事好好记下来",
     "export": "导出",
     "newRoutine": "新建例行任务",
     "yourRoutines": "你的例行任务",
     "loading": "正在加载例行任务…",
     "empty": {
       "title": "创建你的第一个例行任务",
-      "subtitle": "追踪你定期要做的事，比如吃维生素或给植物浇水，又不会把它们变成无穷无尽的重复任务。",
+      "subtitle": "记录你定期要做的事，比如吃维生素、给植物浇水，而不会把它们变成一堆没完没了的重复任务。",
       "create": "创建例行任务"
     },
     "archived": "已归档",
@@ -3123,13 +3123,13 @@
       "completeName": "完成 {{name}}",
       "notLogged": "未记录",
       "skipped": "已跳过",
-      "undoSkipName": "撤销 {{name}} 的跳过",
+      "undoSkipName": "取消跳过 {{name}}",
       "skipName": "跳过 {{name}}",
       "undo": "撤销",
       "skip": "跳过",
       "expand": "展开例行任务",
       "collapse": "折叠例行任务",
-      "nothingScheduled": "今天没有安排例行任务。",
+      "nothingScheduled": "今天没有例行任务安排。",
       "showLess": "收起"
     }
   },
@@ -3142,7 +3142,7 @@
     "signInWithSso": "使用 SSO 登录",
     "passkeyBrowser": "账号使用通行密钥？请通过浏览器登录",
     "useWindow": "改用 Vicu 窗口登录",
-    "twoFactorCode": "双重验证码",
+    "twoFactorCode": "二步验证码",
     "totpHintSso": "请输入验证器应用中的 6 位验证码，然后再次完成 SSO 登录。",
     "totpHint": "请输入验证器应用中的 6 位验证码。",
     "continueWithSso": "继续 SSO 登录",
@@ -3162,12 +3162,12 @@
   },
   "weeklyReview": {
     "hints": {
-      "inbox": "给每个新任务分配项目和日期，或者直接放弃。",
+      "inbox": "给每个新任务定好项目和日期，不想做的就放弃。",
       "mind": "把脑子里的事情都倒进“待整理”。",
       "done": "你在最近 7 天完成的事。",
-      "overdue": "选一个能守住的日期，或者去掉日期，或者直接完成它。",
+      "overdue": "改到一个你确定能完成的日期，或者去掉日期，或者直接完成。",
       "upcoming": "未来两周内到期的任务。",
-      "review": "每个需要回顾的项目，逐个来过。",
+      "review": "需要回顾的项目，一个个来。",
       "waiting": "两个月以上没动过的任务：保留、完成或放弃。"
     },
     "doneAnnouncement": "每周回顾完成",
@@ -3175,7 +3175,7 @@
     "lastDone": "上次完成：{{ago}}",
     "title": "每周回顾",
     "doneForWeek": "本周已完成",
-    "nothingChanged": "这些会话中没有做任何更改。",
+    "nothingChanged": "本次回顾没有做任何更改。",
     "close": "关闭",
     "next": "下一步：{{title}}",
     "finish": "完成",
@@ -3188,24 +3188,24 @@
     "startBrainDump": "开始随心记录",
     "addedToInbox": "已添加到“待整理”",
     "addToInbox": "添加到“待整理”",
-    "nothingFinished": "最近 7 天没有完成任何事。",
+    "nothingFinished": "最近 7 天没有完成任何任务。",
     "nothingDue": "未来两周内没有到期的任务。"
   },
   "review": {
     "markedReviewed": "已将“{{title}}”标为已回顾",
     "undo": "撤销",
     "title": "回顾",
-    "subtitle": "点击一个项目即可就地回顾其中的任务。按 <shortcut>R</shortcut> 标为已回顾。",
+    "subtitle": "点击一个项目，就能在这里直接回顾它的任务。按 <shortcut>R</shortcut> 可将该项目标为已回顾。",
     "startReview": "开始回顾",
     "weeklyReview": "每周回顾",
     "dueCount_other": "{{count}} 项该回顾了",
     "tabDue": "到期",
-    "tabAll": "全部已追踪",
+    "tabAll": "追踪的项目",
     "loading": "加载中…",
     "allReviewed": "已全部回顾",
-    "caughtUp_other": "你都回顾完了。下次回顾将在 {{count}} 天后开始。",
+    "caughtUp_other": "你已经都回顾完了。下次回顾将在 {{count}} 天后开始。",
     "noTracked": "没有正在追踪的项目",
-    "noTrackedHint": "在设置中开启回顾追踪后，项目会显示在这里。",
+    "noTrackedHint": "在设置里开启回顾追踪，项目就会出现在这里。",
     "dismiss": "关闭",
     "subProjects_other": "{{count}} 个子项目",
     "branch": {
@@ -3214,7 +3214,7 @@
       "options": "回顾选项",
       "setCadence": "设置周期",
       "exclude": "从回顾中排除",
-      "cadenceLabel": "周期（天，留空为默认）",
+      "cadenceLabel": "周期（天，留空则使用默认周期）",
       "save": "保存",
       "cancel": "取消",
       "loading": "加载中…",
@@ -3235,7 +3235,7 @@
       "loading": "加载中…",
       "destinationProject": "目标项目",
       "createdNotMatching": "已在 {{project}} 中创建任务，但它目前不符合此列表的筛选条件。",
-      "showAs": "显示为",
+      "showAs": "显示方式",
       "rows": "行",
       "table": "表格",
       "columns": "列",
@@ -3246,12 +3246,12 @@
       "gotIt": "知道了"
     },
     "inbox": {
-      "sortTasks": "排序“待整理”任务",
+      "sortTasks": "调整“待整理”任务的顺序",
       "sortInbox": "梳理“待整理”的任务",
       "title": "待整理",
       "archivedTitle": "“待整理”项目已归档",
       "emptyTitle": "“待整理”中没有内容",
-      "archivedSubtitle": "请在设置中选择一个可用的“待整理”项目",
+      "archivedSubtitle": "请在设置中选择一个可用的项目作为“待整理”",
       "emptySubtitle": "在此添加的任务稍后会进行整理"
     },
     "logbook": {
@@ -3301,14 +3301,14 @@
     "today": {
       "title": "今日",
       "overdue": "已逾期",
-      "emptyTitle": "全部清空",
+      "emptyTitle": "没有待办",
       "emptySubtitle": "今天没有到期任务"
     },
     "upcoming": {
       "title": "即将到来",
-      "starts": "开始",
+      "starts": "即将开始",
       "emptyTitle": "暂无即将到来的任务",
-      "emptySubtitle": "有未来截止日期的任务会显示在这里"
+      "emptySubtitle": "截止日期在未来的任务会显示在这里"
     }
   },
   "guided": {
@@ -3343,12 +3343,12 @@
       "titles": {
         "inbox": "梳理“待整理”的任务",
         "overdue": "清理逾期任务",
-        "waiting": "搁置已久"
+        "waiting": "久未处理"
       },
       "empty": {
         "inbox": "“待整理”里没有需要梳理的任务。",
         "overdue": "没有逾期的任务。",
-        "waiting": "没有搁置 60 天以上的任务。"
+        "waiting": "没有等待超过 60 天的任务。"
       }
     },
     "deleteWithSubtasks_other": "要删除此任务及其 {{count}} 个子任务吗？",
@@ -3367,10 +3367,10 @@
       "loadingProjects": "正在加载你的项目…",
       "countReviewed_other": "{{count}} 个已回顾",
       "countArchived_other": "{{count}} 个已归档",
-      "countTasksAdded_other": "新增 {{count}} 项任务",
+      "countTasksAdded_other": "新增了 {{count}} 项任务",
       "projectsSummary": "项目：{{summary}}",
       "noneReviewed": "未回顾任何项目",
-      "nothingDue": "没有到期需要回顾的项目。",
+      "nothingDue": "没有到期该回顾的项目。",
       "tasksSummary": "任务：{{summary}}",
       "doneSummary": "{{summary}}。任务：{{tasks}}",
       "neverReviewed": "从未回顾",
@@ -3378,7 +3378,7 @@
       "completed": "已完成",
       "deleted": "已删除",
       "added": "已添加 {{title}}",
-      "stillWorking": "仍在推进吗？",
+      "stillWorking": "还在推进吗？",
       "keep": "保留",
       "onHold": "搁置",
       "untouched": "30 天以上未动过",
@@ -3387,10 +3387,10 @@
       "scheduled": "已安排",
       "noOpenTask": "暂无未完成任务。",
       "newTaskFor": "为 {{title}} 新建任务",
-      "newTaskPlaceholder": "或在这里写一个新任务",
+      "newTaskPlaceholder": "或给新任务起个名字",
       "add": "添加",
-      "changedAsSuggested": "已按建议修改",
-      "useSuggestion": "采用建议",
+      "changedAsSuggested": "已按 AI 建议修改",
+      "useSuggestion": "采用 AI 建议",
       "movedTo": "已移至 {{path}}"
     },
     "backToWeekly": "返回每周回顾"
@@ -4308,7 +4308,7 @@
     "guided": {
       "inbox": "梳理“待整理”的任务",
       "overdue": "清理逾期任务",
-      "waiting": "搁置已久",
+      "waiting": "久未处理",
       "review": "开始回顾",
       "weekly": "每周回顾"
     },
