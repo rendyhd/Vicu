@@ -121,7 +121,7 @@
     "preferences": {
       "title": "偏好设置",
       "launchOnStartup": "开机时启动",
-      "launchOnStartupNote": "（若使用快速录入/快速查看，建议开启）",
+      "launchOnStartupNote": "（若使用“快速录入/快速查看”功能，建议开启）",
       "startHidden": "启动时隐藏",
       "startHiddenMac": "（登录时不显示窗口）",
       "startHiddenMinimized": "（启动时最小化到任务栏）",
@@ -131,13 +131,13 @@
       "subtasksNote": "将它们保留在任务详情中，或在父任务下方展开。",
       "subtasksInside": "折叠在任务内",
       "subtasksExpandable": "可展开",
-      "badge": "在应用图标上显示今日和逾期数量",
+      "badge": "在应用图标上显示今日和逾期任务的数量",
       "badgeMacNote": "macOS 仅在 Vicu 可以发送带角标的通知时显示数量。",
       "notificationSettings": "通知设置",
-      "urgent": "“紧急”指的是什么？",
-      "urgentToday": "安排到今日",
-      "urgentImportant": "标记为重要",
-      "urgentNote": "设置任务右键菜单中第一个操作的行为。"
+      "urgent": "右键任务时的第一个操作",
+      "urgentToday": "设为今日",
+      "urgentImportant": "设为重要",
+      "urgentNote": "选中的操作会排在任务右键菜单的最上面。"
     },
     "parser": {
       "title": "任务解析器",
@@ -150,7 +150,7 @@
       "exclamationNote": "在任务标题前后添加 ! 可将其截止日期设为今天（例如 \"buy groceries !\" 或 \"! buy groceries\"）"
     },
     "quickEntry": {
-      "title": "快速录入与快速查看",
+      "title": "任务的快速录入与快速查看",
       "hotkey": "快捷键",
       "enableEntry": "启用快速录入",
       "enableView": "启用快速查看",
@@ -328,11 +328,11 @@
       "unavailable": "此系统不支持语音输入。",
       "engineMacos": "macOS 语音识别",
       "engineWindows": "Windows 语音识别",
-      "onDevice": "使用{{engine}}，在本机完成：你说的话不会发送到任何地方。",
-      "servers": "使用{{engine}}。你的语言由 Apple 的服务器识别。",
+      "onDevice": "使用 {{engine}}，音频数据不会向外传输。",
+      "servers": "使用 {{engine}}。你的语言由 Apple 的服务器识别。",
       "title": "语音输入",
-      "intro": "按住 + 按钮，说出任务，例如“明天下午 3 点给妈妈打电话”；松开即可添加，按 Esc 取消。新任务会按当前列表的默认设置创建，除非你指明项目或日期。设置好下方的快捷键后，按住它同样可以说话；点按则会持续聆听，直到再次按下或按 Enter。命令面板中的“语音添加任务”无需按住。",
-      "smart": "开启智能听写后（设置 > AI 助手），点按快捷键，或按住 + 再上滑，就会改为启动智能听写：继续说话，任务会以卡片形式陆续出现。",
+      "intro": "按住 + 按钮，说出任务，松开即可添加，按 Esc 可取消。新任务会按所在列表的默认设置创建，除非你指明了项目或日期。设置好下方的快捷键后，按住它同样可以说话；若只按一下则会开始持续聆听，直到再次按下或按 Enter。",
+      "smart": "另还有智能听写功能（见 设置 > AI 助手）。",
       "shortcut": "快捷键（Vicu 在前台时）",
       "notSet": "未设置",
       "shortcutLabel": "语音输入快捷键"
@@ -340,7 +340,7 @@
     "hotkey": {
       "label": "快捷键",
       "pressKeys": "请按下按键…",
-      "record": "录制",
+      "record": "设置按键",
       "clear": "清除"
     },
     "assistant": {
@@ -371,11 +371,11 @@
       },
       "thinking": {
         "title": "思考模型",
-        "intro": "将你的话变成任务并回答问题的模型。它由你选择的服务商运营。",
-        "requests": "请求会带着你的密钥，从这台电脑直接发往你选择的服务商；中间没有 Vicu 的服务器，也不知道具体开销。",
+        "intro": "能回答问题、将你的话变成任务的模型。它由你选择的服务商运营。",
+        "requests": "请求会带着你的 API 密钥，从这台电脑直接发往你选择的服务商。",
         "provider": "服务商",
         "off": "关闭",
-        "key": "密钥",
+        "key": "API 密钥",
         "keyOptional": "密钥（可选）",
         "keyPlaceholderSaved": "已保存密钥。粘贴新密钥可替换。",
         "keyPlaceholder": "粘贴你的密钥",
@@ -427,15 +427,15 @@
         "turnOnAsk": "请先开启提问功能。",
         "turnOnDictation": "请先开启智能听写。",
         "title": "功能",
-        "intro": "长按 +（或使用语音快捷键）后松手，始终会直接添加一条任务，无需使用模型。",
+        "intro": "按住 +（或语音快捷键）说话，松手后会直接添加一条任务，不经过模型。",
         "dictation": "智能听写",
         "dictationHow": "点击语音快捷键，或长按 + 并上滑到星形图标，然后继续说话：任务会在说话时以卡片形式出现。另有“拆分为步骤”（右键单击任务）和“从文本生成任务”（命令面板）。",
-        "brainDump": "随心记录",
-        "brainDumpHow": "从长按的 + 上滑，或点击语音快捷键，然后在面板中开启“随心记录”（也可以在命令面板中选择“随心记录”）。想聊多久、写多久都行；点击“整理”后会整理为项目、子项目、任务、子任务和备注，供你确认。",
+        "brainDump": "思绪倾泻",
+        "brainDumpHow": "从长按的 + 上滑，或点击语音快捷键，然后在面板中开启“思绪倾泻”（也可以在命令面板中选择“思绪倾泻”）。接着想聊多久、写多久都行，在点击“整理”后会整理为项目、子项目、任务、子任务和备注，供你确认。",
         "ask": "提问",
         "askHow": "点击搜索旁的“提问”按钮，或按 {{keys}}。修改建议会以卡片形式呈现，由你决定是否应用。",
         "talk": "对话",
-        "talkHow": "在“提问”中打开麦克风直接说话即可；回答会被朗读出来，并且会继续聆听。",
+        "talkHow": "在“提问”中打开麦克风直接说话即可。回答会被朗读出来，并且还会继续聆听。",
         "testing": "正在测试 {{model}}…",
         "tryLabel": "试用“{{label}}”",
         "tryIt": "试一试",
@@ -470,11 +470,11 @@
         "ask": "<strong>提问与对话</strong>：你的消息、概况（数量、项目、标签和自定义列表名称），以及模型查询到的任务，包括共享项目中的成员姓名。",
         "neverSent": "绝不会发送：音频（语音在本机识别）、隐藏的任务、评论内容、附件、你的 Vikunja 令牌、服务器地址、地点坐标。",
         "agree": "同意",
-        "notes": "<strong>笔记</strong>：你添加的笔记文本、标题和日期，以及与听写相同的项目、标签和地点名称，外加与你共享项目的成员。页面图片只有在你单独同意后才会发送。"
+        "notes": "<strong>笔记</strong>：(类似听写功能的情况) 你添加的笔记文本、标题和日期，以及项目、标签和地点名称，外加与你共享项目的成员。页面图片只有在你单独同意后才会发送。"
       },
       "speech": {
         "title": "语音识别",
-        "intro": "在本机将你的语音转成文字，音频不会离开这台电脑。未下载模型时，将使用系统的语音识别。",
+        "intro": "在本机将你的语音转成文字，音频不会离开这台电脑。未下载模型时，将使用系统自带的语音识别。",
         "introLinux": "在本机将你的语音转成文字，音频不会离开这台电脑。未下载模型时，将使用系统的语音识别（Linux 没有系统语音识别）。",
         "usedBy": "用于所有语音功能：快速录入、智能听写和对话。只有文字会发送给“思考模型”中设置的模型。",
         "notInBuild": "此版本的 Vicu 不包含本地语音功能。",
@@ -496,7 +496,7 @@
       "privacy": {
         "deleted": "对话已删除",
         "title": "隐私",
-        "text": "对话记录（最近五条）和请求失败后留下的文字记录都保存在这台电脑上，退出登录时会一并删除。AI 助手的设置和密钥则始终留在这台电脑上。",
+        "text": "对话记录（最近五条）和听写请求失败后留下的文字记录都保存在这台电脑上，退出登录时会一并删除。AI 助手的设置和密钥则始终留在这台电脑上。",
         "delete": "删除对话"
       }
     },
@@ -538,7 +538,7 @@
         "focusProjects": "聚焦于部分项目",
         "flag": "标记或取消标记所选任务",
         "importMeeting": "导入会议笔记",
-        "inspector": "所选任务的检查器",
+        "inspector": "批量编辑所选任务",
         "verdict": "对承诺行作出判定：已交付、逾期、尚未完成、新日期、已放弃、明天再问我",
         "postComment": "发布评论",
         "mention": "提及某人",
@@ -554,10 +554,10 @@
       "permissionUnsupported": "此浏览器无法显示通知，因此提醒会改为在 Vicu 内显示。",
       "inPageOpen": "打开",
       "playSound": "播放提示音",
-      "stay": "保持显示，直到关闭",
+      "stay": "保持显示，直至关闭",
       "scheduled": {
         "title": "定时提醒",
-        "note": "每天的定时通知，汇总你的逾期、今日到期和即将到来的任务。",
+        "note": "每天的定时通知，汇总你的已逾期、今日到期和即将到来的任务。",
         "morning": "早晨提醒",
         "morningTime": "早晨提醒时间",
         "afternoon": "午后提醒",
@@ -589,7 +589,7 @@
       },
       "places": {
         "title": "地点",
-        "note": "在你到达或离开某个地点时提醒自己：在任务的提醒中选择该地点。到那个地点时，手机会提醒你。",
+        "note": "在你到达或离开某个地点时发出提醒：在任务的“提醒”中可以选择地点，到达那个地点时，手机会提醒你。",
         "empty": "请在手机上的 Vicu 中保存地点：设置 > 通知 > 地点。"
       },
       "test": "测试通知",
@@ -597,44 +597,44 @@
     },
     "pro": {
       "title": "Pro",
-      "note": "适合更繁重工作的进阶工具：帮你理清当下能做什么、你与他人之间的承诺，以及由举措组成的项目组合。Pro 模式只做加法：关闭 Pro 模式后，Vicu 会恢复原样，不会删除任何内容。此设置仅对当前设备生效。",
+      "note": "适合更繁重工作的进阶工具：帮你理清当下能做什么、你与他人之间的承诺，以及你正在推进的重点项目（项目组合）。Pro 模式只做加法：关闭 Pro 模式后，Vicu 会恢复原样 (但不会删除任何内容)。此设置仅对当前设备生效。",
       "turnOn": "在此设备上开启 Pro 模式",
       "standalone": "Pro 需要连接 Vikunja 服务器，因此在单机模式下无法使用。",
       "followUps": {
         "title": "跟进",
-        "note": "选择“今日”在什么时候提醒你检查别人答应你的行动，以及为他人书写的文本用什么语言。这些设置会同步到你的其他设备。",
+        "note": "决定“今日”什么时候提醒你回顾别人答应你的行动，以及复制出去的周报、会议纪要和议程等文本用哪种语言 (仅模板语言，非 AI 翻译)。这些设置会同步到你的其他设备。",
         "checkDays": "提前多少个工作日检查行动",
         "workdays": "工作日",
         "noteDay": "周报日期",
         "noteDayNone": "无",
-        "textLanguage": "复制给他人时采用的文本语言"
+        "textLanguage": "复制给别人时的语言"
       },
       "layers": {
         "availability": {
           "name": "明确当下可执行事项",
-          "note": "开始日期、搁置、依赖关系、按顺序推进的项目、标记、聚焦、预估和重复结束条件。"
+          "note": "在列表中只显示你现在真正能动手做的任务。涉及开始日期、搁置、依赖关系、项目推进顺序、标记、聚焦、耗时预估以及更高级的重复规则等功能。"
         },
         "promises": {
           "name": "承诺与人员",
-          "note": "人员、你与他人的承诺、纪要、会议和导入。"
+          "note": "帮你跟踪你答应别人和别人答应你的事，并围绕具体人员、会议和纪要管理这些承诺。"
         },
         "portfolio": {
           "name": "项目组合",
-          "note": "举措、上限、就绪度、升级事项、发起人工作台和日志。"
+          "note": "把你正在推进的重点项目放进同一个视图。涉及重点项目的数量上限、准备程度、上报事项、发起人工作台和日志等管理功能。"
         },
         "power": {
           "name": "高级工具",
-          "note": "Pro 列表条件、列、批量检查器、专注时间段和每周执行回顾。"
+          "note": "更高级的自定义列表显示配置、批量编辑、专注时间段、每周执行回顾和季度影响等功能。"
         }
       },
       "assistant": {
         "title": "在 Pro 中使用 AI 助手",
-        "note": "承诺草稿、从任意文本导入，以及“提问”中的 Pro 问题，都使用“AI 助手”中设置的模型。工作文本会发送给该服务商；请确认你的团队允许这样做。"
+        "note": "给 AI 提供 Pro 功能相关数据，支持从任意文本导入或借助 AI 起草承诺等功能。工作文本会发送给该服务商，请确认你的团队允许这样做。"
       },
       "startDates": {
         "title": "开始日期",
-        "none": "开启 Pro 模式后，设有开始日期的任务会等到该日才出现。你的未完成任务目前都还没有开始日期。",
-        "some_other": "开启 Pro 后，设有开始日期的任务会等到该日才出现。已有 {{count}} 项未完成任务在 Vikunja 网页版或其他设备上设置了开始日期。",
+        "none": "开启 Pro 模式后，有开始日期的任务会直到该日才出现。你的未完成任务目前都还没有开始日期。",
+        "some_other": "开启 Pro 后，有开始日期的任务会直到该日才出现。已有 {{count}} 项未完成任务在 Vikunja 网页版或其他设备上设置了开始日期。",
         "show": "查看这些任务",
         "gotIt": "知道了"
       },
@@ -648,15 +648,15 @@
       },
       "portfolio": {
         "title": "项目组合",
-        "note": "这会同步到你的其他设备。",
-        "cap": "活跃举措上限",
-        "noLimit": "不限",
-        "agreedWith": "与谁约定",
+        "note": "集中管理多个重点项目，统筹优先级、资源分配与推进节奏，确保有限的精力投入到最有价值的事项中。这会同步到你的其他设备。",
+        "cap": "并行的重点项目上限",
+        "noLimit": "不设上限",
+        "agreedWith": "上限确认人",
         "notAgreed": "尚未约定",
         "outsider": "不在 Vicu 中的人",
-        "agreedOn": "于 {{date}} 约定。",
-        "threshold": "失误多少次后起草升级事项",
-        "ruleAgreedOn": "升级规则约定于"
+        "agreedOn": "于 {{date}} 确认。",
+        "threshold": "承诺落空多少次后起草上报事项",
+        "ruleAgreedOn": "上报规则确认日期"
       }
     },
     "projects": {
@@ -665,7 +665,7 @@
       "restore": "恢复",
       "restoreLabel": "恢复 {{name}}",
       "sortBy": "项目任务排序方式",
-      "sortNote": "项目和“待整理”在所有设备上使用此排序。项目可以在其菜单的“排序任务”中选择自己的方式。",
+      "sortNote": "项目和“待整理”在所有设备上默认使用此排序策略。每个项目还可以在菜单的“任务排序”中自定义。",
       "ownOrder_other": "{{count}} 个项目使用了自己的排序方式。",
       "reset": "重置",
       "order": {
@@ -674,18 +674,18 @@
         "title": "标题",
         "newest": "最新在前",
         "oldest": "最旧在前",
-        "dueDateFirst": "截止日期优先，其次手动",
+        "dueDateFirst": "截止日期优先，其余按拖动顺序",
         "dueDatePriority": "截止日期优先，其次优先级"
       },
       "inbox": {
-        "note": "未指定项目的任务会落在这里。它在侧边栏中显示为“待整理”，而不在项目列表中。",
+        "note": "未指定项目的任务会落在这里。它在侧边栏中显示为“待整理”。",
         "project": "“待整理”项目",
         "select": "选择项目…",
         "missing": "指定用作“待整理”的项目已归档或不可用。请选择一个可用的项目。"
       },
       "list": {
         "title": "项目",
-        "note": "拖动项目可调整顺序，拖到另一个项目上可放入其中，拖到分类上可移入分类。右键单击或使用 … 查看更多操作。",
+        "note": "拖动项目可调整顺序，拖到另一个项目上可放入其中，拖到分类上可移入分类。右键单击或点击 … 查看更多操作。",
         "refresh": "刷新项目",
         "newCategory": "新建分类",
         "newProject": "新建项目",
@@ -698,7 +698,7 @@
         "progress": "在侧边栏中显示项目进度",
         "taskCount": "在侧边栏中显示任务数量",
         "showDone": "显示已完成任务",
-        "showDoneNote": "在每个项目末尾显示可展开的“已完成任务”行。",
+        "showDoneNote": "在每个项目末尾折叠展示已完成任务。",
         "anytimeExcludeDated": "在“全部待办”中隐藏有截止日期的任务",
         "anytimeExcludeDatedNote": "“全部待办”只显示没有截止日期的任务。"
       }
@@ -793,12 +793,12 @@
       "play": "播放",
       "choose": "选择文件…",
       "reset": "重置为默认",
-      "supported": "支持：MP3、WAV、OGG、M4A、AAC、FLAC（最大 10MB）",
+      "supported": "支持：MP3、WAV、OGG、M4A、AAC、FLAC（最大 10MiB）",
       "cannotPlay": "无法播放此提示音，请选择其他文件。"
     },
     "planner": {
       "title": "计划",
-      "note": "一个在时间轴上为任务安排时间的界面。你设置的时间会显示在所有设备上，无论此开关是否开启。",
+      "note": "一个在时间轴上为任务安排时间的界面。",
       "show": "在侧边栏中显示“计划”"
     },
     "closeAction": {
@@ -807,7 +807,7 @@
       "tray": "隐藏到系统托盘",
       "quit": "退出 Vicu",
       "minimizeNote": "Vicu 会保留任务栏按钮，并显示任务数量（如果已开启）。",
-      "trayNote": "Vicu 继续在托盘中运行；点击图标可恢复窗口。",
+      "trayNote": "Vicu 会继续在托盘中运行，点击图标可恢复窗口。",
       "quitNote": "Vicu 将退出。"
     },
     "copyLink": {
@@ -839,7 +839,7 @@
     },
     "sidebar": {
       "title": "侧边栏",
-      "arrange": "选择侧边栏中显示的内容，并拖动调整顺序。隐藏的列表仍可正常使用，也仍会出现在命令面板中。排在最后一个分组后面的列表会始终显示在侧边栏底部。",
+      "arrange": "选择侧边栏中显示的内容，可以拖动调整顺序。排在最后一个的分组会始终显示在侧边栏底部。",
       "projects": "项目",
       "lists": "自定义列表",
       "labels": "标签",
@@ -865,7 +865,7 @@
     },
     "whenChoices": {
       "title": "时间选项",
-      "note": "时间面板和“推迟”在所有设备上提供的内容。快速添加也会读取这些时间，例如“tomorrow morning”。",
+      "note": "决定时间相关面板提供哪些快捷选项，这会在所有设备上生效。在新建任务或快速录入时，也能直接在输入框中使用这些关键词，例如“tomorrow morning”。",
       "times": "常用时刻",
       "name": "名称",
       "timeOf": "{{name}} 的时间",
@@ -889,13 +889,13 @@
     },
     "review": {
       "title": "回顾",
-      "note": "定期进行项目回顾，GTD 风格。标记存储在项目的描述中，因此可跨客户端同步。",
+      "note": "定期进行项目回顾，GTD 风格。标记存储在项目的描述中，可跨端同步。",
       "enable": "启用项目回顾追踪",
       "cadence": "默认回顾周期（天）",
-      "cadenceNote": "项目应多久回顾一次，除非针对单个项目另行设置。",
+      "cadenceNote": "项目应多久回顾一次。可对单个项目独立设置。",
       "cadenceAria": "默认回顾周期（天）",
-      "excludeInbox": "将“待整理”排除在回顾列表之外",
-      "excludeInboxNote": "让“待整理”仅用于收集，不用于定期回顾。",
+      "excludeInbox": "将“待整理”排除在回顾功能之外",
+      "excludeInboxNote": "让“待整理”仅用于临时收集任务，不参与回顾。",
       "excluded": {
         "title": "已从回顾中排除",
         "note": "你已移出回顾列表的项目。将其中一个重新纳入即可再次追踪。",
@@ -905,12 +905,12 @@
     },
     "routines": {
       "title": "例行任务",
-      "note": "你定期要做的事。关闭后会隐藏它们并停止提醒；你的例行任务及其历史记录都会保留。",
+      "note": "管理你定期要做的事。关闭后会隐藏并停止相关提醒。",
       "enable": "启用例行任务",
       "inToday": "在“今日”中显示例行任务",
       "inTodayNote": "列出今天尚未完成的例行任务，已完成的将略过。",
       "limit": "“今日”中显示的例行任务数量",
-      "limitNote": "一次最多显示未来两小时内到期的例行任务数量。其余任务会收在一行后面。",
+      "limitNote": "一次最多显示多少项未来两小时内到期的例行任务 (其余任务会折叠，可展开查看)。",
       "all": "全部",
       "hidden": {
         "title": "已隐藏的共享例行任务",
@@ -940,17 +940,17 @@
     },
     "workMode": {
       "title": "工作与个人",
-      "note": "在同一个账号中管理工作和私人生活，一次只查看一边。工作模式显示带工作标签的任务以及工作项目中的任务；个人模式显示其余所有内容。搜索会找到全部内容，提醒也都会照常发送。",
+      "note": "将工作和私人生活分开，可以来回切换。工作模式显示带工作标签的任务以及工作项目中的任务；个人模式则显示其余所有内容。不过搜索和提醒仍然针对全部任务。",
       "enable": "显示“个人/工作”切换栏",
       "enableNote": "在侧边栏顶部添加“个人”和“工作”。此选择仅对当前设备生效。",
       "showAll": "在切换栏中显示“全部”",
       "showAllNote": "在“个人”和“工作”后添加“全部”选项，以便同时查看所有内容。仅对当前设备生效。",
       "label": "工作标签",
       "labelNone": "无",
-      "labelNote": "工作模式下需要为“待整理”项目选择工作标签。“待整理”项目不能设为工作项目，因此在工作模式下添加到“待整理”的任务会自动带上该标签。带此标签的任何任务都属于工作，无论在哪个项目中。此设置会同步到你的其他设备。",
+      "labelNote": "工作模式下需要为“待整理”指定一个工作标签。“待整理”不能设为工作项目，所以 Vicu 只能靠标签识别其中的工作：在工作模式下往这里添加的任务会自动带上该标签。带此标签的任务无论在哪个项目中都算工作。此设置会同步到你的其他设备。",
       "noLabel": "请选择一个工作标签，以便在工作模式下使用“待整理”项目。未设置时，工作模式中的“待整理”项目将保持为空，在其中添加的任务会留在个人模式。",
       "showWorkLabel": "在工作模式下显示工作标签",
-      "showWorkLabelNote": "工作模式下，任务行默认不显示这个标签，免得每行都重复一遍；打开任务后仍能看到。",
+      "showWorkLabelNote": "工作模式下，任务行默认不显示这个标签，免得每行都重复一遍。打开任务后仍能看到。",
       "projects": "工作项目",
       "projectsNote": "勾选属于工作的项目。其子项目会随之生效，子项目也可单独取消。只有“待整理”是按标签区分的。此设置会同步到你的其他设备。",
       "noProjects": "你还没有项目。",
@@ -963,7 +963,7 @@
     "pickButton": "添加",
     "pickFilter": "笔记、PDF 和图片",
     "title": "从笔记生成任务",
-    "intro": "添加文字笔记、PDF 或页面照片。在你读取图片或点击“整理”之前，不会发送任何内容；在你点击“添加”之前，不会添加任何内容。",
+    "intro": "添加文字笔记、PDF 或页面照片。在你读取图片或点击“整理”之前，不会发送任何数据；在你点击“添加”之前，不会添加任何内容。",
     "notesTitle": "标题",
     "notesTitlePlaceholder": "Q4 季度复盘",
     "date": "笔记日期",
@@ -1070,25 +1070,25 @@
   },
   "pro": {
     "standardWork": {
-      "title": "标准作业",
+      "title": "管理工作标准化",
       "new": "新建",
       "outOfOffice": "不在办公室",
       "oooDone": "今天已标记为不在办公室。",
       "oooTag": "不在办公室",
       "summary": "每日完成 {{done}}/{{total}} · 本月 {{monthDone}}/{{monthTotal}} 个工作日 · {{pdca}} 条 PDCA 建议",
-      "emptyTitle": "暂无标准作业",
-      "emptySubtitle": "写下完成一项例行领导工作的当前最佳做法，到现场验证，再通过 PDCA 持续改进。",
+      "emptyTitle": "暂无工作规范",
+      "emptySubtitle": "总结平日管理工作中的最佳实践（如每周项目检查、团队例会、任务跟进等），在实际工作中加以验证，并通过 PDCA 循环持续改进。",
       "edit": "编辑",
       "done": "完成",
       "add": "添加",
       "todayAll": "全部",
       "flagDeviation": "标记偏差",
       "addPdca": "添加 PDCA 建议",
-      "pdcaPlaceholder": "这项标准还能怎么改进？",
+      "pdcaPlaceholder": "这条工作规范还能怎么改进？",
       "pdcaSaved": "已保存 PDCA 建议。",
       "resolvePdca": "标为完成",
       "updateToVersion": "更新到 v{{version}}",
-      "versionUpdated": "标准已更新到 v{{version}}",
+      "versionUpdated": "工作规范已更新到 v{{version}}",
       "deviationLogged": "偏差已记录",
       "deviationPushed": "偏差已记录，并已加入关联会议的准备内容。",
       "deviationLine": "偏差（{{date}}）· {{text}}",
@@ -1116,8 +1116,8 @@
         "dayShort": "{{day}} 日"
       },
       "dialog": {
-        "new": "新建标准作业",
-        "edit": "编辑标准作业",
+        "new": "新建工作规范",
+        "edit": "编辑工作规范",
         "title": "名称",
         "titlePlaceholder": "例如：早晨 Tier-2 现场巡视",
         "cadence": "周期",
@@ -1140,14 +1140,14 @@
       },
       "deviation": {
         "title": "标记偏差",
-        "what": "哪里偏离了标准？",
+        "what": "哪里偏离了工作规范？",
         "placeholder": "例如：交接班时忘了填写设备检查表",
         "pushToMeeting": "同时添加到领导层会议",
-        "keepOnly": "仅保留在标准作业中",
+        "keepOnly": "仅保留在管理工作标准化中",
         "submit": "记录偏差"
       },
       "bump": {
-        "title": "将标准更新到 v{{version}}",
+        "title": "将工作规范更新到 v{{version}}",
         "note": "找到更好的方法后，更新书面方法，使其成为新的基准。",
         "why": "改进了些什么？",
         "whyPlaceholder": "例如：增加了交接班检查，以发现夜间产生的缺陷",
@@ -1160,11 +1160,11 @@
         "new": "新建会议"
       },
       "todayHeading": "领导层会议 · {{week}}",
-      "ready": "就绪",
+      "ready": "已就绪",
       "preppedShort": "{{ready}}/{{total}} 已准备",
       "preppedCount": "{{total}} 项中已准备 {{ready}} 项",
       "notFound": "未找到会议",
-      "backToStandardWork": "前往标准作业",
+      "backToStandardWork": "前往管理工作标准化",
       "prevWeek": "上一周",
       "nextWeek": "下一周",
       "editMeeting": "编辑会议",
@@ -1177,13 +1177,13 @@
       "kind": {
         "discuss": "讨论",
         "decision": "决议",
-        "escalate": "升级事项",
+        "escalate": "上报",
         "fyi": "供参考"
       },
       "live": {
-        "deviationsCount_other": "本周有 {{count}} 项标准作业偏差",
-        "deviationsNone": "本周没有标准作业偏差",
-        "initiativesCount_other": "项目组合中有 {{count}} 个进行中的举措",
+        "deviationsCount_other": "本周有 {{count}} 项执行偏差",
+        "deviationsNone": "本周没有执行偏差",
+        "initiativesCount_other": "项目组合中有 {{count}} 个进行中的重点项目",
         "linkedGroup": "关联到{{group}}",
         "overdueHint": "查看已逾期的行动"
       },
@@ -1208,7 +1208,7 @@
         "topic": "议题",
         "chapter": "环节",
         "capturingHere": "正在记录",
-        "actionPlaceholder": "$Name 周五前发来修改后的报价（会创建一条可追踪的任务 / 承诺）",
+        "actionPlaceholder": "小王周五前发来修改后的报价（会创建一条可追踪的任务 / 承诺）",
         "decisionPlaceholder": "记录本环节达成一致的决议…",
         "topicPlaceholder": "将临时议题添加到本环节…",
         "actionSaved": "行动已记录并添加到任务",
@@ -1222,9 +1222,9 @@
         "removeChapter": "移除环节",
         "addStandingPlaceholder": "添加每周的常设议题…",
         "liveNone": "普通议题",
-        "liveDeviations": "实时：标准作业偏差",
+        "liveDeviations": "实时：执行偏差",
         "liveOverdue": "实时：已逾期行动",
-        "liveInitiatives": "实时：项目组合举措",
+        "liveInitiatives": "实时：项目组合中的重点项目",
         "newChapterPlaceholder": "新环节标题…",
         "minutes": "分钟",
         "addChapter": "添加环节"
@@ -1247,9 +1247,9 @@
         "chapterPeople": "安全与人员",
         "topicUpdates": "关键进展与风险",
         "chapterOperations": "运营与指标",
-        "topicDeviations": "标准作业偏差与 PDCA",
+        "topicDeviations": "执行偏差与持续改进（PDCA）",
         "chapterDecisions": "决议与行动",
-        "topicOverdue": "已逾期行动与升级事项"
+        "topicOverdue": "已逾期行动与上报事项"
       },
       "export": {
         "title": "导出",
@@ -1414,11 +1414,11 @@
       }
     },
     "groundwork": {
-      "activeNoLimit": "{{count}} 个活跃举措，无上限",
-      "triageNoLimit_other": "当前有 {{count}} 个活跃举措。请据此权衡。",
-      "initiative": "举措",
+      "activeNoLimit": "{{count}} 个活跃重点项目，无上限",
+      "triageNoLimit_other": "当前有 {{count}} 个活跃重点项目。请据此权衡。",
+      "initiative": "重点项目",
       "initiativeNone": "无",
-      "meetingInitiatives": "举措"
+      "meetingInitiatives": "重点项目"
     },
     "weekly": {
       "noteHint": "根据本周的结论、决议和问题，写给领导层的周报。",
@@ -1483,7 +1483,7 @@
         "new": "新建小组",
         "name": "名称",
         "label": "标签",
-        "newLabel": "用此名称新建标签",
+        "newLabel": "(用此名称新建标签)",
         "labelHint": "带有此标签的任务就是该小组的一项行动。",
         "people": "人员，按汇报顺序排列",
         "earlier": "上移 {{name}}",
@@ -1612,7 +1612,7 @@
       "thisQuarter": "本季度",
       "lastQuarter": "上季度",
       "empty": "本季度没有记录。价值记录、决议和结论会显示在这里。",
-      "growth": "成长（仅出现在复制内容中）",
+      "growth": "个人成长（仅出现在复制内容中）",
       "growthPlaceholder": "你学到或有所进步的一件事",
       "copy": "复制",
       "print": "打印"
@@ -1668,10 +1668,10 @@
       "nobody": "暂无负责人",
       "parked": "已搁置",
       "closed": "已关闭",
-      "rank": "举措 {{rank}}",
+      "rank": "重点项目 {{rank}}",
       "sponsor": "发起人",
       "owner": "负责人",
-      "ready": "就绪 {{done}}/{{total}}",
+      "ready": "已准备 {{done}}/{{total}}",
       "parkedReason": "已搁置：{{reason}}",
       "agreed": "于 {{on}} 约定",
       "agreedWith": "于 {{on}} 与 {{name}} 约定",
@@ -1692,7 +1692,7 @@
       "edit": "编辑会议",
       "new": "新建会议",
       "name": "名称",
-      "people": "人员，按轮次顺序排列",
+      "people": "人员，按开会时轮到的顺序",
       "someone": "某人",
       "earlier": "上移",
       "later": "下移",
@@ -1707,11 +1707,11 @@
       }
     },
     "park": {
-      "label": "搁置一个举措",
+      "label": "搁置一个重点项目",
       "atCap": "已达上限：请先搁置一个",
       "title": "搁置 {{name}}",
-      "intro": "在重新变为活跃之前，其任务会一直等待。原因会随举措一起保存。",
-      "initiative": "举措",
+      "intro": "在重新变为活跃之前，其任务会一直等待。原因会随重点项目一起保存。",
+      "initiative": "重点项目",
       "choose": "选择一个要搁置的",
       "whyPlaceholder": "原因（可选）",
       "reason": "原因",
@@ -1782,7 +1782,7 @@
       "notes": "备注",
       "starters": {
         "next": "下一步行动",
-        "waiting": "等待中",
+        "waiting": "等待事项",
         "quick": "快速搞定",
         "flagged": "标记任务（按项目）"
       },
@@ -1824,12 +1824,12 @@
       "status": "状态",
       "active": "活跃",
       "onHold": "搁置",
-      "initiative": "举措",
-      "makeInitiative": "将此项设为举措",
+      "initiative": "重点项目",
+      "makeInitiative": "设为重点项目",
       "makeActive": "设为活跃",
       "park": "搁置",
       "closeDone": "关闭（已完成）",
-      "notInitiative": "不再作为举措"
+      "notInitiative": "取消重点项目身份"
     },
     "batch": {
       "none": "无",
@@ -1906,14 +1906,14 @@
     },
     "portfolio": {
       "undo": "撤销",
-      "fallbackTitle": "举措",
-      "isInitiative": "{{title}} 已成为举措",
+      "fallbackTitle": "重点项目",
+      "isInitiative": "{{title}} 已成为重点项目",
       "saved": "已保存",
       "movedTo": "已将 {{title}} 移至第 {{position}} 位",
       "parked": "{{title}} 已搁置",
       "activeAgain": "{{title}} 已恢复活跃",
       "closed": "{{title}} 已关闭",
-      "noLonger": "{{title}} 不再是举措",
+      "noLonger": "{{title}} 不再是重点项目",
       "valueNoted": "价值已记录",
       "decisionNoted": "决议已记录",
       "noted": "已记录"
@@ -1955,20 +1955,6 @@
       "hidden_other": "还有 {{count}} 项任务尚不可执行。",
       "showRemaining": "显示其余任务"
     },
-    "weeklySteps": {
-      "verdicts": "别人对你许下、已经到期的承诺：已交付、尚未完成，或给出其他结论。",
-      "unsent": "会议中已商定、但尚未通过纪要发送的内容。",
-      "escalations": "已经起草、或已列入议程的升级事项，以及别人还没给出的决定。",
-      "portfolio": "未就绪、超出上限或没有可执行任务的举措。",
-      "portfolioLogged_other": "未就绪、超出上限或没有可执行任务的举措。不过还是记录了 {{count}} 项任务。",
-      "value": "本周已关闭、但还没记录其价值的举措。",
-      "review": "执行回顾",
-      "steps": "执行步骤",
-      "done": "已完成",
-      "notDone": "未完成",
-      "open": "打开",
-      "markDone": "标为完成"
-    },
     "triage": {
       "replyAccept": "谢谢。“{{title}}”将纳入{{initiative}}。",
       "replyAcceptRank": "谢谢。“{{title}}”将纳入{{initiative}}，是我们优先事项中的第 {{rank}} 位。",
@@ -1982,16 +1968,16 @@
       "copied": "回复已复制",
       "label": "请求",
       "title": "请求：{{title}}",
-      "capped": "{{cap}} 个举措中已有 {{active}} 个处于活跃状态。请权衡后再决定。",
-      "ready": "就绪 {{done}}/9",
-      "none": "暂无举措。",
+      "capped": "{{cap}} 个重点项目中已有 {{active}} 个处于活跃状态。请权衡后再决定。",
+      "ready": "已准备 {{done}}/9",
+      "none": "暂无重点项目。",
       "whatToDo": "如何处理",
       "accept": "接受",
       "delegate": "转交",
       "decline": "拒绝",
       "ask": "询问发起人",
-      "initiative": "举措",
-      "chooseInitiative": "选择举措",
+      "initiative": "重点项目",
+      "chooseInitiative": "选择重点项目",
       "person": "人员",
       "toWhom": "转交给谁",
       "whyPlaceholder": "原因（可选）",
@@ -2005,7 +1991,7 @@
       "emptySubtitle": "用 Ctrl+Shift+F 或从任务菜单标记任务"
     },
     "waitingView": {
-      "title": "等待中",
+      "title": "等待事项",
       "emptyTitle": "没有等待的事项",
       "emptySubtitle": "例如输入“小王: 把方案发给我”，就能记下小王答应你的事",
       "open": "打开 {{name}}"
@@ -2038,10 +2024,10 @@
     "portfolioView": {
       "title": "项目组合",
       "someone": "某人",
-      "capAgreed": "{{cap}} 个中 {{active}} 个活跃，已约定",
-      "capNotAgreed": "{{cap}} 个中 {{active}} 个活跃，尚未约定",
-      "atCap": "已达上限：开始新举措前请先搁置一个",
-      "none": "暂无举措。打开项目菜单并选择“将此项设为举措”。",
+      "capAgreed": "{{cap}} 个中 {{active}} 个活跃，已约定重点项目的并行上限",
+      "capNotAgreed": "{{cap}} 个中 {{active}} 个活跃，重点项目的并行上限尚未约定",
+      "atCap": "已达上限：开始新的重点项目前请先搁置一个",
+      "none": "暂无重点项目。打开项目菜单并选择“设为重点项目”。",
       "owner": "负责人 {{name}}",
       "noOwner": "无负责人",
       "moveUp": "上移",
@@ -2059,11 +2045,11 @@
       "copied": "单页摘要已复制",
       "copyOnePager": "复制单页摘要",
       "print": "打印",
-      "escalations": "升级事项",
-      "noEscalations": "无。一项承诺两次落空后，会在这里起草升级事项。",
+      "escalations": "上报事项",
+      "noEscalations": "无。一项承诺两次落空后，会在这里起草上报事项。",
       "draftSince": "草稿，自 {{date}} 起",
       "agendaSince": "已列入议程，自 {{date}} 起",
-      "resolvedMessage": "升级事项已解决",
+      "resolvedMessage": "上报事项已解决",
       "decisionPlaceholder": "决定了什么",
       "decision": "决议",
       "onAgendaMessage": "已列入发起人议程",
@@ -2240,7 +2226,7 @@
   "system": {
     "notifications": {
       "testTitle": "Vicu — 测试通知",
-      "testBody": "通知工作正常！你会在设定的时间收到任务提醒。",
+      "testBody": "哦耶，通知工作正常啦！你会在设定的时间收到任务提醒。",
       "planNudgeTitle": "规划明天",
       "planNudgeBody": "在“计划我的一天”中安排好明天。",
       "routineFollowUpTitle": "仍待完成：{{name}}",
@@ -2378,7 +2364,7 @@
     },
     "dictation": {
       "micAtLimit": "已达到最大时长，麦克风已关闭。",
-      "dumpFailedKept": "随心记录无法整理。已保留。",
+      "dumpFailedKept": "思绪倾泻无法整理。已保留。",
       "tasksFailedKept": "无法生成任务。文字记录已保留。",
       "nothingToAdd": "无可添加内容",
       "planSummary": "{{projects}} 和 {{tasks}}",
@@ -2386,8 +2372,8 @@
       "tasksToCheck_other": "{{count}} 项任务待确认",
       "listeningDump": "正在聆听。想聊多久都行；点击“整理”前不会发送任何内容。",
       "listeningCards": "正在聆听。说出你的任务；停顿后它们会以卡片形式出现。",
-      "dumpOn": "随心记录已开启。点击“整理”前不会发送任何内容。",
-      "dumpOff": "随心记录已关闭。每停顿一次，你说的话就会变成任务卡片。",
+      "dumpOn": "思绪倾泻已开启。点击“整理”前不会发送任何内容。",
+      "dumpOff": "思绪倾泻已关闭。每停顿一次，你说的话就会变成任务卡片。",
       "projectsLimit": "新项目超过 {{max}} 个，多出的已忽略",
       "projectNoName": "已跳过一个无名称的新项目",
       "parentMissingNamed": "“{{title}}”：未找到其父项目，因此放在顶层",
@@ -2406,11 +2392,11 @@
       "applyFailed": "无法应用此变更。"
     },
     "brainDump": {
-      "title": "随心记录",
+      "title": "思绪倾泻",
       "noteOn": "畅所欲言。点击“整理”前不会发送任何内容；随后一切将被整理为项目、子项目、任务、子任务和备注。",
-      "noteOff": "每停顿一次，你说的话就会变成任务卡片。开启“随心记录”就能一直说下去，最后再统一整理。",
+      "noteOff": "每停顿一次，你说的话就会变成任务卡片。开启“思绪倾泻”就能一直说下去，最后再统一整理。",
       "full": "已达到最大长度（{{max}} 个字符），麦克风已关闭。",
-      "dumpLabel": "你的随心记录",
+      "dumpLabel": "你的思绪倾泻",
       "dumpPlaceholder": "把脑子里的事情按任意顺序说出来或写下来。",
       "updateLabel": "说出或输入要改的内容，或要补充的内容，然后点击“更新”",
       "updatePlaceholder": "把“储物棚”里的任务移到“家”，再添加：预约牙医",
@@ -2507,16 +2493,16 @@
       "projectNotCreated": "无法创建项目“{{title}}”，因此没有添加任何内容。{{message}}",
       "stepsFor": "“{{title}}”的步骤",
       "listening": "正在聆听…",
-      "brainDump": "随心记录",
+      "brainDump": "思绪倾泻",
       "dictateTasks": "听写任务",
       "organizing": "正在整理…",
       "makingTasks": "正在生成任务…",
-      "dumpFailed": "无法整理随心记录",
+      "dumpFailed": "无法整理思绪倾泻",
       "tasksFailed": "无法生成任务",
       "nothingToAdd": "没有可以添加的内容",
       "projectsAndTasks": "{{projects}}，{{tasks}}",
       "addTask_other": "添加 {{count}} 项任务",
-      "dialogBrainDump": "随心记录",
+      "dialogBrainDump": "思绪倾泻",
       "dialogDictated": "听写的任务",
       "close": "关闭",
       "pauseHint": "停顿后任务会以卡片形式出现；继续说话可添加更多或进行修改。",
@@ -2528,8 +2514,8 @@
       "edit": "编辑",
       "addAsOne": "作为单条任务添加",
       "retry": "重试",
-      "backToDumpTitle": "停止整理并返回随心记录",
-      "backToDump": "返回随心记录",
+      "backToDumpTitle": "停止整理并返回思绪倾泻",
+      "backToDump": "返回思绪倾泻",
       "cancel": "取消",
       "organize": "整理",
       "done": "完成",
@@ -2540,7 +2526,7 @@
       "micTurnOn": "打开麦克风，用语音添加或修改任务",
       "heardStarting": "正在启动…",
       "heardDumpCards": "继续说：你说的话会先留在下方，点击“更新”后再一起处理。",
-      "heardDump": "继续说：每停顿一次，你说的话就会加入随心记录",
+      "heardDump": "继续说：每停顿一次，你说的话就会加入思绪倾泻",
       "heardCards": "继续说以添加或修改任务，例如“把第一项改到周五”",
       "heardSay": "说出你的任务，例如“买牛奶，周五叫水管工”",
       "cardTitle": "标题",
@@ -2731,7 +2717,7 @@
       "stepLeftovers": "遗留任务",
       "stepChoose": "选择",
       "stepArrange": "安排",
-      "stepReady": "就绪",
+      "stepReady": "已就绪",
       "leftoversNote": "这些是之前未完成的任务，不会自动移动，请逐条决定，或直接跳过。",
       "applySuggestions_other": "应用 AI 的 {{count}} 条建议",
       "nothingLeft": "没有遗留任务。",
@@ -2750,7 +2736,7 @@
       "focusBlock": "专注时间段 · {{length}}",
       "added": "已添加",
       "add": "添加",
-      "focusNote": "用来推进最重要举措的任务：{{tasks}}",
+      "focusNote": "用来推进最靠前的重点项目的任务：{{tasks}}",
       "nothingYet": "还没有安排。",
       "suggested": "AI 建议",
       "inbox": "待整理",
@@ -2808,7 +2794,7 @@
       "workStart": "工作开始时间",
       "to": "至",
       "workEnd": "工作结束时间",
-      "workHoursNote": "用于计算空闲时间、自动排入空闲时段和“计划我的一天”。该设置会同步至你的其他设备。",
+      "workHoursNote": "用于计算空闲时间、任务自动排入空闲时段和“计划我的一天”这些功能。该设置会同步至你的其他设备。",
       "nudge": "提醒我计划明天",
       "askAt": "提醒时间",
       "showRoutines": "在时间轴上显示例行任务"
@@ -2817,7 +2803,7 @@
   "calendars": {
     "feeds": {
       "events": "日程",
-      "eventsNote": "你没空的时段，例如每周的主管电话会。在时间轴上拖动并选择“日程”即可添加。只显示在“计划”中，并同步到你的设备。",
+      "eventsNote": "标记你没空完成任务的时段，例如每周的例会。在“计划”中的时间轴上拖动并选择“日程”即可添加。这会同步到你的各个设备。",
       "allDay": "全天",
       "timeLength": "{{time}}，{{length}}",
       "deleteEvent": "删除 {{title}}",
@@ -2853,7 +2839,7 @@
       "manage": "管理",
       "calendars": "日历",
       "readAllAgain": "重新读取所有日历",
-      "calendarsNote": "这些日历里的日程会显示在时间轴上，并计入忙碌时间。只在这台设备上读取，绝不会修改它们。",
+      "calendarsNote": "这些日历里的日程会显示在时间轴上，并计入忙碌时间。日历不会被修改或者同步到其他设备。",
       "addCalendar": "添加日历"
     },
     "add": {
@@ -2958,7 +2944,7 @@
       "passwordLogin": "使用你的账号密码登录。",
       "totp": "输入二步验证码。",
       "apiToken": "输入 API 令牌以连接。",
-      "project": "选择用作“待整理”的项目。"
+      "project": "选择用作“待整理” (Inbox) 的项目。"
     },
     "serverUrl": "服务器 URL",
     "checking": "检查中…",
@@ -3185,7 +3171,7 @@
     "stepNotDone": "未完成",
     "open": "打开",
     "markDone": "标为完成",
-    "startBrainDump": "开始随心记录",
+    "startBrainDump": "开始思绪倾泻",
     "addedToInbox": "已添加到“待整理”",
     "addToInbox": "添加到“待整理”",
     "nothingFinished": "最近 7 天没有完成任何任务。",
@@ -3247,12 +3233,12 @@
     },
     "inbox": {
       "sortTasks": "调整“待整理”任务的顺序",
-      "sortInbox": "梳理“待整理”的任务",
+      "sortInbox": "梳理一下",
       "title": "待整理",
       "archivedTitle": "“待整理”项目已归档",
       "emptyTitle": "“待整理”中没有内容",
       "archivedSubtitle": "请在设置中选择一个可用的项目作为“待整理”",
-      "emptySubtitle": "在此添加的任务稍后会进行整理"
+      "emptySubtitle": "还没分到具体项目的任务会先放在这里，以待进一步梳理"
     },
     "logbook": {
       "title": "完成记录",
@@ -3860,7 +3846,7 @@
       "label": "标签建议"
     },
     "enterTitle": "输入任务标题",
-    "initiativeNotReady": "这个举措还没就绪（{{done}}/{{total}}）。仍要记录这项任务吗？",
+    "initiativeNotReady": "此重点项目尚未准备就绪（{{done}}/{{total}}）。仍要记录这项任务吗？",
     "logAnyway": "仍要记录"
   },
   "editor": {
@@ -4131,7 +4117,7 @@
       "sortTasks": "任务排序",
       "type": "类型",
       "status": "状态",
-      "initiative": "举措",
+      "initiative": "重点项目",
       "setAsInbox": "设为“待整理”项目",
       "review": "回顾",
       "includeInReview": "纳入回顾",
@@ -4298,7 +4284,7 @@
       "newEvent": "新建日程",
       "sayTask": "语音添加任务",
       "dictate": "听写任务",
-      "brainDump": "随心记录",
+      "brainDump": "思绪倾泻",
       "ask": "向 Vicu 提问",
       "makeTasks": "从文本生成任务",
       "refresh": "刷新",
@@ -4389,9 +4375,9 @@
       "delete": "删除"
     },
     "pro": {
-      "standardWork": "标准作业",
+      "standardWork": "管理工作标准化",
       "flagged": "已标记",
-      "waitingOn": "等待中",
+      "waitingOn": "等待事项",
       "people": "人员",
       "portfolio": "项目组合",
       "sponsorDesk": "发起人工作台"
