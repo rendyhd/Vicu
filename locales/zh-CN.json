@@ -140,9 +140,9 @@
       "urgentNote": "选中的操作会排在任务右键菜单的最上面。"
     },
     "parser": {
-      "title": "任务解析器",
-      "parse": "从文本中解析任务信息",
-      "parseNote": "从你的输入中提取标签、项目、优先级、日期和重复规则",
+      "title": "任务输入解析",
+      "parse": "自动解析任务信息",
+      "parseNote": "从你输入的任务标题中提取标签、项目、优先级、日期和重复规则",
       "syntaxMode": "语法模式",
       "todoistNote": "沿用你熟悉的 Todoist 风格前缀",
       "vikunjaNote": "采用原生的 Vikunja 风格前缀",
@@ -864,8 +864,8 @@
       }
     },
     "whenChoices": {
-      "title": "时间选项",
-      "note": "决定时间相关面板提供哪些快捷选项，这会在所有设备上生效。在新建任务或快速录入时，也能直接在输入框中使用这些关键词，例如“tomorrow morning”。",
+      "title": "日期与时间选项",
+      "note": "决定时间相关面板提供哪些快捷选项，这会在所有设备上生效。在新建任务或快速录入时，也能直接在输入框中使用这些时间快捷选项关键词，例如“tomorrow morning”。",
       "times": "常用时刻",
       "name": "名称",
       "timeOf": "{{name}} 的时间",
@@ -874,7 +874,7 @@
       "removeUnnamed": "移除此时间",
       "newTimeName": "时间 {{number}}",
       "addTime": "添加时间",
-      "days": "日期选项",
+      "days": "时间快捷选项",
       "daysLimit": "（最多 {{max}} 项，按列表顺序）",
       "moveUp": "上移 {{label}}",
       "moveDown": "下移 {{label}}",
@@ -1403,9 +1403,9 @@
       "checked": "已跟进",
       "checkedToast": "已标记为已跟进：{{title}}",
       "open": "打开",
-      "recapWeekly": "纪要未复制：{{group}} 周会，{{date}}",
-      "recapStandup": "纪要未复制：{{group}} 站会，{{date}}",
-      "openRecap": "打开纪要",
+      "recapWeekly": "会议纪要未复制：{{group}} 周会，{{date}}",
+      "recapStandup": "会议纪要未复制：{{group}} 站会，{{date}}",
+      "openRecap": "打开会议纪要",
       "note": "该写周报了",
       "writeIt": "去撰写",
       "promise": {
@@ -1440,8 +1440,8 @@
       "reliability_other": "最近 {{count}} 次会议：{{total}} 项中 {{onTime}} 项按时完成，{{late}} 项逾期，{{pastDue}} 项已逾期仍未完成。",
       "reliabilityMore": "{{dropped}} 项已放弃，{{takenOver}} 项由你完成。",
       "sessions": "历史会议",
-      "recapNotCopied": "纪要未复制",
-      "scoreHint": "你给本次会议打的分数，不会随纪要复制给别人。",
+      "recapNotCopied": "会议纪要未复制",
+      "scoreHint": "你给本次会议打的分数，不会随会议纪要复制给别人。",
       "kind": {
         "weekly": "周会",
         "standup": "站会"
@@ -1564,7 +1564,7 @@
         "later": "稍后",
         "copy": "复制",
         "copyMarkdown": "复制为 Markdown",
-        "copied_other": "纪要已复制；{{count}} 项行动已标记为已发送",
+        "copied_other": "会议纪要已复制；{{count}} 项行动已标记为已发送",
         "undo": "撤销"
       }
     },
@@ -1637,7 +1637,7 @@
       "nothingToImport": "AI 助手没有找到可导入的内容。",
       "added_other": "已添加 {{count}} 项",
       "undo": "撤销",
-      "recap": "纪要",
+      "recap": "沟通纪要",
       "stoppedWith": "导入已停止：{{message}}",
       "stopped": "导入已停止",
       "title": "导入",
@@ -1861,9 +1861,9 @@
       "add": "添加"
     },
     "recap": {
-      "copiedSent_other": "纪要已复制；{{count}} 项已标记为已发送",
-      "copied": "纪要已复制",
-      "title": "纪要",
+      "copiedSent_other": "沟通纪要已复制；{{count}} 项已标记为已发送",
+      "copied": "沟通纪要已复制",
+      "title": "沟通纪要",
       "from": "从",
       "to": "至",
       "whatIOwe": "我向对方承诺的",
@@ -1993,7 +1993,7 @@
     "waitingView": {
       "title": "等待事项",
       "emptyTitle": "没有等待的事项",
-      "emptySubtitle": "例如输入“小王: 把方案发给我”，就能记下小王答应你的事",
+      "emptySubtitle": "例如任务标题中输入“小王: 把方案发给我”，就能解析出人员“小王”，记下小王答应你的事并存入等待事项",
       "open": "打开 {{name}}"
     },
     "peopleView": {
@@ -2015,7 +2015,7 @@
       "agendaCopied": "议程已复制",
       "copiedForCopilot": "已为 Copilot 复制未完成的承诺",
       "copyAgenda": "复制议程",
-      "recap": "纪要",
+      "recap": "沟通纪要",
       "copyForCopilot": "为 Copilot 复制",
       "nextOneOnOne": "下次 1:1",
       "youOwe": "你答应 {{name}} 的事",
@@ -2090,7 +2090,7 @@
       "mine": "我的",
       "add": "添加",
       "keys": "Enter：下一步。S：跳过。A：缺席。在承诺上按 1 到 6 给出结论。",
-      "everyone": "所有人都已轮到。结束会议以撰写纪要。"
+      "everyone": "所有人都已轮到。结束会议即可生成沟通纪要。"
     }
   },
   "proText": {
@@ -3017,7 +3017,7 @@
       "color": "颜色",
       "useColor": "使用{{color}}",
       "schedule": "重复方式",
-      "onSchedule": "按日期",
+      "onSchedule": "固定日程",
       "afterCompletion": "完成后",
       "scheduleNote": "无论上次是否完成，都会在你选择的日期重复。",
       "afterCompletionNote": "在你完成后经过指定天数再次出现。",
@@ -3288,7 +3288,7 @@
       "title": "今日",
       "overdue": "已逾期",
       "emptyTitle": "没有待办",
-      "emptySubtitle": "今天没有到期任务"
+      "emptySubtitle": "今天没有即将到期的任务"
     },
     "upcoming": {
       "title": "即将到来",
@@ -4278,7 +4278,7 @@
       "focus": "聚焦",
       "importNotes": "导入会议笔记",
       "askCopilot": "向 Copilot 提问",
-      "recap": "纪要",
+      "recap": "沟通纪要",
       "proSettings": "Pro 设置",
       "newTask": "新建任务",
       "newEvent": "新建日程",
