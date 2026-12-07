@@ -46,6 +46,7 @@ function userConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     show_today_overdue_badge: true,
     show_project_progress: false,
     show_project_task_count: true,
+    include_subproject_task_count: true,
     notifications_enabled: true,
     notifications_daily_reminder_time: '07:30',
     notifications_sound: false,
@@ -95,6 +96,7 @@ const PREFERENCE_KEYS = [
   'show_today_overdue_badge',
   'show_project_progress',
   'show_project_task_count',
+  'include_subproject_task_count',
   'notifications_enabled',
   'notifications_daily_reminder_time',
   'notifications_sound',
@@ -494,6 +496,22 @@ describe('show_project_task_count', () => {
   it('is changed by a patch without touching the progress rings', () => {
     const before = userConfig({ show_project_progress: false })
     const after = applyConfigPatch(before, { show_project_task_count: true })
+    expect(after.show_project_task_count).toBe(true)
+    expect(after.show_project_progress).toBe(false)
+  })
+})
+
+describe('include_subproject_task_count', () => {
+  it('is off unless the config says true', () => {
+    expect(normalizeConfig({}).include_subproject_task_count).toBe(false)
+    expect(normalizeConfig({ include_subproject_task_count: 'yes' }).include_subproject_task_count).toBe(false)
+    expect(normalizeConfig({ include_subproject_task_count: true }).include_subproject_task_count).toBe(true)
+  })
+
+  it('is changed by a patch without touching show_project_task_count or progress rings', () => {
+    const before = userConfig({ show_project_progress: false, show_project_task_count: true, include_subproject_task_count: false })
+    const after = applyConfigPatch(before, { include_subproject_task_count: true })
+    expect(after.include_subproject_task_count).toBe(true)
     expect(after.show_project_task_count).toBe(true)
     expect(after.show_project_progress).toBe(false)
   })

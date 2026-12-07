@@ -224,6 +224,7 @@ export function normalizeConfig(raw: Record<string, unknown>): AppConfig {
       : undefined,
     show_project_progress: raw.show_project_progress !== false,
     show_project_task_count: raw.show_project_task_count === true,
+    include_subproject_task_count: raw.include_subproject_task_count === true,
     // Obsidian
     obsidian_mode: raw.obsidian_mode === 'off' || raw.obsidian_mode === 'always' ? raw.obsidian_mode : 'ask',
     obsidian_api_key: typeof raw.obsidian_api_key === 'string' ? raw.obsidian_api_key : '',

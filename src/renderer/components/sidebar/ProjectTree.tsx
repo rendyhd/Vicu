@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronRight, FolderOpen, MoreHorizontal, RotateCcw } from 'lucide-react'
 import { buildProjectTree, useProjects, type ProjectTreeNode } from '@/hooks/use-projects'
 import { useOpenTaskCounts } from '@/hooks/use-project-progress'
+import { subtreeOpenCounts } from '@/lib/project-progress'
 import { useCollapsedCategories, useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
 import { useProjectCategories } from '@/hooks/use-project-categories'
 import { useAppConfig } from '@/hooks/use-app-config'
@@ -191,6 +192,7 @@ export function ProjectTree() {
   const { data: config, isLoading: configLoading } = useAppConfig()
   const showProgress = config?.show_project_progress !== false
   const showCount = config?.show_project_task_count === true
+  const includeSubprojectCount = config?.include_subproject_task_count === true
 
   // The top-level projects come from the category layout (cross-app semantics 13.2: the Inbox's
   // subprojects are top-level too), each drawn with its subtree.
@@ -212,6 +214,10 @@ export function ProjectTree() {
         ? categoryHeaderListed({ listed: group.nodes.length, total: group.total, mode: workMode, focusActive: !!shownProjects })
         : group.nodes.length > 0))
   }, [layout, nodesById, shownProjects, workShown, workMode])
+  const displayCounts = useMemo(() => {
+    if (!showCount || !includeSubprojectCount || !openCounts) return openCounts
+    return subtreeOpenCounts(groups.flatMap((group) => group.nodes), openCounts)
+  }, [showCount, includeSubprojectCount, openCounts, groups])
   const archived = data?.archived ?? []
 
   const openMenu = (project: Project, at: { point: { x: number; y: number } } | { anchor: HTMLElement }, opener: HTMLElement | null) => {
@@ -244,6 +250,7 @@ export function ProjectTree() {
       key={node.id}
       node={node}
       openCounts={openCounts}
+      displayCounts={displayCounts}
       showProgress={showProgress}
       showCount={showCount}
       collapsed={collapsed}

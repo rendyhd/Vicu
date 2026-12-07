@@ -406,6 +406,8 @@ export interface AppConfig {
   show_project_progress?: boolean
   /** Each project's number of open tasks in the sidebar, beside the ring when both are on. Missing means off. */
   show_project_task_count?: boolean
+  /** Whether a project's sidebar task count includes open tasks in its subprojects. Missing means off. */
+  include_subproject_task_count?: boolean
   // Obsidian
   obsidian_mode?: 'off' | 'ask' | 'always'
   obsidian_api_key?: string

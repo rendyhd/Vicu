@@ -37,6 +37,8 @@ interface ProjectTreeItemProps {
   depth?: number
   /** Open tasks per project id (null while loading): the open side of every ring. */
   openCounts: ReadonlyMap<number, number> | null
+  /** Open counts shown on rows (per-project, or rolled up through subprojects when enabled). */
+  displayCounts: ReadonlyMap<number, number> | null
   /** Whether rings are drawn at all (Settings); off, no done count is asked for either. */
   showProgress: boolean
   /** Whether each row shows its number of open tasks (Settings), independent of the rings. */
@@ -58,6 +60,7 @@ export function ProjectTreeItem(props: ProjectTreeItemProps) {
     node,
     depth = 0,
     openCounts,
+    displayCounts,
     showProgress,
     showCount,
     collapsed,
@@ -81,7 +84,7 @@ export function ProjectTreeItem(props: ProjectTreeItemProps) {
   // Without its icon the name starts where the folder would be (cross-app semantics 11.3).
   const showIcon = !useProjectsWithoutIcon().has(node.id)
   const progress = useProjectProgress(node.id, openCounts, showProgress)
-  const openCount = showCount ? shownOpenCount(openCounts, node.id) : null
+  const openCount = showCount ? shownOpenCount(displayCounts, node.id) : null
   const renaming = renamingId === node.id
   const menuOpen = menuOpenFor === node.id
 

@@ -704,6 +704,7 @@
         "title": "Display",
         "progress": "Show project progress in the sidebar",
         "taskCount": "Show task count in the sidebar",
+        "includeSubprojectCount": "Include subprojects in task count",
         "showDone": "Show completed tasks",
         "showDoneNote": "Each project ends with a Completed row you can open.",
         "anytimeExcludeDated": "Hide dated tasks in Anytime",

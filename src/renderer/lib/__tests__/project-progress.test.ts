@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toggleCollapsed } from '../../hooks/use-sidebar-collapsed'
-import { openCountsByProject, openTaskCountLabel, progressLabel, projectProgress, shownOpenCount } from '../project-progress'
+import { openCountsByProject, openTaskCountLabel, progressLabel, projectProgress, shownOpenCount, subtreeOpenCounts } from '../project-progress'
 
 describe('openCountsByProject', () => {
   it('counts open tasks per project and ignores done ones', () => {
@@ -51,6 +51,46 @@ describe('shownOpenCount', () => {
   it('reads as plain words', () => {
     expect(openTaskCountLabel(1)).toBe('1 open task')
     expect(openTaskCountLabel(3)).toBe('3 open tasks')
+  })
+})
+
+describe('subtreeOpenCounts', () => {
+  const tree = [
+    {
+      id: 1,
+      children: [
+        { id: 2, children: [{ id: 3, children: [] }] },
+        { id: 4, children: [] },
+      ],
+    },
+    { id: 5, children: [{ id: 6, children: [] }] },
+  ]
+
+  it('sums open tasks across a project and all its descendants', () => {
+    const counts = new Map([[1, 1], [2, 2], [3, 3], [4, 4]])
+    const totals = subtreeOpenCounts(tree, counts)
+    expect(totals.get(3)).toBe(3)
+    expect(totals.get(4)).toBe(4)
+    expect(totals.get(2)).toBe(5)
+    expect(totals.get(1)).toBe(10)
+  })
+
+  it('counts descendant tasks even when the parent itself has none, and hides empty subtrees', () => {
+    const counts = new Map([[3, 2]])
+    const totals = subtreeOpenCounts(tree, counts)
+    expect(shownOpenCount(totals, 1)).toBe(2)
+    expect(shownOpenCount(totals, 2)).toBe(2)
+    expect(shownOpenCount(totals, 3)).toBe(2)
+    expect(shownOpenCount(totals, 4)).toBeNull()
+    expect(shownOpenCount(totals, 5)).toBeNull()
+    expect(shownOpenCount(totals, 6)).toBeNull()
+  })
+
+  it('ignores projects not in the tree (such as archived or filtered-out subprojects)', () => {
+    const counts = new Map([[1, 1], [99, 7]])
+    const totals = subtreeOpenCounts(tree, counts)
+    expect(totals.get(1)).toBe(1)
+    expect(totals.has(99)).toBe(false)
   })
 })
 

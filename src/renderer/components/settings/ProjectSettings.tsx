@@ -609,6 +609,15 @@ export function ProjectSettings({ config, onChange }: ProjectSettingsProps) {
           />
           <span className="text-sm text-[var(--text-primary)]">{t('settings.projects.display.taskCount')}</span>
         </label>
+        {config.show_project_task_count === true && (
+          <label className="ml-6 mt-2 flex cursor-pointer items-center gap-2">
+            <Checkbox
+              checked={config.include_subproject_task_count === true}
+              onChange={(event) => onChange({ include_subproject_task_count: event.target.checked })}
+            />
+            <span className="text-sm text-[var(--text-primary)]">{t('settings.projects.display.includeSubprojectCount')}</span>
+          </label>
+        )}
         <TaskOrderSetting />
         <ShowDoneSetting />
         <AnytimeExcludeDatedSetting />

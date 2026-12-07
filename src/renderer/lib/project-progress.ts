@@ -9,6 +9,11 @@ export interface ProjectProgress {
   fraction: number
 }
 
+export interface ProjectCountNode {
+  id: number
+  children: ReadonlyArray<ProjectCountNode>
+}
+
 /** Open (not done) tasks per project id. Tasks that are done are ignored. */
 export function openCountsByProject(tasks: ReadonlyArray<{ project_id: number; done: boolean }>): Map<number, number> {
   const counts = new Map<number, number>()
@@ -17,6 +22,31 @@ export function openCountsByProject(tasks: ReadonlyArray<{ project_id: number; d
     counts.set(task.project_id, (counts.get(task.project_id) ?? 0) + 1)
   }
   return counts
+}
+
+/**
+ * Open task counts rolled up through the project tree: each project's count is its own open tasks
+ * plus every descendant's in `roots`. Only active, listed projects are in `roots`, so archived
+ * subprojects (and subprojects hidden by Focus or Work mode) are never counted.
+ */
+export function subtreeOpenCounts(
+  roots: ReadonlyArray<ProjectCountNode>,
+  openCounts: ReadonlyMap<number, number>,
+): Map<number, number> {
+  const totals = new Map<number, number>()
+  const visit = (node: ProjectCountNode, visiting: Set<number>): number => {
+    const cached = totals.get(node.id)
+    if (cached !== undefined) return cached
+    if (visiting.has(node.id)) return 0
+    visiting.add(node.id)
+    let sum = openCounts.get(node.id) ?? 0
+    for (const child of node.children) sum += visit(child, visiting)
+    visiting.delete(node.id)
+    totals.set(node.id, sum)
+    return sum
+  }
+  for (const root of roots) visit(root, new Set())
+  return totals
 }
 
 /** Null when the project has no tasks (a ring would say nothing) or a count is not known yet. */

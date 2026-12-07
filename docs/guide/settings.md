@@ -91,7 +91,7 @@ See [Quick add](guide:quick-add).
 | Project list | Your projects and categories, with **New project** and **New category**, drag to reorder, and each project's menu | Synced |
 | Sort project tasks by | The global order: Due date then manual, Due date then priority, Manual, Priority, Title, Newest first, Oldest first. A project can have its own. | Synced |
 | Show project progress in the sidebar | A ring per project | This device |
-| Show task count in the sidebar | Open tasks per project. Off until you turn it on. | This device |
+| Show task count in the sidebar | Open tasks per project. Off until you turn it on. Turn on **Include subprojects in task count** to include open tasks from subprojects in each parent's total. | This device |
 | Show completed tasks | Each project ends with a Completed row you can open. | Synced |
 | Hide dated tasks in Anytime | Anytime shows only tasks without a due date. | Synced |
 | Enable project review tracking | Turns the review list on | This device |
@@ -190,7 +190,7 @@ Settings are in the drawer. Everything on the phone is per device unless marked.
 | Section | What it holds | Follows you |
 |---|---|---|
 | Inbox Project | **Choose inbox project**, and **Move dated tasks out of Inbox** | Inbox: Synced. The move option: This device |
-| Display | **Task order** (and **Sort tasks** per project), **Subprojects in project views**, **Show project progress**, **Show task count**, **Show completed tasks**, **Hide dated tasks in Anytime** | Order, Show completed tasks and Hide dated tasks in Anytime: Synced. The rest: This device |
+| Display | **Task order** (and **Sort tasks** per project), **Subprojects in project views**, **Show project progress**, **Show task count** (with **Include subprojects in task count**), **Show completed tasks**, **Hide dated tasks in Anytime** | Order, Show completed tasks and Hide dated tasks in Anytime: Synced. The rest: This device |
 | Review | **Enable project review tracking**, **Default review cadence**, **Exclude Inbox from review**, and the list of excluded projects | This device |
 | Projects, Labels | Your projects (tap to edit, hold to drag, ⋮ for more) and labels | Synced |
 | Custom Lists | Your custom lists, and the import of saved filters | Synced |
