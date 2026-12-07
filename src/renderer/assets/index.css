@@ -82,6 +82,20 @@ html[data-platform="win32"],
 }
 
 /*
+ * A pill choice is a <label> around a `.sr-only` <input> (absolute, no offsets), so the input is
+ * placed at its static position inside its containing block: the nearest positioned ancestor. The
+ * label is static, so that was the AppShell root; with the Settings page scrolled, the input stood
+ * at the label's unscrolled place far down the page, and focusing it (a label click) scrolled the
+ * overflow-hidden root and pushed the whole UI up. 
+ *
+ * Fix: `position: relative` on the label makes it the input's containing block instead, so the
+ * input stays with it and the focus scroll has nothing to do.
+ */
+label:has(> input.sr-only) {
+  position: relative;
+}
+
+/*
  * Reduced motion base layer (card 1.5). Under prefers-reduced-motion: reduce nothing moves, grows
  * or slides: transitions are limited to colour and opacity and last at most --dur-fade-fast, a
  * spinner becomes a slow fade, a pulse stops, and smooth scrolling is off. Transforms still apply, instantly.
