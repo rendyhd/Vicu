@@ -91,7 +91,7 @@ html[data-platform="win32"],
  * Fix: `position: relative` on the label makes it the input's containing block instead, so the
  * input stays with it and the focus scroll has nothing to do.
  */
-label:has(> input.sr-only) {
+:where(label:has(> input.sr-only)) {
   position: relative;
 }
 
