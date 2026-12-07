@@ -241,3 +241,28 @@ describe('planPastedTask and the default reminder', () => {
     expect(planPastedTask('Call mom tomorrow', context({ defaultReminder: { notifications_default_reminder_offset: 0 } }))!.payload.reminders).toBeUndefined()
   })
 })
+
+describe('planPastedTask with Pro phrases', () => {
+  const proConfig = { enabled: true, syntaxMode: 'todoist' as const, bangToday: true, locale: 'en-US', pro: true }
+  const people = [{ id: 31, title: 'Jan de Vries', aliases: [] }]
+
+  it('writes start_date for "starts [date]" and keeps unknown $Name and req: in the title', () => {
+    const plan = planPastedTask('Jan: Write report starts monday !flag ~30m', context({ parserConfig: proConfig, people }))!
+    expect(plan.payload.title).toBe('Write report')
+    expect(plan.payload.start_date).toBe(new Date(2026, 9, 12, 0, 0, 0, 0).toISOString())
+    expect(plan.parsed?.flag).toBe(true)
+    expect(plan.parsed?.estimate).toBe(30)
+    expect(plan.parsed?.person).toEqual({ id: 31, mine: false })
+
+    const kept = planPastedTask('req: ask $Lalith about budget', context({ parserConfig: proConfig, people }))!
+    expect(kept.payload.title).toBe('req: ask $Lalith about budget')
+    expect(kept.parsed?.request).toBe(false)
+    expect(kept.parsed?.person).toBeNull()
+  })
+
+  it('lets a time block win over a start date', () => {
+    const plan = planPastedTask('Call Sam starts monday tomorrow at 3pm for 30m', context({ parserConfig: proConfig }))!
+    expect(plan.payload.start_date).toBe(new Date(2026, 9, 7, 15, 0, 0, 0).toISOString())
+    expect(plan.payload.end_date).toBe(new Date(2026, 9, 7, 15, 30, 0, 0).toISOString())
+  })
+})

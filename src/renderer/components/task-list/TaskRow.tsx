@@ -17,7 +17,8 @@ import { useCompletionCollapse } from '@/hooks/use-completion-collapse'
 import { useCompletionPlay } from '@/hooks/use-completion-play'
 import { useConfirmDelete } from '@/hooks/use-confirm-delete'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
-import { dueToday, parsedDue } from '@/lib/due-dates'
+import { useQueryClient } from '@tanstack/react-query'
+import { dueToday } from '@/lib/due-dates'
 import { labelChipStyle } from '@/lib/label-style'
 import { normalizeHex } from '@/lib/constants'
 import { checklistLabel, rowFieldShown, rowLabels, rowProjectSource } from '@/lib/row-anatomy'
@@ -41,7 +42,10 @@ import { stripNoteLink, stripPageLink, extractNoteLinkHtml, extractPageLinkHtml,
 import { useTaskParser } from '@/hooks/use-task-parser'
 import { useLabels } from '@/hooks/use-labels'
 import { useProjects } from '@/hooks/use-projects'
-import { blockFields, extractBangToday, recurrenceToVikunja } from '@/lib/task-parser'
+import { extractBangToday, type TokenType } from '@/lib/task-parser'
+import { applyTitleEditShortcuts } from '@/lib/title-edit-shortcuts'
+import { groupLabelOf, initiativeOfProject, proCaptureOperations } from '@/lib/pro/capture'
+import { useGroups } from '@/hooks/use-groups'
 import { TaskInputParser } from '@/components/task-input/TaskInputParser'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useWorkMode } from '@/hooks/use-work-mode'
@@ -51,12 +55,12 @@ import { WorkMark, useWorkMark } from './WorkMark'
 import { useAvailability, useReasonText } from '@/hooks/use-availability'
 import { usePromiseOf } from '@/hooks/use-promises'
 import { PromiseLine } from '@/components/pro/PromiseLine'
-import { usePersonLabels } from '@/hooks/use-people'
+import { usePeople, usePersonLabels } from '@/hooks/use-people'
 import { PersonMark } from '@/components/pro/PersonMark'
 import { VerdictBar, verdictForKey } from '@/components/pro/VerdictBar'
 import { canSnooze, isSent, readVerdictSnoozes } from '../../../shared/pro/promises'
 import { estimateOf, finalVerdictOf } from '../../../shared/pro/ledger'
-import { useProLedger } from '@/hooks/use-pro-ledger'
+import { currentLedger, useProLedger, writeLedger } from '@/hooks/use-pro-ledger'
 import { formatLength } from '@/lib/planner-timeline'
 import { useDateFormat } from '@/hooks/use-date-format'
 import { formatWeekdayDate } from '../../../shared/date-display'
@@ -208,12 +212,21 @@ interface TaskTitleEditorProps {
   onPasteImages: (images: ClipboardImage[]) => void
 }
 
+const NO_TITLE_PLACES: readonly [] = []
+const TITLE_EDITOR_PARSER_OPTIONS: { suppressTypes: readonly TokenType[]; newPeople: boolean } = {
+  suppressTypes: ['request'],
+  newPeople: false,
+}
+
 const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
   function TaskTitleEditor({ task, onSave, onSubmit, onCancel, onPasteImages }, ref) {
     const { t } = useTranslation()
+    const queryClient = useQueryClient()
     const addLabel = useAddLabel()
     const createLabel = useCreateLabel()
-    const parser = useTaskParser()
+    const parser = useTaskParser(NO_TITLE_PLACES, TITLE_EDITOR_PARSER_OPTIONS)
+    const people = usePeople()
+    const groupLabelIds = useGroups().labelIds
     const { data: allLabels } = useLabels()
     const { data: projectData } = useProjects()
     const projectItems = useMemo(
@@ -255,38 +268,25 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
     const save = useCallback(() => {
       if (!dirtyRef.current) return false
 
-      const changes: Partial<Task> = {}
+      let changes: Partial<Task> = {}
       let nextTitle = title.trim()
       let parsedLabels: string[] = []
+      let personLabelId: number | null = null
+      let proParsed = null
 
       if (parser.parserConfig.enabled && parser.parseResult) {
-        const parsed = parser.parseResult
-        nextTitle = parsed.title.trim()
-
-        if (nextTitle) {
-          if (parsed.dueDate) {
-            // A parsed time ("tomorrow at 3pm") is kept; a bare date is date-only.
-            changes.due_date = parsedDue(parsed.dueDate, parsed.dueHasTime)
-            // "at 4pm for 30m" makes a time block, which holds the time.
-            Object.assign(changes, blockFields(parsed))
-          }
-          if (parsed.priority !== null && parsed.priority > 0) {
-            changes.priority = parsed.priority
-          }
-          if (parsed.recurrence) {
-            const recurrence = recurrenceToVikunja(parsed.recurrence)
-            changes.repeat_after = recurrence.repeat_after
-            changes.repeat_mode = recurrence.repeat_mode
-          }
-          if (parsed.project) {
-            const projectName = parsed.project.toLowerCase()
-            const project = projectData?.flat.find(
-              (candidate) => candidate.title.toLowerCase() === projectName,
-            )
-            if (project) changes.project_id = project.id
-          }
-          parsedLabels = parsed.labels
-        }
+        const applied = applyTitleEditShortcuts({
+          task,
+          parsed: parser.parseResult,
+          projects: projectData?.flat ?? [],
+          pro: parser.parserConfig.pro === true,
+        })
+        if (!applied) return false
+        nextTitle = applied.title
+        changes = applied.changes
+        parsedLabels = applied.labelNames
+        personLabelId = applied.personLabelId
+        if (parser.parserConfig.pro === true) proParsed = parser.parseResult
       } else if (parser.parserConfig.bangToday) {
         const bang = extractBangToday(nextTitle)
         if (bang.dueDate) {
@@ -306,16 +306,21 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
 
       onSave(changes)
 
+      const existingLabelIds = new Set((task.labels ?? []).map((label) => label.id))
+      const existingLabels = new Set(
+        (task.labels ?? []).map((label) => label.title.toLowerCase()),
+      )
+      if (personLabelId !== null && !existingLabelIds.has(personLabelId)) {
+        addLabel.mutate({ taskId: task.id, labelId: personLabelId })
+      }
       if (parsedLabels.length > 0) {
-        const existingLabels = new Set(
-          (task.labels ?? []).map((label) => label.title.toLowerCase()),
-        )
         for (const labelName of new Set(parsedLabels)) {
           if (existingLabels.has(labelName.toLowerCase())) continue
           const label = allLabels?.find(
             (candidate) => candidate.title.toLowerCase() === labelName.toLowerCase(),
           )
           if (label) {
+            if (label.id === personLabelId) continue
             addLabel.mutate({ taskId: task.id, labelId: label.id })
           } else {
             createLabel.mutate(
@@ -329,16 +334,34 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
           }
         }
       }
+      if (proParsed) {
+        const targetProjectId = changes.project_id ?? task.project_id
+        const namedLabelIds = parsedLabels.flatMap(
+          (name) => allLabels?.find((candidate) => candidate.title.toLowerCase() === name.toLowerCase())?.id ?? [],
+        )
+        const allTaskLabelIds = [
+          ...existingLabelIds,
+          ...(personLabelId !== null ? [personLabelId] : []),
+          ...namedLabelIds,
+        ]
+        const operations = proCaptureOperations(proParsed, task.id, {
+          initiative: initiativeOfProject(currentLedger(queryClient), targetProjectId),
+          group: groupLabelOf(allTaskLabelIds, groupLabelIds),
+        })
+        if (operations.length > 0) void writeLedger(queryClient, operations)
+      }
       return true
     }, [
       title,
       task,
       onSave,
+      queryClient,
       parser.parserConfig,
       parser.parseResult,
       parser.setInputValue,
       projectData,
       allLabels,
+      groupLabelIds,
       addLabel,
       createLabel,
     ])
@@ -382,6 +405,7 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
           enabled={parser.enabled && isDirty}
           projects={projectItems}
           labels={labelItems}
+          people={parser.parserConfig.pro ? people : undefined}
           inputRef={inputRef}
           placeholder={t('task.row.titlePlaceholder')}
           showBangTodayHint={isDirty && !parser.enabled && !!parser.parserConfig.bangToday}

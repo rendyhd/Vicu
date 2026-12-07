@@ -7,7 +7,8 @@
 import { NULL_DATE } from './constants'
 import { parsedDue } from './due-dates'
 import { blockFields, parse, recurrenceToVikunja } from './task-parser'
-import type { ParserConfig } from './task-parser'
+import type { ParseResult, ParserConfig } from './task-parser'
+import type { Person } from '../../shared/pro/people'
 import type { CreateTaskPayload } from './vikunja-types'
 import { withDefaultReminder, type DefaultReminderSettings } from '../../shared/default-reminder'
 
@@ -31,6 +32,8 @@ export interface PasteContext {
   now?: Date
   /** The default reminder settings: a line with a due date gets that reminder. */
   defaultReminder?: DefaultReminderSettings | null
+  /** Pro's known people (`Jan:` / `$Jan`); empty while Pro or its promises layer is off. */
+  people?: readonly Person[]
 }
 
 export interface PastedTaskPlan {
@@ -40,6 +43,8 @@ export interface PastedTaskPlan {
   payload: CreateTaskPayload
   /** Label names found in the line; resolved (or created) once the task exists. */
   labelNames: string[]
+  /** What the parser read from the line, for Pro capture (`!flag`, `~estimate`, promises). */
+  parsed?: ParseResult
 }
 
 /**
@@ -54,7 +59,20 @@ export function planPastedTask(line: string, context: PasteContext): PastedTaskP
   const raw = line.trim()
   if (!raw) return null
 
-  const parsed = parse(raw, context.parserConfig, context.now)
+  const effectiveConfig: ParserConfig = context.parserConfig.pro
+    ? {
+        ...context.parserConfig,
+        newPeople: false,
+        suppressTypes: [...(context.parserConfig.suppressTypes ?? []), 'request'],
+      }
+    : context.parserConfig
+  const parsed = parse(
+    raw,
+    effectiveConfig,
+    context.now,
+    [],
+    effectiveConfig.pro ? (context.people ?? []) : [],
+  )
   const title = parsed.title.trim() || raw
 
   let projectId = context.projectId
@@ -63,15 +81,20 @@ export function planPastedTask(line: string, context: PasteContext): PastedTaskP
     projectId = context.projects.find((project) => project.title.toLowerCase() === wanted)?.id ?? projectId
   }
 
-  const payload: CreateTaskPayload = { title }
+  let payload: CreateTaskPayload = { title }
   const parsedDate = parsed.dueDate ? parsedDue(parsed.dueDate, parsed.dueHasTime) : undefined
   const dueDate = parsedDate ?? context.defaultDueDate
   if (dueDate && dueDate !== NULL_DATE) payload.due_date = dueDate
   Object.assign(payload, blockFields(parsed))
   if (parsed.priority && parsed.priority > 0) payload.priority = parsed.priority
   if (parsed.recurrence) Object.assign(payload, recurrenceToVikunja(parsed.recurrence))
+  payload = withDefaultReminder(payload, context.defaultReminder)
+  // Pro's start date (`starts monday`): only when no time block holds the start (contract 21.3).
+  if (effectiveConfig.pro && parsed.start && !payload.start_date) {
+    payload = { ...payload, start_date: parsed.start.toISOString() }
+  }
 
-  return { line: raw, projectId, payload: withDefaultReminder(payload, context.defaultReminder), labelNames: [...new Set(parsed.labels)] }
+  return { line: raw, projectId, payload, labelNames: [...new Set(parsed.labels)], parsed }
 }
 
 export function pasteConfirmMessage(count: number): string {

@@ -11,7 +11,9 @@ import { formatAcceleratorForDisplay } from '@/lib/accelerator'
 import { cn } from '@/lib/cn'
 import { getParserConfig, parse, type ParsedToken } from '@/lib/task-parser'
 import { tokenHighlightBackground } from '@/lib/token-chip-colors'
-import { cleanTranscript, voiceCardChips, type VoiceTaskContext } from '@/lib/voice/voice-task'
+import { cleanTranscript, voiceCardChips, voiceParserConfig, type VoiceTaskContext } from '@/lib/voice/voice-task'
+import { usePeople } from '@/hooks/use-people'
+import { usePro } from '@/hooks/use-pro'
 import { useProjects } from '@/hooks/use-projects'
 import { useNewTaskRequestStore } from '@/stores/new-task-request-store'
 import { setVoiceLock, useVoiceStore } from '@/stores/voice-store'
@@ -96,7 +98,9 @@ export function VoiceHost() {
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [phase])
 
-  const parserConfig = useMemo(() => getParserConfig(config ?? {}), [config])
+  const parserConfig = useMemo(() => voiceParserConfig(getParserConfig(config ?? {})), [config])
+  const promisesOn = usePro().layer('promises')
+  const people = usePeople()
   const { data: projects } = useProjects()
   const list = useVoiceStore((s) => s.list)
   // What the card reads chips with: the same context the add uses.
@@ -105,7 +109,8 @@ export function VoiceHost() {
     projects: projects?.flat ?? [],
     inboxProjectId: config?.inbox_project_id ?? 0,
     list,
-  }), [parserConfig, projects?.flat, config?.inbox_project_id, list])
+    people: promisesOn ? people : [],
+  }), [parserConfig, projects?.flat, config?.inbox_project_id, list, promisesOn, people])
   if (phase === 'idle') return null
   return <VoiceCard hotkey={config?.voice_hotkey} context={context} />
 }
@@ -141,7 +146,10 @@ function VoiceCard({ hotkey, context }: { hotkey?: string; context: VoiceTaskCon
   const dateFormat = useDateFormat()
 
   const text = cleanTranscript(rawText)
-  const parsed = useMemo(() => (text ? parse(text, context.parserConfig) : null), [text, context.parserConfig])
+  const parsed = useMemo(
+    () => (text ? parse(text, context.parserConfig, new Date(), [], context.parserConfig.pro ? (context.people ?? []) : []) : null),
+    [text, context.parserConfig, context.people],
+  )
   // The list's date and project show before anything is said: where the task will go.
   const chips = useMemo(() => voiceCardChips(parsed, text, { ...context, now: new Date() }, dateFormat), [parsed, text, context, dateFormat])
   const segments = parsed ? segmentsOf(text, parsed.tokens) : []

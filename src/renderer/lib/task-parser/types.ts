@@ -104,6 +104,12 @@ export interface ParserConfig {
   locale?: string
   /** Pro's phrases (section 5.5). Off unless true; with it off the text is read as before. */
   pro?: boolean
+  /**
+   * Whether a `$` name that matches nobody becomes a new person (section 21.5). Defaults to true
+   * (quick add); false on paths that cannot create people (title edit, paste, voice) so unknown
+   * `$Name` phrases stay in the title instead of being stripped.
+   */
+  newPeople?: boolean
   /** The day weeks start on (section 2.1): which week `next week` means. Defaults to the account's. */
   weekStart?: WeekStart
 }

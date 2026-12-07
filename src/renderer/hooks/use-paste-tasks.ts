@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { confirmDelete } from '@/lib/confirm-bridge'
 import { buildCreateExtras } from '@/lib/composer-queue'
 import { dateOnlyDue, toLocalDate } from '@/lib/due-dates'
@@ -18,6 +19,10 @@ import { useParserConfig } from './use-parser-config'
 import { useProjects } from './use-projects'
 import { useAddLabel, useCreateLabel, useCreateTask } from './use-task-mutations'
 import { usePro } from './use-pro'
+import { usePeople } from './use-people'
+import { useGroups } from './use-groups'
+import { currentLedger } from './use-pro-ledger'
+import { finishProCapture, groupLabelOf, initiativeOfProject, proPersonLabelId } from '@/lib/pro/capture'
 import { useProUiStore } from '@/stores/pro-ui-store'
 import { readImport } from '../../shared/pro/import'
 import { t } from '../../shared/i18n'
@@ -44,12 +49,15 @@ export function usePasteTasks({ projectId, defaultDueDate }: UsePasteTasksOption
   const createTask = useCreateTask({ silent: true })
   const addLabel = useAddLabel({ silent: true })
   const createLabel = useCreateLabel({ silent: true })
+  const queryClient = useQueryClient()
   const promisesOn = usePro().layer('promises')
+  const people = usePeople()
+  const groupLabelIds = useGroups().labelIds
 
   // The handler lives in a document listener: read the latest values when it runs.
-  const latest = useRef({ projectId, defaultDueDate, parserConfig, labels, projects, appConfig, createTask, addLabel, createLabel, promisesOn })
+  const latest = useRef({ projectId, defaultDueDate, parserConfig, labels, projects, appConfig, createTask, addLabel, createLabel, queryClient, promisesOn, people, groupLabelIds })
   useEffect(() => {
-    latest.current = { projectId, defaultDueDate, parserConfig, labels, projects, appConfig, createTask, addLabel, createLabel, promisesOn }
+    latest.current = { projectId, defaultDueDate, parserConfig, labels, projects, appConfig, createTask, addLabel, createLabel, queryClient, promisesOn, people, groupLabelIds }
   })
   const running = useRef(false)
 
@@ -78,6 +86,7 @@ export function usePasteTasks({ projectId, defaultDueDate }: UsePasteTasksOption
         parserConfig: current.parserConfig,
         defaultDueDate: current.defaultDueDate ? dateOnlyDue(toLocalDate(current.defaultDueDate)) : undefined,
         defaultReminder: current.appConfig,
+        people: current.promisesOn ? current.people : [],
       }
       const plans = splitPastedLines(text)
         .map((line) => planPastedTask(line, context))
@@ -96,16 +105,37 @@ export function usePasteTasks({ projectId, defaultDueDate }: UsePasteTasksOption
       // Labels created for one line are known to the next.
       const knownLabels = [...current.labels]
       const result = await createPastedTasks(plans, {
-        create: (plan) => {
+        create: async (plan) => {
+          const personLabelId = proPersonLabelId(plan.parsed)
+          const explicitLabels = personLabelId !== null
+            ? knownLabels.filter((label) => label.id === personLabelId)
+            : []
           // If the server cannot be reached the create is queued with its labels.
           const extras = buildCreateExtras({
-            explicitLabels: [],
+            explicitLabels,
             parsedLabelNames: plan.labelNames,
             knownLabels,
             attachments: [],
             description: '',
           })
-          return current.createTask.mutateAsync({ projectId: plan.projectId, task: plan.payload, extras })
+          const task = await current.createTask.mutateAsync({ projectId: plan.projectId, task: plan.payload, extras })
+          if (!isTempTaskId(task.id) && personLabelId !== null) {
+            const personTitle = explicitLabels[0]?.title.toLowerCase()
+            const alreadyInNames = personTitle !== undefined && plan.labelNames.some((n) => n.toLowerCase() === personTitle)
+            if (!alreadyInNames) {
+              await current.addLabel.mutateAsync({ taskId: task.id, labelId: personLabelId }).catch(() => undefined)
+            }
+          }
+          if (current.parserConfig.pro && plan.parsed) {
+            const namedLabelIds = plan.labelNames.flatMap(
+              (name) => knownLabels.find((label) => label.title.toLowerCase() === name.toLowerCase())?.id ?? [],
+            )
+            void finishProCapture(current.queryClient, task, plan.parsed, {
+              initiative: initiativeOfProject(currentLedger(current.queryClient), plan.projectId),
+              group: groupLabelOf([...explicitLabels.map((label) => label.id), ...namedLabelIds], current.groupLabelIds),
+            })
+          }
+          return task
         },
         isQueued: (task) => isTempTaskId(task.id),
         applyLabels: async (taskId, names) => {

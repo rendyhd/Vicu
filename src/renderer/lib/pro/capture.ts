@@ -49,7 +49,7 @@ export function proCaptureOperations(parsed: ParseResult | null | undefined, tas
   if (!parsed) return []
   const operations: ProLedgerOperation[] = []
   if (parsed.estimate) operations.push({ op: 'estimate', taskId, minutes: parsed.estimate })
-  if (parsed.person) {
+  if (parsed.person && parsed.person.id !== null) {
     const value: PromiseValue = { dir: parsed.person.mine ? 'mine' : 'theirs', person: parsed.person.id }
     if (draft.words?.trim()) value.words = draft.words.trim()
     if (draft.done_when?.trim()) value.done_when = draft.done_when.trim()

@@ -73,6 +73,7 @@ export function extractDollarPerson(
   input: string,
   people: readonly Person[],
   consumed: Region[],
+  newPeople = true,
 ): { person: DollarPerson | null; tokens: ParsedToken[] } {
   for (const match of input.matchAll(DOLLAR_PERSON)) {
     const start = match.index
@@ -82,6 +83,7 @@ export function extractDollarPerson(
     if (!name) return { person: null, tokens: [] }
     const found = matchPerson(name, people)
     if (found.match === 'ambiguous') return { person: null, tokens: [] }
+    if (found.id === null && !newPeople) return { person: null, tokens: [] }
     const mine = !!match[1]
     const person: DollarPerson = found.id !== null ? { id: found.id, mine, start, end } : { id: null, name, mine, start, end }
     consumed.push({ start, end })
@@ -101,6 +103,7 @@ export function extractOwnerAndRequester(
   input: string,
   people: readonly Person[],
   consumed: Region[],
+  newPeople = true,
 ): { person: DollarPerson; requester: DollarRequester; tokens: ParsedToken[] } | null {
   const matches = [...input.matchAll(DOLLAR_PERSON)].filter((match) => !overlaps(consumed, match.index, match.index + match[0].length))
   if (matches.length !== 2 || matches.filter((match) => !!match[1]).length !== 1) return null
@@ -114,6 +117,7 @@ export function extractOwnerAndRequester(
   const owner = read(matches.find((match) => !match[1]) as RegExpMatchArray)
   const asked = read(matches.find((match) => !!match[1]) as RegExpMatchArray)
   if (!owner.found || !asked.found || owner.found.match === 'ambiguous' || asked.found.match === 'ambiguous') return null
+  if (!newPeople && (owner.found.id === null || asked.found.id === null)) return null
   const person: DollarPerson = owner.found.id !== null
     ? { id: owner.found.id, mine: false, start: owner.start, end: owner.end }
     : { id: null, name: owner.name, mine: false, start: owner.start, end: owner.end }

@@ -65,7 +65,22 @@ export function parseChips(result: ParseResult, fmt: DateFormat = getDateFormat(
   if (result.place) {
     chips.push({ type: 'place', label: placeChipName(result.place.trigger, result.place.place.name), key: 'place', source: 'text' })
   }
-  // Pro's phrases (cross-app semantics 5.5); the parser reads them only while Pro is on.
+  chips.push(...proParseChips(result, fmt, now, !!result.block))
+  return chips
+}
+
+/**
+ * Chips for Pro's phrases (cross-app semantics 5.5): person, requester, check date, start date
+ * (when no time block holds the start), estimate, flag and request. Shared by `parseChips` and
+ * `composerChips`.
+ */
+export function proParseChips(
+  result: ParseResult,
+  fmt: DateFormat = getDateFormat(),
+  now: Date = new Date(),
+  hasBlock: boolean = !!result.block,
+): ChipData[] {
+  const chips: ChipData[] = []
   const person = personChip(result)
   if (person) chips.push(person)
   // Who it was promised to, and the day to look at it again (5.5).
@@ -73,14 +88,14 @@ export function parseChips(result: ParseResult, fmt: DateFormat = getDateFormat(
     const token = result.tokens.find((entry) => entry.type === 'requester')
     const name = result.requester.id === null
       ? result.requester.name
-      : (token?.raw ?? '').replace(/^fors+/i, '').replace(/^$/, '').replace(/^"(.*)"$/, '$1').trim()
+      : (token?.raw ?? '').replace(/^for\s+/i, '').replace(/^\$/, '').replace(/^"(.*)"$/, '$1').trim()
     chips.push({ type: 'requester', label: t('pro.chip.requester', { name }), key: 'requester', source: 'text' })
   }
   if (result.checkOn) {
     const [year, month, day] = result.checkOn.split('-').map(Number)
     chips.push({ type: 'checkOn', label: t('pro.chip.checkOn', { date: formatDateChip(new Date(year, month - 1, day), true, now, fmt) }), key: 'checkOn', source: 'text' })
   }
-  if (result.start && !result.block) {
+  if (result.start && !hasBlock) {
     chips.push({ type: 'start', label: t('composer.chip.starts', { date: formatDateChip(result.start, true, now, fmt) }), key: 'start', source: 'text' })
   }
   if (result.estimate) {

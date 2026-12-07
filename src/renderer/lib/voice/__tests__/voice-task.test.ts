@@ -187,3 +187,30 @@ describe('voiceConfirmation', () => {
     expect(voiceConfirmation(ok('Call mom tomorrow 3pm'), now, { locale: 'en-US', hour12: true })).toBe('Added “Call mom”, tomorrow, 3:00 PM')
   })
 })
+
+describe('Pro phrases said aloud', () => {
+  const proCtx: Partial<VoiceTaskContext> = {
+    parserConfig: { ...DEFAULT_PARSER_CONFIG, pro: true },
+    people: [{ id: 31, title: 'Jan de Vries', aliases: [] }],
+  }
+
+  it('writes start_date for "starts [date]" and keeps unknown $Name and req: in the title', () => {
+    const draft = ok('Write report starts monday !flag ~45m', proCtx)
+    expect(draft.title).toBe('Write report')
+    expect(draft.payload.start_date).toBe(new Date(2026, 9, 26, 0, 0, 0, 0).toISOString())
+    expect(draft.parsed.flag).toBe(true)
+    expect(draft.parsed.estimate).toBe(45)
+
+    const kept = ok('req: ask $Lalith about budget', proCtx)
+    expect(kept.title).toBe('req: ask $Lalith about budget')
+    expect(kept.parsed.request).toBe(false)
+    expect(kept.parsed.person).toBeNull()
+  })
+
+  it('shows the start chip on the voice card', () => {
+    const full = { ...ctx, ...proCtx }
+    const parsed = parse('Write report starts monday', full.parserConfig, now, [], full.people)
+    const chips = voiceCardChips(parsed, 'Write report starts monday', full, gb24)
+    expect(chips.map((chip) => `${chip.type}:${chip.label}`)).toEqual(['start:Starts Mon 26 Oct'])
+  })
+})

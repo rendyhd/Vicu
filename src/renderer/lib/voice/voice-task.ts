@@ -1,4 +1,5 @@
 import { parse, type ParseResult, type ParserConfig } from '../task-parser'
+import type { Person } from '../../../shared/pro/people'
 import { composerChips, resolveComposerFields, type ComposerFields } from '../composer-fields'
 import { dateOnlyDue, isDateOnly, toLocalDate } from '../due-dates'
 import { formatBlockRow, formatDateDisplay, type DateFormat } from '../date-display'
@@ -29,7 +30,19 @@ export interface VoiceTaskContext {
   list?: VoiceListDefaults | null
   /** The default reminder settings (src/shared/default-reminder.ts, the same rule as typing). */
   defaultReminder?: DefaultReminderSettings | null
+  /** Pro's known people (`Jan:` / `$Jan`); empty while Pro or its promises layer is off. */
+  people?: readonly Person[]
   now?: Date
+}
+
+/** Parser config for voice capture: keeps unknown `$Name` and `req:` in the title. */
+export function voiceParserConfig(config: ParserConfig): ParserConfig {
+  if (!config.pro) return config
+  return {
+    ...config,
+    newPeople: false,
+    suppressTypes: [...(config.suppressTypes ?? []), 'request'],
+  }
 }
 
 export type VoiceTaskDraft =
@@ -86,7 +99,14 @@ export function voiceTaskDraft(text: string, ctx: VoiceTaskContext): VoiceTaskDr
   if (!ctx.inboxProjectId) return { ok: false, reason: 'no-inbox', message: t('voice.messages.chooseInbox') }
 
   // parse() also applies the `!` today shortcut when the parser is off.
-  const parsed = parse(input, ctx.parserConfig, ctx.now ?? new Date())
+  const effectiveConfig = voiceParserConfig(ctx.parserConfig)
+  const parsed = parse(
+    input,
+    effectiveConfig,
+    ctx.now ?? new Date(),
+    [],
+    effectiveConfig.pro ? (ctx.people ?? []) : [],
+  )
   const fields = voiceFields(parsed, ctx)
   const title = parsed.title.trim()
   if (!title) return { ok: false, reason: 'empty', message: t('voice.messages.sayWhat') }
@@ -97,6 +117,10 @@ export function voiceTaskDraft(text: string, ctx: VoiceTaskContext): VoiceTaskDr
   if (fields.priority > 0) payload.priority = fields.priority
   if (fields.repeat) Object.assign(payload, fields.repeat)
   payload = withDefaultReminder(payload, ctx.defaultReminder)
+  // Pro's start date (`starts monday`): only when no time block holds the start (contract 21.3).
+  if (effectiveConfig.pro && parsed.start && !payload.start_date) {
+    payload = { ...payload, start_date: parsed.start.toISOString() }
+  }
 
   return {
     ok: true,

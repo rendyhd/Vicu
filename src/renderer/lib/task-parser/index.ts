@@ -96,15 +96,16 @@ export function parse(
       if (found.person) result.person = { id: found.person.id, mine: found.person.mine }
       result.tokens.push(...found.tokens)
       if (!found.person) {
+        const allowNewPeople = config.newPeople !== false
         // Two `$` phrases with one after `for`: the owner and who it was promised to.
-        const pair = extractOwnerAndRequester(rawInput, people, consumed)
+        const pair = extractOwnerAndRequester(rawInput, people, consumed, allowNewPeople)
         if (pair) {
           const { person, requester } = pair
           result.person = person.id !== null ? { id: person.id, mine: false } : { id: null, name: person.name, mine: false }
           result.requester = requester.id !== null ? { id: requester.id } : { id: null, name: requester.name }
           result.tokens.push(...pair.tokens)
         } else {
-          const dollar = extractDollarPerson(rawInput, people, consumed)
+          const dollar = extractDollarPerson(rawInput, people, consumed, allowNewPeople)
           const person = dollar.person
           if (person) result.person = person.id !== null ? { id: person.id, mine: person.mine } : { id: null, name: person.name, mine: person.mine }
           result.tokens.push(...dollar.tokens)

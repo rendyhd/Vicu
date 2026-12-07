@@ -27,10 +27,20 @@ export interface UseTaskParserReturn {
  */
 type SuppressionMap = Map<TokenType, string[] | null>
 
+export interface UseTaskParserOptions {
+  /** Token types this editor does not apply (kept in the title instead of stripped). */
+  suppressTypes?: readonly TokenType[]
+  /** Whether an unknown `$Name` becomes a new person; defaults to true. */
+  newPeople?: boolean
+}
+
 const NO_PLACES: readonly PlaceRef[] = []
 
 /** @param places The saved places "when I get home" may name (section 5.3 of the contract). */
-export function useTaskParser(places: readonly PlaceRef[] = NO_PLACES): UseTaskParserReturn {
+export function useTaskParser(
+  places: readonly PlaceRef[] = NO_PLACES,
+  options?: UseTaskParserOptions,
+): UseTaskParserReturn {
   const parserConfig = useParserConfig()
   // Pro's people (5.5): known person labels and their aliases; empty while Pro is off.
   const people = usePeople()
@@ -84,14 +94,25 @@ export function useTaskParser(places: readonly PlaceRef[] = NO_PLACES): UseTaskP
     return suppressions.size > 0 ? [...suppressions.keys()] : []
   }, [suppressions])
 
+  const fixedSuppress = options?.suppressTypes
+  const newPeople = options?.newPeople
+
   const parseResult = useMemo(() => {
     if (!parserConfig.enabled || !inputValue.trim()) return null
-    const extra: TokenType[] = parserConfig.pro && !promisesOn ? [...suppressTypes, 'person'] : suppressTypes
-    const config: ParserConfig = extra.length > 0
-      ? { ...parserConfig, suppressTypes: [...(parserConfig.suppressTypes ?? []), ...extra] }
+    const extra: TokenType[] = [
+      ...suppressTypes,
+      ...(fixedSuppress ?? []),
+      ...(parserConfig.pro && !promisesOn ? (['person'] as const) : []),
+    ]
+    const config: ParserConfig = extra.length > 0 || newPeople !== undefined
+      ? {
+          ...parserConfig,
+          ...(extra.length > 0 ? { suppressTypes: [...(parserConfig.suppressTypes ?? []), ...extra] } : {}),
+          ...(newPeople !== undefined ? { newPeople } : {}),
+        }
       : parserConfig
     return parse(inputValue, config, new Date(), places, parserConfig.pro ? people : [])
-  }, [inputValue, parserConfig, suppressTypes, places, people, promisesOn])
+  }, [inputValue, parserConfig, suppressTypes, fixedSuppress, newPeople, places, people, promisesOn])
 
   // Keep ref in sync
   parseResultRef.current = parseResult

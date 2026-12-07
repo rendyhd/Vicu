@@ -204,4 +204,24 @@ describe('parse chips', () => {
       ['recurrence', 'Every week'],
     ])
   })
+
+  it('shows Pro chips in both parseChips and composerChips, with requester stripped cleanly', () => {
+    const people = [
+      { id: 31, title: 'Jan', aliases: [] },
+      { id: 43, title: 'Priya', aliases: [] },
+    ]
+    const proConfig = { ...config, pro: true }
+    const text = '$Jan site list for $Priya starts saturday ~1h30 !flag'
+    const parsed = parse(text, proConfig, NOW, [], people)
+    const fields = resolveComposerFields({ ...input(''), parsed })
+    const expected = [
+      ['person', 'From Jan'],
+      ['requester', 'Promised to Priya'],
+      ['start', 'Starts Sat 10 Oct'],
+      ['estimate', '~1h30m'],
+      ['flag', 'Flagged'],
+    ]
+    expect(parseChips(parsed, GB, NOW).map((c) => [c.type, c.label])).toEqual(expected)
+    expect(composerChips({ fields, parsed, chipLabels: [], projectTitle: 'Inbox', fmt: GB, now: NOW, text }).map((c) => [c.type, c.label])).toEqual(expected)
+  })
 })
