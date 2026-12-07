@@ -144,7 +144,7 @@ export function scheduleSummary(definition: RoutineDefinition): string {
   if (definition.schedule.type === 'cycle') {
     const { onDays, offDays } = definition.schedule
     if (onDays === 1 && offDays === 1) return 'Every other day'
-    return `${onDays} day${onDays === 1 ? '' : 's'} on, ${offDays} off`
+    return `${onDays} day${onDays === 1 ? '' : 's'}, pause ${offDays}`
   }
   const { weekdays, weekInterval } = definition.schedule
   if (weekdays.length === 0 && weekInterval === 1) return 'Every day'

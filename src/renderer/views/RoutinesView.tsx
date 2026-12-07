@@ -189,14 +189,9 @@ function RoutineEditor({
               </div>
             ) : cycle ? (
               <div className="flex flex-wrap items-center gap-2 rounded-card border border-[var(--border-color)] p-3 text-xs text-[var(--text-secondary)]">
-                <Trans
-                  i18nKey="routines.editor.cycleDays"
-                  components={{
-                    on: <input type="number" min={1} max={365} className="h-8 w-16 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleOn')} value={cycle.onDays} onChange={(event) => setDraft({ ...draft, schedule: { ...cycle, onDays: Math.max(1, Number(event.target.value)) } })} />,
-                    off: <input type="number" min={1} max={365} className="h-8 w-16 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleOff')} value={cycle.offDays} onChange={(event) => setDraft({ ...draft, schedule: { ...cycle, offDays: Math.max(1, Number(event.target.value)) } })} />,
-                    start: <input type="date" required className="h-8 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleStart')} value={cycle.anchorDate} onChange={(event) => event.target.value && setDraft({ ...draft, schedule: { ...cycle, anchorDate: event.target.value } })} />,
-                  }}
-                />
+                <span className="flex items-center gap-2"><Trans i18nKey="routines.editor.cycleOn" count={cycle.onDays} components={{ on: <input type="number" min={1} max={365} className="h-8 w-16 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleOnLabel')} value={cycle.onDays} onChange={(event) => setDraft({ ...draft, schedule: { ...cycle, onDays: Math.max(1, Number(event.target.value)) } })} /> }} /></span>
+                <span className="flex items-center gap-2"><Trans i18nKey="routines.editor.cycleOff" count={cycle.offDays} components={{ off: <input type="number" min={1} max={365} className="h-8 w-16 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleOffLabel')} value={cycle.offDays} onChange={(event) => setDraft({ ...draft, schedule: { ...cycle, offDays: Math.max(1, Number(event.target.value)) } })} /> }} /></span>
+                <span className="flex items-center gap-2"><Trans i18nKey="routines.editor.cycleStart" components={{ start: <input type="date" required className="h-8 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleStartLabel')} value={cycle.anchorDate} onChange={(event) => event.target.value && setDraft({ ...draft, schedule: { ...cycle, anchorDate: event.target.value } })} /> }} /></span>
               </div>
             ) : (
               <div className="flex items-center gap-2 rounded-card border border-[var(--border-color)] p-3 text-xs text-[var(--text-secondary)]">
