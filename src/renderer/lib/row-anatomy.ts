@@ -10,8 +10,8 @@ export interface RowView {
   labelId?: number
   /**
    * The list mixes projects without a header per project (Search, a custom list): the row names its
-   * project. Grouped lists leave this off, the group header says it and a group of one passes
-   * `projectMeta` to the row.
+   * project. Grouped lists leave this off because their group header says it; flat lists that roll
+   * up child sections (like a project's Completed list) can pass `projectMeta` per row.
    */
   showProject?: boolean
   /**

@@ -92,8 +92,9 @@ interface TaskRowProps {
    */
   parentTask?: Pick<Task, 'id' | 'title'>
   /**
-   * Set by a list view when the task is alone in its project group (no group header): the project
-   * goes on the row's meta line, unless the view is that project (`RowViewContext`).
+   * Set by a flat list (such as a project's Completed list) when a row belongs to a different
+   * section/project without a group header: the project goes on the row's meta line, unless the
+   * view is that project (`RowViewContext`).
    */
   projectMeta?: { title: string; color?: string }
 }

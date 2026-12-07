@@ -13,20 +13,11 @@ interface ProjectTaskGroupProps {
 }
 
 /**
- * The tasks of one project inside a list view: a header with the open count and the project dot,
- * unless the group is a single task. That row gets no header and carries the project on its meta
- * line instead (`projectMeta`).
+ * The tasks of one project inside a list view: always shows a header with the open count and the
+ * project dot for every non-empty group, including a single task.
  */
 export function ProjectTaskGroup({ level, name, color, tasks }: ProjectTaskGroupProps) {
-  if (!showsGroupHeader(tasks)) {
-    return (
-      <TaskRowGroup>
-        {tasks.map((task) => (
-          <TaskRow key={task.id} task={task} projectMeta={{ title: name, color }} />
-        ))}
-      </TaskRowGroup>
-    )
-  }
+  if (!showsGroupHeader(tasks)) return null
   return (
     <div>
       <ListSectionHeader level={level} title={name} count={openCount(tasks)} dotColor={color ?? ''} />

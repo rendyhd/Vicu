@@ -6,7 +6,7 @@ describe('rowProjectSource', () => {
     expect(rowProjectSource(5, NO_ROW_VIEW, false)).toBe('none')
   })
 
-  it('takes the project a group of one passes down', () => {
+  it('takes an explicit projectMeta passed down', () => {
     expect(rowProjectSource(5, NO_ROW_VIEW, true)).toBe('group')
   })
 

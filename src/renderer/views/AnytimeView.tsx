@@ -127,16 +127,7 @@ export function AnytimeView() {
     >
       {groups.map((group) => {
         const groupTasks = group.subGroups.flatMap((sub) => sub.tasks)
-        // A project with a single open task gets no header: the project goes on the row's meta line.
-        if (!showsGroupHeader(groupTasks)) {
-          return (
-            <TaskRowGroup key={group.projectId}>
-              {groupTasks.map((task) => (
-                <TaskRow key={task.id} task={task} projectMeta={{ title: group.projectName, color: group.color }} />
-              ))}
-            </TaskRowGroup>
-          )
-        }
+        if (!showsGroupHeader(groupTasks)) return null
         return (
           <div key={group.projectId}>
             <ListSectionHeader level={1} title={group.projectName} count={openCount(groupTasks)} dotColor={group.color ?? ''} />

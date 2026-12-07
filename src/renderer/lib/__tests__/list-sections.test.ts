@@ -15,9 +15,9 @@ describe('openCount', () => {
 })
 
 describe('showsGroupHeader', () => {
-  it('gives a group of one task no header', () => {
-    expect(showsGroupHeader([1])).toBe(false)
+  it('shows a header for every non-empty group, including a single task', () => {
     expect(showsGroupHeader([])).toBe(false)
+    expect(showsGroupHeader([1])).toBe(true)
     expect(showsGroupHeader([1, 2])).toBe(true)
   })
 })
