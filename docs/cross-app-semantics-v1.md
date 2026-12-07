@@ -795,6 +795,14 @@ archive and changes the merge.
 
 ### 6.5 Schedules
 
+- `cycle`: `{ "type": "cycle", "onDays": <int >= 1>, "offDays": <int >= 1>, "anchorDate": "YYYY-MM-DD" }`,
+  a fixed rhythm of `onDays` days on, then `offDays` days off ("every other day" is 1 and 1).
+  A date on or after `anchorDate` is scheduled when (days from `anchorDate` to the date) modulo
+  (`onDays` + `offDays`) is less than `onDays`; `anchorDate` is the first day on. Nothing else
+  moves it: a missed or late day does not shift the rhythm. Everywhere else in this document a
+  `cycle` routine is read like a `calendar` routine (Not logged in 6.7, the trend in 6.11, `kind`
+  in 6.7). An app that does not know a schedule `type` treats the carrier as malformed (10.7):
+  it is hidden there and never written.
 - `after_completion`: the next due date is the latest **completion date** plus
   `intervalDays` (it used to count from the scheduled date).
   - The completion date of a `COMPLETED` occurrence is the local date of its `loggedAt` in the

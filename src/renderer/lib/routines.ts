@@ -56,7 +56,7 @@ export function occurrencesForDate<TTask>(
     let status = record?.status ?? 'PENDING'
     // A missed day of a schedule is not logged; an after-completion routine stays due until it is
     // done (contract 6.7).
-    if (status === 'PENDING' && definition.schedule.type === 'calendar' && effectiveDate < today) status = 'NOT_LOGGED'
+    if (status === 'PENDING' && definition.schedule.type !== 'after_completion' && effectiveDate < today) status = 'NOT_LOGGED'
     return {
       carrier,
       key,
@@ -140,6 +140,11 @@ export function scheduleSummary(definition: RoutineDefinition): string {
   if (definition.schedule.type === 'after_completion') {
     const days = definition.schedule.intervalDays
     return `${days} day${days === 1 ? '' : 's'} after completion`
+  }
+  if (definition.schedule.type === 'cycle') {
+    const { onDays, offDays } = definition.schedule
+    if (onDays === 1 && offDays === 1) return 'Every other day'
+    return `${onDays} day${onDays === 1 ? '' : 's'} on, ${offDays} off`
   }
   const { weekdays, weekInterval } = definition.schedule
   if (weekdays.length === 0 && weekInterval === 1) return 'Every day'

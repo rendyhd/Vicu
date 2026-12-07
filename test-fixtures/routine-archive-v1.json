@@ -391,6 +391,32 @@
         }
       },
       {
+        "name": "days on and off: 2 on, 1 off from the anchor; off days are empty and do not end the run",
+        "today": "2026-11-13",
+        "schedule": { "type": "cycle", "onDays": 2, "offDays": 1, "anchorDate": "2026-11-01" },
+        "activeFrom": "2026-11-01",
+        "occurrences": [
+          { "date": "2026-11-01", "status": "COMPLETED" },
+          { "date": "2026-11-02", "status": "COMPLETED" },
+          { "date": "2026-11-04", "status": "COMPLETED" },
+          { "date": "2026-11-07", "status": "COMPLETED" },
+          { "date": "2026-11-08", "status": "COMPLETED" },
+          { "date": "2026-11-10", "status": "COMPLETED" },
+          { "date": "2026-11-11", "status": "COMPLETED" },
+          { "date": "2026-11-13", "status": "COMPLETED" }
+        ],
+        "from": "2026-11-01",
+        "to": "2026-11-13",
+        "expect": {
+          "days": { "2026-11-01": "done", "2026-11-02": "done", "2026-11-04": "done", "2026-11-05": "missed", "2026-11-07": "done", "2026-11-08": "done", "2026-11-10": "done", "2026-11-11": "done", "2026-11-13": "done" },
+          "streak": 5,
+          "done": 8,
+          "expected": 9,
+          "weeks": [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 1], [4, 5], [3, 3]],
+          "summary": "5 in a row · 8 of 9 in the last 30 days"
+        }
+      },
+      {
         "name": "a routine that starts today has no history yet",
         "today": "2026-11-13",
         "activeFrom": "2026-11-13",

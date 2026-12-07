@@ -86,7 +86,7 @@ export function routineTrend(
   weekStart: WeekStart = getWeekStart(),
 ): RoutineTrend {
   const schedule = definition.schedule
-  const calendar = schedule.type === 'calendar' ? schedule : null
+  const calendar = schedule.type !== 'after_completion' ? schedule : null
 
   // The records that count on each day: a completion of an after-completion routine on the day it was done.
   const byDay = new Map<LocalDate, RoutineOccurrenceRecord[]>()
