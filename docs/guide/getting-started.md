@@ -54,7 +54,7 @@ Vicu for Android needs Android 8 or newer. Get it from Google Play as a beta, th
 
 ### iPhone and iPad {ios}
 
-Vicu needs iOS or iPadOS 17 or newer. It is a public beta on [TestFlight](https://testflight.apple.com/join/c6wuvXrH). Install TestFlight first if you do not have it, then open the link on your device.
+Vicu needs iOS or iPadOS 17 or newer. Get it from the [App Store](https://apps.apple.com/us/app/vicu-tasks/id6824149978): search for **Vicu Tasks**, or open the link on your device.
 
 ## Connect to your server
 

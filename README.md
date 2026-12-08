@@ -21,7 +21,7 @@
 | Windows 10 or 11 (x64) | [Installer (`.exe`)](https://github.com/rendyhd/Vicu/releases/latest) |
 | macOS 13 or later (Apple Silicon) | [`.dmg`](https://github.com/rendyhd/Vicu/releases/latest), signed and notarized |
 | Linux (x64, arm64) | [AppImage](https://github.com/rendyhd/Vicu/releases/latest) |
-| iPhone and iPad (iOS 17 or later) | [TestFlight public beta](https://testflight.apple.com/join/c6wuvXrH) |
+| iPhone and iPad (iOS 17 or later) | [App Store](https://apps.apple.com/us/app/vicu-tasks/id6824149978) |
 | Android 8 or later | [Google Play beta](https://github.com/rendyhd/Vicu-Mobile#download) or the [APK](https://github.com/rendyhd/Vicu-Mobile/releases/latest) |
 | A browser, where you cannot install an app | [Vicu web](#vicu-in-a-browser): `ghcr.io/rendyhd/vicu-web`, a container you host next to your Vikunja (x64, arm64) |
 
