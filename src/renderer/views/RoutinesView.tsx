@@ -129,6 +129,7 @@ function RoutineEditor({
     slots: current.slots.map((slot) => slot.id === id ? { ...slot, ...patch } : slot),
   }))
   const calendar = draft.schedule.type === 'calendar' ? draft.schedule : null
+  const cycle = draft.schedule.type === 'cycle' ? draft.schedule : null
   const afterCompletion = draft.schedule.type === 'after_completion' ? draft.schedule : null
 
   return (
@@ -154,13 +155,16 @@ function RoutineEditor({
             {(
               <div className="mb-2 flex gap-2">
                 <button type="button" onClick={() => setDraft({ ...draft, schedule: { type: 'calendar', weekdays: [], weekInterval: 1, anchorDate: localDateString() } })} className={cn('rounded-control border px-3 py-1.5 text-xs font-medium', calendar ? 'border-accent-blue bg-accent-blue/10 text-accent-blue' : 'border-[var(--border-color)] text-[var(--text-secondary)]')}>{t('routines.editor.onSchedule')}</button>
-                <button type="button" onClick={() => setDraft({ ...draft, schedule: { type: 'after_completion', intervalDays: 14, firstDueDate: localDateString() } })} className={cn('rounded-control border px-3 py-1.5 text-xs font-medium', !calendar ? 'border-accent-blue bg-accent-blue/10 text-accent-blue' : 'border-[var(--border-color)] text-[var(--text-secondary)]')}>{t('routines.editor.afterCompletion')}</button>
+                <button type="button" onClick={() => setDraft({ ...draft, schedule: { type: 'after_completion', intervalDays: 14, firstDueDate: localDateString() } })} className={cn('rounded-control border px-3 py-1.5 text-xs font-medium', afterCompletion ? 'border-accent-blue bg-accent-blue/10 text-accent-blue' : 'border-[var(--border-color)] text-[var(--text-secondary)]')}>{t('routines.editor.afterCompletion')}</button>
+                <button type="button" onClick={() => setDraft({ ...draft, schedule: { type: 'cycle', onDays: 1, offDays: 1, anchorDate: localDateString() } })} className={cn('rounded-control border px-3 py-1.5 text-xs font-medium', cycle ? 'border-accent-blue bg-accent-blue/10 text-accent-blue' : 'border-[var(--border-color)] text-[var(--text-secondary)]')}>{t('routines.editor.cycle')}</button>
               </div>
             )}
             <p className="mb-3 text-xs text-[var(--text-secondary)]">
               {calendar
                 ? t('routines.editor.scheduleNote')
-                : t('routines.editor.afterCompletionNote')}
+                : cycle
+                  ? t('routines.editor.cycleNote')
+                  : t('routines.editor.afterCompletionNote')}
             </p>
             {calendar ? (
               <div className="space-y-3 rounded-card border border-[var(--border-color)] p-3">
@@ -182,6 +186,12 @@ function RoutineEditor({
                     <option value={4}>{t('routines.editor.everyWeeks', { count: 4 })}</option>
                   </select>
                 </label>
+              </div>
+            ) : cycle ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-card border border-[var(--border-color)] p-3 text-xs text-[var(--text-secondary)]">
+                <span className="flex items-center gap-2"><Trans i18nKey="routines.editor.cycleOn" count={cycle.onDays} components={{ on: <input type="number" min={1} max={365} className="h-8 w-16 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleOnLabel')} value={cycle.onDays} onChange={(event) => setDraft({ ...draft, schedule: { ...cycle, onDays: Math.max(1, Number(event.target.value)) } })} /> }} /></span>
+                <span className="flex items-center gap-2"><Trans i18nKey="routines.editor.cycleOff" count={cycle.offDays} components={{ off: <input type="number" min={1} max={365} className="h-8 w-16 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleOffLabel')} value={cycle.offDays} onChange={(event) => setDraft({ ...draft, schedule: { ...cycle, offDays: Math.max(1, Number(event.target.value)) } })} /> }} /></span>
+                <span className="flex items-center gap-2"><Trans i18nKey="routines.editor.cycleStart" components={{ start: <input type="date" required className="h-8 rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-2 text-[var(--text-primary)]" aria-label={t('routines.editor.cycleStartLabel')} value={cycle.anchorDate} onChange={(event) => event.target.value && setDraft({ ...draft, schedule: { ...cycle, anchorDate: event.target.value } })} /> }} /></span>
               </div>
             ) : (
               <div className="flex items-center gap-2 rounded-card border border-[var(--border-color)] p-3 text-xs text-[var(--text-secondary)]">

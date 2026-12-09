@@ -51,7 +51,11 @@ export type OccurrenceStatus = 'PENDING' | 'COMPLETED' | 'SKIPPED' | 'NOT_LOGGED
 
 export type RoutineSchedule =
   | { type: 'calendar'; weekdays: number[]; weekInterval: number; anchorDate: string }
+  | { type: 'cycle'; onDays: number; offDays: number; anchorDate: string }
   | { type: 'after_completion'; intervalDays: number; firstDueDate: string }
+
+/** The schedules that fall on fixed days (section 6.5): a missed day is Not logged. */
+export type FixedSchedule = Exclude<RoutineSchedule, { type: 'after_completion' }>
 
 export interface RoutineSlot {
   id: string
@@ -214,11 +218,15 @@ function validatePayload(payload: RoutinePayload): void {
     throw new Error('Routine slot ids must be unique')
   }
   assertLocalDate(definition.activeFrom)
-  if (definition.schedule.type === 'calendar') assertLocalDate(definition.schedule.anchorDate)
-  else {
-    if (definition.schedule.intervalDays < 1) throw new Error('Routine interval must be positive')
-    assertLocalDate(definition.schedule.firstDueDate)
-  }
+  const schedule = definition.schedule
+  if (schedule.type === 'calendar') assertLocalDate(schedule.anchorDate)
+  else if (schedule.type === 'cycle') {
+    if (!(schedule.onDays >= 1 && schedule.offDays >= 1)) throw new Error('Routine cycle days must be positive')
+    assertLocalDate(schedule.anchorDate)
+  } else if (schedule.type === 'after_completion') {
+    if (schedule.intervalDays < 1) throw new Error('Routine interval must be positive')
+    assertLocalDate(schedule.firstDueDate)
+  } else throw new Error('Unknown routine schedule')
   if (!payload.occurrences || typeof payload.occurrences !== 'object') payload.occurrences = {}
   if (typeof payload.prunedBefore !== 'string') payload.prunedBefore = ''
 }
@@ -370,10 +378,14 @@ function laterDate(left: string, right: string): string {
   return left >= right ? left : right
 }
 
-// --- Calendar and after-completion schedules (section 6.5) -------------------------------
+// --- Calendar, cycle and after-completion schedules (section 6.5) ------------------------
 
-export function isCalendarScheduled(schedule: Extract<RoutineSchedule, { type: 'calendar' }>, date: string): boolean {
+export function isCalendarScheduled(schedule: FixedSchedule, date: string): boolean {
   if (date < schedule.anchorDate) return false
+  if (schedule.type === 'cycle') {
+    // onDays on, then offDays off, counted from anchorDate (day 0 is the first day on).
+    return diffLocalDays(schedule.anchorDate, date) % (schedule.onDays + schedule.offDays) < schedule.onDays
+  }
   if (schedule.weekdays.length > 0 && !schedule.weekdays.includes(isoWeekday(date))) return false
   const weeks = Math.floor(diffLocalDays(startOfWeek(schedule.anchorDate, 'monday'), startOfWeek(date, 'monday')) / 7)
   return weeks % Math.max(1, schedule.weekInterval) === 0
@@ -457,7 +469,7 @@ export function scheduledDateOn(
 ): LocalDate | null {
   const { definition } = payload
   if (definition.archived || date < definition.activeFrom) return null
-  if (definition.schedule.type === 'calendar') return isCalendarScheduled(definition.schedule, date) ? date : null
+  if (definition.schedule.type !== 'after_completion') return isCalendarScheduled(definition.schedule, date) ? date : null
   const due = routineDueDate(payload)!
   if (date === due) return due
   if (options.today !== undefined && date === options.today && due < options.today) return due

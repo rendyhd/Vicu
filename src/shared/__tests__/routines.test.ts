@@ -191,6 +191,28 @@ describe('timestamps', () => {
   })
 })
 
+describe('cycle schedule', () => {
+  function cycleOf(onDays: number, offDays: number, anchorDate = '2026-11-01'): RoutinePayload {
+    return payloadOf([], { definition: { ...payloadOf().definition, schedule: { type: 'cycle', onDays, offDays, anchorDate } } })
+  }
+  const week = (payload: RoutinePayload) =>
+    Array.from({ length: 7 }, (_, index) => addLocalDays('2026-10-31', index)).map((date) => scheduledDateOn(payload, date) !== null)
+
+  it('runs onDays on, then offDays off, from the anchor date', () => {
+    expect(week(cycleOf(1, 1))).toEqual([false, true, false, true, false, true, false])
+    expect(week(cycleOf(2, 1))).toEqual([false, true, true, false, true, true, false])
+    expect(week(cycleOf(3, 1))).toEqual([false, true, true, true, false, true, true])
+  })
+
+  it('round-trips through the envelope, and a carrier with an unknown schedule is unreadable', () => {
+    expect(parseRoutineEnvelope(encodeRoutineEnvelope(cycleOf(2, 1))).payload?.definition.schedule).toEqual({ type: 'cycle', onDays: 2, offDays: 1, anchorDate: '2026-11-01' })
+    expect(() => encodeRoutineEnvelope(cycleOf(2, 0))).toThrow()
+    const unknown = cycleOf(2, 1)
+    ;(unknown.definition.schedule as { type: string }).type = 'fortnightly'
+    expect(parseRoutineEnvelope(`<!-- vicu-routine:v1:${Buffer.from(JSON.stringify(unknown)).toString('base64url')} -->`).error).toBe('Unknown routine schedule')
+  })
+})
+
 describe('after_completion schedule', () => {
   it('counts from the local date of loggedAt in the occurrence time zone', () => {
     const late = record('2026-10-01', { loggedAt: '2026-10-03T23:30:00.000Z', timeZoneId: 'Asia/Tokyo' })
