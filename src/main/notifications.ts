@@ -25,6 +25,7 @@ let secondaryTimerId: ReturnType<typeof setTimeout> | null = null
 let routineRefreshTimerId: ReturnType<typeof setTimeout> | null = null
 
 const routineReminderTimers = new Map<string, ReturnType<typeof setTimeout>>()
+let routineRefreshGeneration = 0
 
 // Task reminders: one refresh from the server every 15 minutes (and on focus, resume and after a
 // task changes), one timer per reminder, a re-check when each fires. See ./task-reminders.ts.
@@ -59,23 +60,37 @@ export function rescheduleNotifications(): void {
 export function stopNotifications(): void {
   clearTimers()
   taskReminders.stop()
+  routineRefreshGeneration++
   clearRoutineReminderTimers()
 }
 
 /** Schedule the next three weeks of routine alarms stored in hidden carrier tasks. */
 export async function refreshRoutineReminders(): Promise<void> {
-  clearRoutineReminderTimers()
+  const mine = ++routineRefreshGeneration
   const config = loadConfig()
-  if (!config?.notifications_enabled || config.standalone_mode || !isRoutinesEnabled(config)) return
+  if (!config?.notifications_enabled || config.standalone_mode || !isRoutinesEnabled(config)) {
+    clearRoutineReminderTimers()
+    return
+  }
 
   // Carriers are fetched by their remembered ids; the done tasks are not listed (D-NOTIF-3). They
   // include the routines other people shared with this account (section 6.9).
   const result = await loadRoutineCarriers()
+  if (mine !== routineRefreshGeneration) return
   if (!result.success) return
-  const now = Date.now()
-  const today = toLocalDate(new Date())
   const tasks = result.data as unknown as Array<Record<string, unknown>>
   const context = await reminderContext(tasks)
+  if (mine !== routineRefreshGeneration) return
+
+  const currentConfig = loadConfig()
+  if (!currentConfig?.notifications_enabled || currentConfig.standalone_mode || !isRoutinesEnabled(currentConfig)) {
+    clearRoutineReminderTimers()
+    return
+  }
+
+  clearRoutineReminderTimers()
+  const now = Date.now()
+  const today = toLocalDate(new Date())
 
   // Archive parts and malformed carriers have no payload and are skipped. Where another member's
   // carrier has the id of one of the user's own routines, only the user's own reminds (review S-5).
@@ -102,9 +117,9 @@ export async function refreshRoutineReminders(): Promise<void> {
         const status = payload.occurrences[key]?.status ?? 'PENDING'
         if (status !== 'PENDING') continue
         const base = localDateAtMinutes(candidate, slot.reminderMinutes).getTime()
-        scheduleRoutineTimer(`${key}:primary`, base, now, payload, false, config, { taskId, occurrenceKey: key })
+        scheduleRoutineTimer(`${key}:primary`, base, now, payload, false, currentConfig, { taskId, occurrenceKey: key })
         if (slot.followUpMinutes > 0) {
-          scheduleRoutineTimer(`${key}:followup`, base + slot.followUpMinutes * 60_000, now, payload, true, config, { taskId, occurrenceKey: key })
+          scheduleRoutineTimer(`${key}:followup`, base + slot.followUpMinutes * 60_000, now, payload, true, currentConfig, { taskId, occurrenceKey: key })
         }
       }
     }
