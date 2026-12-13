@@ -10,6 +10,8 @@
 #   - a manual run publishes what its ref would (a tag's versions, else `edge`), unless "publish" is
 #     unticked: then it only builds and checks.
 #
+# After a publish it deletes the versions no tag reaches any more (scripts/ghcr-cleanup.mjs).
+#
 # The first publish makes the package private; make it public once under the package's settings
 # (github.com/<owner>?tab=packages, vicu-web, Package settings, Change visibility).
 
@@ -157,3 +159,12 @@ jobs:
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.licenses=${{ github.event.repository.license.spdx_id }}
           cache-from: type=gha
+
+      # Moving a tag (edge on every push to main) leaves the previous image without one. Delete those
+      # orphans, never the untagged parts a tagged image still names (scripts/ghcr-cleanup.mjs).
+      - name: Delete orphaned image versions
+        if: steps.version.outputs.publish == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ghcr-cleanup.mjs --owner "${{ github.repository_owner }}" --package vicu-web
