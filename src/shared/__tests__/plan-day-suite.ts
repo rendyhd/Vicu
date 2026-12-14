@@ -3,11 +3,15 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   acceptChanges,
+  addedIds,
   comingUpTasks,
   draftBlocks,
+  foundTasks,
   inboxCandidates,
   leftoverChanges,
   leftoversQueue,
+  nextSevenTasks,
+  noDateTasks,
   onDayTasks,
   planMeter,
   withStartReminder,
@@ -42,6 +46,8 @@ const fixture = JSON.parse(
   leftovers: number[]
   leftoverActions: { name: string; task: number; action: LeftoverAction; expect: { due?: string | null; start?: string | null; end?: string | null; done?: boolean } }[]
   groups: { name: string; day: string; expect: { onDay: number[]; inbox: number[]; comingUp: number[] } }[]
+  addMore: { name: string; day: string; list?: 'no_date' | 'next7' | 'project'; project?: number; find?: string; expect: number[]; in?: Record<string, string> }[]
+  added: { name: string; day: string; ticked: number[]; shown: number[]; expect: number[] }[]
   freeRanges: { name: string; day: string; expect: number[][] }[]
   meter: { name: string; day: string; ticked: number[]; lengths?: Record<string, number>; keep?: number[]; pins?: Record<string, [number, number]>; expect: object }[]
   draft: {
@@ -67,8 +73,9 @@ const wall = (value: string | null | undefined): string | null => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
-const toTask = (task: FixtureTask): PlanSessionTask => ({
+const toTask = (task: FixtureTask): PlanSessionTask & { title: string } => ({
   id: task.id,
+  title: task.title,
   project_id: task.project ?? 2,
   done: task.done === true,
   priority: task.priority ?? 0,
@@ -112,6 +119,56 @@ export function runPlanDaySuite({ zone }: { zone: string }): void {
         expect(inbox.map((task) => task.id)).toEqual(vector.expect.inbox)
         const comingUp = withoutTasks(comingUpTasks(tasks(), vector.day), onDay)
         expect(comingUp.map((task) => task.id)).toEqual(vector.expect.comingUp)
+      })
+    }
+
+    /** On the day, Inbox and Coming up of a day, by group name as the vectors write it. */
+    const groupsOf = (day: string) => {
+      const onDay = onDayTasks(tasks(), day, now())
+      return {
+        onDay,
+        inbox: withoutTasks(inboxCandidates(tasks(), fixture.inboxProjectId), onDay),
+        comingUp: withoutTasks(comingUpTasks(tasks(), day), onDay),
+      }
+    }
+
+    for (const vector of fixture.addMore) {
+      it(`add more: ${vector.name}`, () => {
+        const groups = groupsOf(vector.day)
+        const inGroups = [...groups.onDay, ...groups.inbox, ...groups.comingUp]
+        let listed
+        if (vector.find !== undefined) {
+          listed = foundTasks(tasks(), vector.find)
+        } else {
+          const source =
+            vector.list === 'no_date'
+              ? noDateTasks(tasks())
+              : vector.list === 'next7'
+                ? nextSevenTasks(tasks(), vector.day)
+                : tasks().filter((task) => !task.done && task.project_id === vector.project)
+          listed = withoutTasks(source, inGroups)
+        }
+        expect(listed.map((task) => task.id)).toEqual(vector.expect)
+        if (vector.find !== undefined) {
+          const where: Record<string, string> = {}
+          for (const task of listed) {
+            for (const [name, list] of Object.entries(groups)) {
+              if (list.some((other) => other.id === task.id)) {
+                where[String(task.id)] = name
+                break
+              }
+            }
+          }
+          expect(where).toEqual(vector.in ?? {})
+        }
+      })
+    }
+
+    for (const vector of fixture.added) {
+      it(`the Added group: ${vector.name}`, () => {
+        const groups = groupsOf(vector.day)
+        const inGroups = [...groups.onDay, ...groups.inbox, ...groups.comingUp]
+        expect(addedIds(vector.ticked, inGroups, vector.shown.map(byId))).toEqual(vector.expect)
       })
     }
 

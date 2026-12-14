@@ -1996,7 +1996,25 @@ person decides, and each can be skipped. An action is written at once:
 - *Inbox*: tasks of the Inbox without a due date, in the Inbox's order.
 - *Coming up*: due one to three days after the day, without a block on the day, by due date, then
   priority from high to low, then id.
-- *From a project* the person picks: its tasks, in its order, at most six.
+- *Added*: the ticked tasks that are in none of the groups above and not on Add more's list as shown,
+  in the order they were ticked.
+
+**Add more** comes last. It lists open tasks to tick from a list the person picks, or found by
+title. Standalone lists (25.3) are left out, except in the project the person picks.
+
+- *No date*: tasks without a due date, by priority from high to low, then id.
+- *Next 7 days*: due after the day and at most seven days after it, by due date, then priority
+  from high to low, then id.
+- *A project*: its tasks, in its order.
+- *Found*: while the find text is not empty, in place of the list, every open task whose title holds
+  the text (trimmed, any case), by due date (tasks without one last), then priority from high to low,
+  then id.
+
+A list leaves out the tasks of On the day, Inbox and Coming up. Found tasks are not left out: each
+says which of those groups holds it, and its tick is the same tick. Add more shows ten tasks at a
+time and the person asks for ten more. A tick stays whatever list is picked or text is found: a
+ticked task counts in the meter and the draft wherever it is, and one that is no longer shown moves
+to Added.
 
 Each task to place has a length: the person's choice, else the assistant's, else
 `planner.default_length`. **To place** is the ticked tasks without a block on the day, less those
@@ -2032,7 +2050,10 @@ around it.
 Vectors: `planSession` in `cross-app-semantics-v1.json`, with `now`, `hours`, `defaultLength`,
 `inboxProjectId` and `tasks` (local wall-clock times; absent fields are done false, due, start and
 end null, priority 0, project 2); `leftovers`, `leftoverActions`, `groups` (`onDay`, `inbox`,
-`comingUp`), `freeRanges`, `meter`, `draft`, `accept` and `reminders`.
+`comingUp`), `addMore` (a `list`: `no_date`, `next7` or `project` with the tasks of `project` in the
+order given, or a `find` text; `expect` the ids listed and, for found tasks, `in`: the group that
+holds each, `onDay`, `inbox` or `comingUp`), `added` (`ticked` in the order ticked, `shown`),
+`freeRanges`, `meter`, `draft`, `accept` and `reminders`.
 
 ---
 

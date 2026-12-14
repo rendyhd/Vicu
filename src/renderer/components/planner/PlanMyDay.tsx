@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { Sparkles, Sun, Undo2 } from 'lucide-react'
+import { Search, Sparkles, Sun, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/shared/Button'
 import { Checkbox } from '@/components/shared/Checkbox'
 import { cn } from '@/lib/cn'
@@ -10,12 +10,12 @@ import { formatDateDisplay } from '@/lib/date-display'
 import { formatLength, plannedMinutes } from '@/lib/planner-timeline'
 import { useDateFormat } from '@/hooks/use-date-format'
 import { useProjects } from '@/hooks/use-projects'
-import { PLAN_STEPS, usePlanSession, type PlanSession } from '@/hooks/use-plan-session'
+import { PLAN_STEPS, usePlanSession, type AddFrom, type ChooseGroup, type PlanSession } from '@/hooks/use-plan-session'
 import type { Task } from '@/lib/vikunja-types'
 import { formatBlockRange } from '../../../shared/date-display'
 import { isDateOnly, isNoDueDate, isOverdue, localDateOf, startOfLocalDay, type LocalDate } from '../../../shared/due-dates'
 import { atClock, blockOf, freeMinutes } from '../../../shared/time-blocks'
-import { dayBusy, type LeftoverAction } from '../../../shared/plan-day'
+import { ADD_MORE_PAGE, dayBusy, type LeftoverAction } from '../../../shared/plan-day'
 import { MY_EVENTS_CALENDAR_ID } from '../../../shared/plan-events'
 import type { CalendarEvent } from '../../../shared/calendar-events'
 import type { TranslationKey } from '../../../shared/i18n'
@@ -158,7 +158,7 @@ function LengthChip({ session, id }: { session: PlanSession; id: number }) {
   )
 }
 
-function CandidateRow({ session, task, suggested, reason }: { session: PlanSession; task: Task; suggested?: boolean; reason?: string }) {
+function CandidateRow({ session, task, suggested, reason, note }: { session: PlanSession; task: Task; suggested?: boolean; reason?: string; note?: string }) {
   const placed = blockOf(task)?.day === session.day
   return (
     <label
@@ -173,6 +173,7 @@ function CandidateRow({ session, task, suggested, reason }: { session: PlanSessi
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="truncate text-meta text-text">{task.title}</span>
         <TaskMeta task={task} />
+        {note && <span className="text-caption text-text-secondary">{note}</span>}
         {reason && <WhyLine text={reason} />}
       </span>
       {!placed && <LengthChip session={session} id={task.id} />}
@@ -187,7 +188,6 @@ function GroupHeading({ children }: { children: React.ReactNode }) {
 function ChooseStep({ session }: { session: PlanSession }) {
   const { t } = useTranslation()
   const fmt = useDateFormat()
-  const { data: projects } = useProjects()
   const { meter } = session
   const name = dayName(session.day, session, fmt, t)
   const nextDay = dayName(addDays(session.day, 1), session, fmt, t).toLowerCase()
@@ -293,29 +293,98 @@ function ChooseStep({ session }: { session: PlanSession }) {
         <CandidateRow key={task.id} session={session} task={task} />
       ))}
 
-      <div className="mt-2 flex items-center gap-2">
-        <p className="text-caption font-medium text-text-secondary">{t('planner.planMyDay.fromProject')}</p>
-        <select
-          aria-label={t('planner.planMyDay.project')}
-          data-plan-project
-          value={session.projectId ?? ''}
-          onChange={(event) => session.setProjectId(event.target.value ? Number(event.target.value) : null)}
-          className="min-w-0 flex-1 rounded-control border border-border bg-bg-card px-1.5 py-0.5 text-caption text-text"
-        >
-          <option value="">{t('planner.planMyDay.pickOne')}</option>
-          {(projects?.flat ?? []).map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.title}
-            </option>
-          ))}
-        </select>
-      </div>
-      {session.projectId !== null && session.fromProject.length === 0 && (
-        <p className="px-1.5 text-caption text-text-secondary">{t('planner.planMyDay.nothingElse')}</p>
-      )}
-      {session.fromProject.map((task) => (
-        <CandidateRow key={task.id} session={session} task={task} />
+      {session.added.length > 0 && <GroupHeading>{t('planner.planMyDay.addedGroup')}</GroupHeading>}
+      {session.added.map((task) => (
+        <CandidateRow key={`added-${task.id}`} session={session} task={task} />
       ))}
+
+      <AddMore session={session} dayName={name} />
+    </>
+  )
+}
+
+/** Add more (contract 14.10): a list to pick, or tasks found by title, ten at a time. */
+function AddMore({ session, dayName }: { session: PlanSession; dayName: string }) {
+  const { t } = useTranslation()
+  const { data: projects } = useProjects()
+  const finding = session.find.trim() !== ''
+  const count = session.addMore.length + session.addMoreLeft
+  const groupName: Record<ChooseGroup, string> = {
+    onDay: dayName,
+    inbox: t('planner.planMyDay.inbox'),
+    comingUp: t('planner.planMyDay.comingUp'),
+  }
+  return (
+    <>
+      <GroupHeading>{t('planner.planMyDay.addMore')}</GroupHeading>
+      <div className="flex items-center gap-1.5">
+        <label className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-control border border-border bg-bg-card px-2 text-text-secondary focus-within:border-accent-blue">
+          <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <input
+            data-plan-find
+            value={session.find}
+            onChange={(event) => session.setFind(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && finding) {
+                event.stopPropagation()
+                session.setFind('')
+              }
+            }}
+            placeholder={t('planner.planMyDay.find')}
+            aria-label={t('planner.planMyDay.find')}
+            className="min-w-0 flex-1 bg-transparent text-caption text-text outline-none placeholder:text-text-secondary"
+          />
+          {finding && (
+            <button type="button" aria-label={t('planner.planMyDay.clearFind')} onClick={() => session.setFind('')} className="rounded-control p-0.5 hover:bg-bg-hover">
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </label>
+        {!finding && (
+          <select
+            aria-label={t('planner.planMyDay.addFromList')}
+            data-plan-add-from
+            value={session.addFrom ?? ''}
+            onChange={(event) => session.setAddFrom(event.target.value ? (event.target.value as AddFrom) : null)}
+            className="h-7 min-w-0 max-w-[45%] rounded-control border border-border bg-bg-card px-1.5 text-caption text-text"
+          >
+            <option value="">{t('planner.planMyDay.pickList')}</option>
+            <option value="nodate">{t('planner.planMyDay.listNoDate')}</option>
+            <option value="next7">{t('planner.planMyDay.listNextSeven')}</option>
+            <optgroup label={t('planner.planMyDay.projects')}>
+              {(projects?.flat ?? []).map((project) => (
+                <option key={project.id} value={`project:${project.id}`}>
+                  {project.title}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        )}
+      </div>
+      {finding && (
+        <p className="px-1.5 text-caption text-text-secondary" aria-live="polite">
+          {count === 0 ? t('planner.planMyDay.nothingFound') : t('planner.planMyDay.found', { count })}
+        </p>
+      )}
+      {!finding && session.addFrom !== null && session.addMore.length === 0 && (
+        <p className="px-1.5 text-caption text-text-secondary">{t('planner.planMyDay.nothingMore')}</p>
+      )}
+      {session.addMore.map((task) => {
+        const group = session.addMoreIn.get(task.id)
+        return (
+          <CandidateRow
+            key={`more-${task.id}`}
+            session={session}
+            task={task}
+            note={group ? t('planner.planMyDay.foundIn', { group: groupName[group] }) : undefined}
+          />
+        )
+      })}
+      {session.addMoreLeft > 0 && (
+        <button type="button" data-plan-show-more onClick={session.showMore} className="justify-self-start rounded-control px-1.5 py-0.5 text-caption text-accent-blue hover:underline">
+          {t('planner.planMyDay.showMore', { count: session.addMoreLeft, next: Math.min(ADD_MORE_PAGE, session.addMoreLeft) })}
+        </button>
+      )}
     </>
   )
 }

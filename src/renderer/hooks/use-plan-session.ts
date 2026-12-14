@@ -21,15 +21,19 @@ import type { Task, TaskQueryParams } from '@/lib/vikunja-types'
 import { addLocalDays, startOfLocalDay, toLocalDate, type LocalDate } from '../../shared/due-dates'
 import { blockOf, atClock, freeRanges, minutesOfDay, clockMinutes, type BlockChanges } from '../../shared/time-blocks'
 import {
-  PROJECT_GROUP_MAX,
+  ADD_MORE_PAGE,
   acceptChanges,
+  addedIds,
   canWaitChanges,
   comingUpTasks,
   dayBusy,
   draftBlocks,
+  foundTasks,
   inboxCandidates,
   leftoverChanges,
   leftoversQueue,
+  nextSevenTasks,
+  noDateTasks,
   onDayTasks,
   planMeter,
   tasksToPlace,
@@ -41,6 +45,15 @@ import {
 } from '../../shared/plan-day'
 
 export const PLAN_STEPS = ['Leftovers', 'Choose', 'Arrange', 'Ready'] as const
+
+/** Add more's lists (contract 14.10). */
+export type AddFrom = 'nodate' | 'next7' | `project:${number}`
+
+/** The group of Choose that holds a found task, said on its row in Add more. */
+export type ChooseGroup = 'onDay' | 'inbox' | 'comingUp'
+
+/** Every open task, subtasks too: Add more's lists and finds, and where a tick from another list is found. */
+const OPEN_PARAMS: TaskQueryParams = { filter: 'done = false', keep_nested_subtasks: true }
 
 const LENGTH_CYCLE = [15, 30, 45, 60, 90, 120]
 
@@ -99,7 +112,9 @@ export function usePlanSession() {
   const [pins, setPins] = useState<ReadonlyMap<number, MinuteRange>>(new Map())
   const [lengths, setLengths] = useState<ReadonlyMap<number, number>>(new Map())
   const [handled, setHandled] = useState<ReadonlyMap<number, { task: Task; label: string }>>(new Map())
-  const [projectId, setProjectId] = useState<number | null>(null)
+  const [addFrom, setAddFromRaw] = useState<AddFrom | null>(null)
+  const [find, setFindRaw] = useState('')
+  const [addMoreShown, setAddMoreShown] = useState(ADD_MORE_PAGE)
   const [remindersOn, setRemindersOn] = useState(false)
   const log = useRef(new Map<number, LogEntry>())
 
@@ -127,7 +142,9 @@ export function usePlanSession() {
   const inbox = useProjectTasks(inboxId || undefined, true, true)
   const upcomingParams = useFilters({ view: 'upcoming' })
   const upcoming = useTasks(upcomingParams, true, true)
-  const pickedProject = useProjectTasks(projectId ?? undefined, true, true)
+  const addFromProject = addFrom?.startsWith('project:') ? Number(addFrom.slice('project:'.length)) : null
+  const pickedProject = useProjectTasks(addFromProject ?? undefined, true, true)
+  const openQuery = useTasks(OPEN_PARAMS, true, true)
   const mutedIds = useWorkMuted(range.tasks)
   const routines = usePlanRoutines(days)
   // The day's events (contract 20.2): drawn on the timeline and busy time for the meter, the draft
@@ -146,17 +163,43 @@ export function usePlanSession() {
   const onDay = useMemo(() => onDayTasks(range.tasks.filter(canChange), day, now), [range.tasks, canChange, day, today])
   const inboxTasks = useMemo(() => withoutTasks(inboxCandidates(inbox.data.filter(canChange), inboxId), onDay), [inbox.data, canChange, inboxId, onDay])
   const comingUp = useMemo(() => withoutTasks(comingUpTasks(upcoming.data.filter(canChange), day), onDay), [upcoming.data, canChange, day, onDay])
-  const fromProject = useMemo(() => {
-    if (projectId === null) return []
-    const open = pickedProject.data.filter((task) => !task.done && canChange(task))
-    return withoutTasks(withoutTasks(open, onDay), comingUp).slice(0, PROJECT_GROUP_MAX)
-  }, [projectId, pickedProject.data, canChange, onDay, comingUp])
+  // Add more (14.10): every open task the person can change, standalone lists left out except in a picked project.
+  const unscheduled = useMemo(() => openQuery.data.filter(canChangeUnscheduled), [openQuery.data, canChangeUnscheduled])
+  const pickedOpen = useMemo(
+    () => (addFromProject === null ? [] : pickedProject.data.filter((task) => !task.done && canChange(task))),
+    [addFromProject, pickedProject.data, canChange],
+  )
+  const groupTasks = useMemo(() => [...onDay, ...inboxTasks, ...comingUp], [onDay, inboxTasks, comingUp])
+  const finding = find.trim() !== ''
+  const addMoreAll = useMemo(() => {
+    if (finding) return foundTasks(unscheduled, find)
+    if (addFrom === null) return []
+    if (addFrom === 'nodate') return withoutTasks(noDateTasks(unscheduled), groupTasks)
+    if (addFrom === 'next7') return withoutTasks(nextSevenTasks(unscheduled, day), groupTasks)
+    return withoutTasks(pickedOpen, groupTasks)
+  }, [finding, find, addFrom, unscheduled, pickedOpen, groupTasks, day])
+  const addMore = useMemo(() => addMoreAll.slice(0, addMoreShown), [addMoreAll, addMoreShown])
+  const addMoreLeft = addMoreAll.length - addMore.length
+  const addMoreIn = useMemo(() => {
+    const where = new Map<number, ChooseGroup>()
+    if (!finding) return where
+    const holder = new Map<number, ChooseGroup>()
+    for (const task of comingUp) holder.set(task.id, 'comingUp')
+    for (const task of inboxTasks) holder.set(task.id, 'inbox')
+    for (const task of onDay) holder.set(task.id, 'onDay')
+    for (const task of addMore) {
+      const group = holder.get(task.id)
+      if (group) where.set(task.id, group)
+    }
+    return where
+  }, [finding, addMore, onDay, inboxTasks, comingUp])
 
+  // A tick counts wherever its task is now, so every list a tick can come from is here.
   const byId = useMemo(() => {
     const map = new Map<number, Task>()
-    for (const list of [focusBlock?.tasks ?? [], fromProject, inboxTasks, comingUp, leftovers, onDay]) for (const task of list) map.set(task.id, task)
+    for (const list of [unscheduled, pickedOpen, focusBlock?.tasks ?? [], addMore, inboxTasks, comingUp, leftovers, onDay]) for (const task of list) map.set(task.id, task)
     return map
-  }, [focusBlock, fromProject, inboxTasks, comingUp, leftovers, onDay])
+  }, [unscheduled, pickedOpen, focusBlock, addMore, inboxTasks, comingUp, leftovers, onDay])
 
   // The assistant.
   const assistantReady = ready.ask
@@ -188,6 +231,21 @@ export function usePlanSession() {
     () => [...ticked].map((id) => byId.get(id)).filter((task): task is Task => task !== undefined && !task.done),
     [ticked, byId],
   )
+  const added = useMemo(
+    () => addedIds(ticked, groupTasks, addMore).map((id) => byId.get(id)).filter((task): task is Task => task !== undefined && !task.done),
+    [ticked, groupTasks, addMore, byId],
+  )
+
+  /** Add more's list: picking the one picked again puts it away. A new list starts at its first page. */
+  const setAddFrom = (next: AddFrom | null) => {
+    setAddFromRaw((current) => (next === current ? null : next))
+    setAddMoreShown(ADD_MORE_PAGE)
+  }
+  const setFind = (text: string) => {
+    setFindRaw(text)
+    setAddMoreShown(ADD_MORE_PAGE)
+  }
+  const showMore = () => setAddMoreShown((shown) => shown + ADD_MORE_PAGE)
 
   const lengthOf = useCallback(
     (id: number) => lengths.get(id) ?? pickOf.get(id)?.minutes ?? estimateFor(id) ?? prefs.defaultLength,
@@ -425,9 +483,15 @@ export function usePlanSession() {
     onDay,
     inboxTasks,
     comingUp,
-    fromProject,
-    projectId,
-    setProjectId,
+    added,
+    addMore,
+    addMoreLeft,
+    addMoreIn,
+    addFrom,
+    setAddFrom,
+    find,
+    setFind,
+    showMore,
     ticked,
     toggleTick,
     focusBlock,

@@ -127,7 +127,54 @@ export function withoutTasks<T extends { id: number }>(tasks: readonly T[], take
   return tasks.filter((task) => !ids.has(task.id))
 }
 
-export const PROJECT_GROUP_MAX = 6
+// --- Add more -------------------------------------------------------------------------------------
+
+/** Add more shows this many tasks at a time, and this many more on each ask. */
+export const ADD_MORE_PAGE = 10
+
+/** By due date, tasks without one last, then priority from high to low, then id. */
+function byDueThenPriority(a: PlanSessionTask, b: PlanSessionTask): number {
+  const aNone = isNoDueDate(a.due_date)
+  const bNone = isNoDueDate(b.due_date)
+  if (aNone !== bNone) return aNone ? 1 : -1
+  const byDue = aNone ? 0 : new Date(a.due_date as string).getTime() - new Date(b.due_date as string).getTime()
+  return byDue || (b.priority ?? 0) - (a.priority ?? 0) || a.id - b.id
+}
+
+/** Add more's No date: open tasks without a due date, by priority from high to low, then id. */
+export function noDateTasks<T extends PlanSessionTask>(tasks: readonly T[]): T[] {
+  return tasks
+    .filter((task) => !task.done && isNoDueDate(task.due_date))
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.id - b.id)
+}
+
+/** Add more's Next 7 days: due after the day and at most seven days after it, by due date, priority, id. */
+export function nextSevenTasks<T extends PlanSessionTask>(tasks: readonly T[], day: LocalDate): T[] {
+  const last = addLocalDays(day, 7)
+  return tasks
+    .filter((task) => {
+      if (task.done || isNoDueDate(task.due_date)) return false
+      const due = localDateOf(task.due_date)
+      return due > day && due <= last
+    })
+    .sort(byDueThenPriority)
+}
+
+/** Add more's Found: open tasks whose title holds the text, trimmed and in any case. None for no text. */
+export function foundTasks<T extends PlanSessionTask & { title: string }>(tasks: readonly T[], text: string): T[] {
+  const needle = text.trim().toLowerCase()
+  if (!needle) return []
+  return tasks.filter((task) => !task.done && task.title.toLowerCase().includes(needle)).sort(byDueThenPriority)
+}
+
+/**
+ * The Added group: the ticked tasks in none of the groups and not on Add more's list as shown, in the
+ * order they were ticked.
+ */
+export function addedIds(ticked: Iterable<number>, groups: readonly { id: number }[], shown: readonly { id: number }[]): number[] {
+  const out = new Set([...groups, ...shown].map((task) => task.id))
+  return [...ticked].filter((id) => !out.has(id))
+}
 
 /** A draft block in minutes from the day's midnight. */
 export type MinuteRange = readonly [number, number]

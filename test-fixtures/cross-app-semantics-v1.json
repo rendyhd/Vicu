@@ -2742,6 +2742,21 @@
       { "name": "today", "day": "2026-10-27", "expect": { "onDay": [2, 1, 5, 4, 7, 6, 8], "inbox": [14], "comingUp": [10, 15, 3, 11] } },
       { "name": "tomorrow", "day": "2026-10-28", "expect": { "onDay": [10, 15, 16], "inbox": [14], "comingUp": [3, 11, 12] } }
     ],
+    "addMore": [
+      { "name": "no date leaves out the groups", "day": "2026-10-27", "list": "no_date", "expect": [13, 16] },
+      { "name": "next 7 days after the day", "day": "2026-10-27", "list": "next7", "expect": [12] },
+      { "name": "next 7 days from tomorrow, all in Coming up", "day": "2026-10-28", "list": "next7", "expect": [] },
+      { "name": "a project in its order, without the groups", "day": "2026-10-27", "list": "project", "project": 2, "expect": [12, 13, 16] },
+      { "name": "found by due date, then priority, without a date last", "day": "2026-10-27", "find": "today", "expect": [7, 5, 4, 6, 8], "in": { "7": "onDay", "5": "onDay", "4": "onDay", "6": "onDay", "8": "onDay" } },
+      { "name": "found trimmed and in any case", "day": "2026-10-27", "find": "  INBOX ", "expect": [15, 14], "in": { "15": "comingUp", "14": "inbox" } },
+      { "name": "found in the groups and outside them", "day": "2026-10-27", "find": "block", "expect": [6, 3, 8, 16], "in": { "6": "onDay", "3": "comingUp", "8": "onDay" } },
+      { "name": "found nothing", "day": "2026-10-27", "find": "nothing like this", "expect": [] }
+    ],
+    "added": [
+      { "name": "ticked outside the groups and not shown", "day": "2026-10-27", "ticked": [2, 12, 13, 14], "shown": [13, 16], "expect": [12] },
+      { "name": "in the order ticked", "day": "2026-10-27", "ticked": [16, 2, 13, 12], "shown": [], "expect": [16, 13, 12] },
+      { "name": "shown on the list", "day": "2026-10-27", "ticked": [16, 12], "shown": [12, 13, 16], "expect": [] }
+    ],
     "freeRanges": [
       { "name": "today from now, around the blocks", "day": "2026-10-27", "expect": [[550, 660], [720, 840], [870, 1080]] },
       { "name": "tomorrow from the start of the work hours", "day": "2026-10-28", "expect": [[480, 540], [600, 1080]] },
