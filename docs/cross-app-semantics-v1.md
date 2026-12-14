@@ -8,7 +8,7 @@ Test vectors live in `test-fixtures/` in both repos and must stay byte-identical
 
 | Fixture | Covers |
 |---|---|
-| `cross-app-semantics-v1.json` | due-date rules, smart lists, weeks, custom-list windows, rules and sorting, saved-filter import, review math, completion hold, date display, collaboration, hidden tasks, synced preferences, task order, project categories, guided organizing, routines on Today, time blocks, Events and calendars, Pro, Work and Personal, When choices, making a task a subtask, standalone lists |
+| `cross-app-semantics-v1.json` | due-date rules, smart lists, weeks, custom-list windows, rules and sorting, saved-filter import, review math, completion hold, date display, collaboration, hidden tasks, synced preferences, task order, project categories, guided organizing, routines on Today, time blocks, Events and calendars, Pro, Work and Personal, When choices, making a task a subtask, standalone lists, label order |
 | `nlp-corpus-v1.json` | quick-add parsing |
 | `routine-archive-v1.json` | routine merge, pruning and archive rules |
 | `ai-tools-v1.json` | the assistant (see `ai-assistant-v1.md`) and Pro's Copilot prompt (section 21.12) |
@@ -1632,6 +1632,8 @@ A key is added here, in both repos, in the release that starts writing it.
 | `when.times` | the times of day, `[{"name", "time"}]`, or `null`. Any other value acts as the default and is kept; section 23.1 | Morning 09:00, Noon 12:00, Afternoon 15:00, Evening 18:00 |
 | `when.days` | the When pickers' day choices, an array of choice ids, or `null`. Any other value acts as the default and is kept; section 23.2 | `["today", "this_evening", "tomorrow", "this_weekend", "next_week"]` |
 | `when.move_by` | the When pickers' Move by steps, an array of step ids, or `null`. Any other value acts as the default and is kept; section 23.3 | `["1d", "2d", "1w", "1m"]` |
+| `label_order` | a label order key (section 26.1): `"title_desc"`, `"newest"`, `"oldest"`, `"manual"`, or `null`. Any other value acts as the default and is kept | `"title"` (A to Z) |
+| `label_order.manual` | an array of distinct positive whole label ids in manual display order, or `null`; section 26.1 | empty (A to Z) |
 
 ### 11.4 The Inbox
 
@@ -3764,3 +3766,57 @@ written; `descendants` gives a project id and its rolled-up active project ids (
 descendants); `logbookClause` gives standalone ids and an optional Work/Personal clause and the
 combined server clause; `customListAllows` gives standalone ids, a task's `project_id`, a custom
 list filter and whether the task is allowed by the standalone rule.
+
+---
+
+## 26. Label order
+
+How labels are ordered in the sidebar / drawer, Settings, and label pickers (the project page's
+label filter bar keeps its own alphabetical order, section 17.2). Vikunja has no position field on
+labels, so the order syncs per account through the preferences carrier (section 11).
+
+### 26.1 Keys and orders
+
+- `label_order`: `"title"` (the default, written as `null`), `"title_desc"`, `"newest"`, `"oldest"`,
+  or `"manual"`. Any other value acts as `"title"` and is kept.
+- `label_order.manual`: an array of distinct positive whole label ids (`[12, 4, 9]`), or `null`.
+  When read, duplicates and entries that are not positive whole numbers are ignored; a non-array
+  acts as empty and is kept. Apps write only distinct positive whole ids (never negative offline
+  temporary ids), or `null` when cleared.
+
+| Key | Order |
+|---|---|
+| `title` (default) | By title, A to Z |
+| `title_desc` | By title, Z to A |
+| `newest` | Most recently created first |
+| `oldest` | Oldest created first |
+| `manual` | In the order of `label_order.manual`, then any remaining labels by `title` (A to Z) |
+
+### 26.2 Comparing labels
+
+- Titles are compared lowercased (Unicode lowercase without locale rules), by UTF-16 code units
+  (same rule as sections 12.2 and 17.2).
+- Created dates are compared as parsed instants, never as strings. A missing, empty, null-date
+  (`0001-01-01T00:00:00Z`) or unreadable `created` date comes last in both `newest` and `oldest`.
+- Every order ends with the label `id` ascending (lower first), so equal rows land in the same place
+  on every device.
+- In `manual`, labels whose ids appear in `label_order.manual` come first in that order (ignoring
+  ids that name no label); every other label follows by `title` ascending and then `id` ascending.
+
+### 26.3 Dragging and migration
+
+- Only in `manual` order can label rows be dragged (in the sidebar / drawer and in Settings). Move
+  up and Move down actions follow the same rule.
+- Reordering writes `label_order.manual` with the new order of positive label ids.
+- **One-time migration (section 11.5):** on mobile, a device with a non-empty local drawer label
+  order from an earlier version moves it once after its first successful read of the carrier when
+  the carrier has no `label_order` entry, writing `label_order = "manual"` and `label_order.manual`
+  with its positive ids, and clears the local store.
+
+### 26.4 Vectors
+
+`labelOrder` in `cross-app-semantics-v1.json`. `labels` gives labels (`id`, `title`, `created` as a
+UTC instant, the null date, unreadable or `null`). `sort` gives an `order`, optional `manual` ids
+and the expected ids. `readOrder` and `readManual` test reading stored preference values. `writable`
+tests which key/value pairs may be written. `drag` gives an order and whether label rows can be
+dragged.

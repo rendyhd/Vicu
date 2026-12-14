@@ -711,6 +711,28 @@
         "anytimeExcludeDatedNote": "Anytime shows only tasks without a due date."
       }
     },
+    "labels": {
+      "title": "Labels",
+      "note": "Manage your labels and choose how they are sorted.",
+      "noteManual": "Drag a label or use the arrows to reorder. You can also drag labels in the sidebar.",
+      "newLabel": "New label",
+      "sortBy": "Sort labels by",
+      "sortNote": "Applies to the sidebar, Settings, and label pickers on every device.",
+      "loading": "Loading labels…",
+      "empty": "No labels yet",
+      "editLabel": "Edit {{name}}",
+      "deleteLabel": "Delete {{name}}",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
+      "moved": "{{name}}, place {{place}} of {{total}}",
+      "order": {
+        "title": "A to Z",
+        "titleDesc": "Z to A",
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "manual": "Manual"
+      }
+    },
     "savedFilters": {
       "title": "Saved filters and views",
       "introNone": "Import a saved filter or a project view from Vikunja as a custom list.",

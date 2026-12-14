@@ -396,3 +396,23 @@ describe('hide dated tasks in Anytime (section 11.3)', () => {
     expect(isWritablePref('anytime.exclude_dated', 'true')).toBe(false)
   })
 })
+
+describe('label order (section 26)', () => {
+  it('validates label_order and label_order.manual keys', async () => {
+    const { isWritablePref } = await loadService()
+    expect(isWritablePref('label_order', null)).toBe(true)
+    expect(isWritablePref('label_order', 'title')).toBe(true)
+    expect(isWritablePref('label_order', 'title_desc')).toBe(true)
+    expect(isWritablePref('label_order', 'newest')).toBe(true)
+    expect(isWritablePref('label_order', 'oldest')).toBe(true)
+    expect(isWritablePref('label_order', 'manual')).toBe(true)
+    expect(isWritablePref('label_order', 'color')).toBe(false)
+    expect(isWritablePref('label_order.manual', null)).toBe(true)
+    expect(isWritablePref('label_order.manual', [3, 1, 2])).toBe(true)
+    expect(isWritablePref('label_order.manual', [])).toBe(true)
+    expect(isWritablePref('label_order.manual', [3, 3])).toBe(false)
+    expect(isWritablePref('label_order.manual', [0])).toBe(false)
+    expect(isWritablePref('label_order.manual', [-1])).toBe(false)
+    expect(isWritablePref('label_order.manual', '3,1')).toBe(false)
+  })
+})

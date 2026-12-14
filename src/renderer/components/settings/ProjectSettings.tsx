@@ -33,6 +33,7 @@ import type { ProjectCategory } from '../../../shared/project-categories'
 import { useProjectsWithoutIcon } from '@/hooks/use-project-icons'
 import { useWorkMode } from '@/hooks/use-work-mode'
 import { SavedFilterSettings } from './SavedFilterSettings'
+import { LabelSettings } from './LabelSettings'
 
 const ROOT_ID = 'project-root-settings'
 
@@ -624,6 +625,8 @@ export function ProjectSettings({ config, onChange }: ProjectSettingsProps) {
       </div>
 
       <ReviewSettingsPanel config={config} onChange={onChange} />
+
+      <LabelSettings />
 
       <SavedFilterSettings />
     </>

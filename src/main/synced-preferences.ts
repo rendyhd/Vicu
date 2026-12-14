@@ -57,6 +57,7 @@ import {
   type SyncedPrefsSnapshot,
 } from '../shared/synced-prefs'
 import { GLOBAL_TASK_ORDER_KEY, isTaskOrderKey } from '../shared/task-order'
+import { isWritableLabelOrderPref } from '../shared/label-order'
 import { categoryIdOfKey, isCategoryId, projectIdOfCategoryKey, readCategoryPref } from '../shared/project-categories'
 
 /**
@@ -261,6 +262,7 @@ export function isWritablePref(key: unknown, value: unknown): key is string {
   if (typeof key !== 'string') return false
   if (key === INBOX_PROJECT_ID_KEY) return readInboxProjectId(value) !== null
   if (key === GLOBAL_TASK_ORDER_KEY || /^task_order\.project\.[1-9]\d*$/.test(key)) return value === null || isTaskOrderKey(value)
+  if (isWritableLabelOrderPref(key, value)) return true
   // The planner's default length and work hours (section 16).
   if (key === PLANNER_DEFAULT_LENGTH_KEY) return value === null || (BLOCK_LENGTHS as readonly unknown[]).includes(value)
   if (key === PLANNER_HOURS_KEY) return value === null || canonicalJson(readPlannerHours(value)) === canonicalJson(value)

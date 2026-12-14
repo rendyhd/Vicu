@@ -12,7 +12,7 @@ const renderer = resolve(__dirname, '..', '..')
 const ALLOWED: Record<string, string> = {
   'components/shared/ColorField.tsx':
     'the shared colour picker of the project and custom-list dialogs: swatches the user chooses from; the choice is stored as data',
-  'components/sidebar/TagList.tsx':
+  'components/shared/LabelDialog.tsx':
     'the colour picker of the label dialog: swatches the user chooses from; the choice is stored on the label (data)',
   'views/RoutinesView.tsx':
     'STORED_ROUTINE_COLORS: the colours written into the routine definition and read by Android (cross-app data, not themed)',

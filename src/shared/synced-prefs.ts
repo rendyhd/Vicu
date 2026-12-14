@@ -15,6 +15,7 @@ import {
   type SyncRevision,
 } from './hidden-tasks'
 import { DEFAULT_TASK_ORDER, GLOBAL_TASK_ORDER_KEY, parseTaskOrder, type TaskOrderKey } from './task-order'
+import { LABEL_ORDER_KEY, LABEL_ORDER_MANUAL_KEY, parseLabelOrder, readManualLabelOrder } from './label-order'
 import { readDefaultLength, readPlannerHours } from './time-blocks'
 import { WHEN_DAYS_KEY, WHEN_MOVE_BY_KEY, WHEN_TIMES_KEY, readDays, readMoveBy, readTimes } from './when-choices'
 import { WEEK_START_KEY, readWeekStart } from './week-start'
@@ -380,6 +381,8 @@ export function readSyncedPref(values: Readonly<Record<string, unknown>>, key: s
   const value = values[key]
   if (key === INBOX_PROJECT_ID_KEY) return readInboxProjectId(value)
   if (key === GLOBAL_TASK_ORDER_KEY) return readTaskOrderPref(value)
+  if (key === LABEL_ORDER_KEY) return parseLabelOrder(value)
+  if (key === LABEL_ORDER_MANUAL_KEY) return readManualLabelOrder(value)
   if (key === WEEKLY_REVIEW_LAST_KEY) return readWeeklyReviewLast(value)
   if (key === PROJECTS_SHOW_DONE_KEY) return readProjectsShowDone(value)
   if (key === ANYTIME_EXCLUDE_DATED_KEY) return readAnytimeExcludeDated(value)

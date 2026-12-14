@@ -43,7 +43,7 @@ import { api } from '@/lib/api'
 import { can } from '@/lib/capabilities'
 import { applyTheme } from '@/lib/theme'
 import type { ThemeOption } from '@/lib/theme'
-import type { Task, Project, CustomList, AppConfig } from '@/lib/vikunja-types'
+import type { Task, Project, CustomList, Label, AppConfig } from '@/lib/vikunja-types'
 import type { ProjectTreeNode } from '@/hooks/use-projects'
 import { useCompletedTasksStore } from '@/stores/completed-tasks-store'
 import { completionHold } from '@/stores/completion-hold-store'
@@ -57,6 +57,7 @@ const ReauthView = lazy(() => import('@/views/ReauthView').then((module) => ({ d
 import { TaskDragOverlay } from '@/components/task-list/TaskDragOverlay'
 import { ProjectDragOverlay } from '@/components/sidebar/ProjectDragOverlay'
 import { CustomListDragOverlay } from '@/components/sidebar/CustomListDragOverlay'
+import { LabelDragOverlay } from '@/components/sidebar/LabelDragOverlay'
 import { SectionDragOverlay } from '@/components/task-list/SectionDragOverlay'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import { ToastHost } from '@/components/shared/ToastHost'
@@ -123,6 +124,7 @@ type DragItem =
   | { type: 'task'; task: Task; tasks: Task[]; fromParent?: { id: number; title: string } }
   | { type: 'project'; node: ProjectTreeNode }
   | { type: 'custom-list'; list: CustomList }
+  | { type: 'label'; label: Label }
   | { type: 'section'; project: Project; siblings: Project[] }
 
 /**
@@ -355,6 +357,14 @@ export function AppShell() {
         return rectIntersection(args)
       }
 
+      // Label drags reorder among labels only (never collide with tasks or projects).
+      if (activeType === 'label') {
+        return rectIntersection(args).filter((c) => {
+          const data = c.data?.droppableContainer?.data?.current as Record<string, unknown> | undefined
+          return data?.type === 'label'
+        })
+      }
+
       // For task drags: sidebar droppables (project, label) take priority
       const pointerCollisions = pointerWithin(args)
       const sidebarDrop = pointerCollisions.find((c) => {
@@ -424,6 +434,9 @@ export function AppShell() {
       } else if (type === 'custom-list') {
         const list = data.list as CustomList
         setDragItem({ type: 'custom-list', list })
+      } else if (type === 'label') {
+        const label = data.label as Label
+        setDragItem({ type: 'label', label })
       }
     },
     [setExpandedTask, queryClient]
@@ -1080,6 +1093,9 @@ export function AppShell() {
         )}
         {dragItem?.type === 'custom-list' && (
           <CustomListDragOverlay name={dragItem.list.name} icon={dragItem.list.icon} color={dragItem.list.color} />
+        )}
+        {dragItem?.type === 'label' && (
+          <LabelDragOverlay title={dragItem.label.title} hexColor={dragItem.label.hex_color} />
         )}
       </DragOverlay>
     </DndContext>

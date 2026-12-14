@@ -40,7 +40,7 @@ export function WorkModeSettings() {
   const rows = useMemo(() => rowsOf(buildProjectTree(projects?.active ?? []), inboxId), [projects?.active, inboxId])
   if (!config || config.standalone_mode === true) return null
 
-  const sortedLabels = [...(labels ?? [])].sort((a, b) => a.title.localeCompare(b.title))
+  const sortedLabels = labels ?? []
   // Pro's own switch, not the mode-aware one: with "Pro only in Work" on, Pro reads as off in Personal.
   const proOn = config.pro_enabled === true
 
