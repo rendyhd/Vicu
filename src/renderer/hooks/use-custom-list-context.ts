@@ -3,17 +3,21 @@ import { useCollabMe, useSharedProjectIds } from './use-project-access'
 import { useAvailability } from './use-availability'
 import { useProLedger } from './use-pro-ledger'
 import { usePro } from './use-pro'
+import { useProjects } from './use-projects'
+import { useAppConfig } from './use-app-config'
 import { useSyncedPrefs } from './use-synced-prefs'
 import { useStandaloneProjects } from './use-standalone-projects'
 import type { CustomListContext } from '@/lib/custom-list-filter'
 import { projectOnHold } from '../../shared/pro/prefs'
+import { topLevelCategoryLookup } from '../../shared/project-categories'
 import { WEEK_START_KEY, readWeekStart } from '../../shared/week-start'
 import { locationReminderKey, readLocationReminderPref } from '../../shared/synced-prefs'
 
 /**
  * What a custom list's conditions read besides the task: who you are and which projects are shared
- * (cross-app semantics 3.3), the location reminders (3.2), and Pro's data (3.8). Pro's conditions are read Pro on or off, with what
- * this device has: off, the ledger and availability are not loaded, so they count as none (O5).
+ * (cross-app semantics 3.3), the location reminders (3.2), project hierarchy and categories (3.2),
+ * and Pro's data (3.8). Pro's conditions are read Pro on or off, with what this device has: off,
+ * the ledger and availability are not loaded, so they count as none (O5).
  */
 export function useCustomListContext(): CustomListContext {
   const me = useCollabMe()
@@ -21,8 +25,12 @@ export function useCustomListContext(): CustomListContext {
   const availabilityState = useAvailability()
   const { ledger } = useProLedger()
   const proOn = usePro().on
+  const { data: projectData } = useProjects()
+  const { data: config } = useAppConfig()
   const { snapshot: prefsSnapshot } = useSyncedPrefs()
   const { standaloneIds } = useStandaloneProjects()
+  const projects = projectData?.all
+  const inboxProjectId = config?.inbox_project_id ?? null
   return useMemo<CustomListContext>(
     () => ({
       me: me?.id ?? null,
@@ -41,7 +49,11 @@ export function useCustomListContext(): CustomListContext {
       hasLocationReminder: (taskId) => taskId > 0 && readLocationReminderPref(prefsSnapshot.values[locationReminderKey(taskId)]) !== null,
       // Standalone lists (section 25.3): hidden unless included by project, label, or positive rule.
       standaloneProjectIds: standaloneIds,
+      // Subprojects and project categories (section 3.2).
+      projects,
+      inboxProjectId,
+      projectCategoryOf: topLevelCategoryLookup(prefsSnapshot.values),
     }),
-    [me, sharedProjectIds, availabilityState, ledger, proOn, prefsSnapshot.values, standaloneIds],
+    [me, sharedProjectIds, availabilityState, ledger, proOn, prefsSnapshot.values, standaloneIds, projects, inboxProjectId],
   )
 }

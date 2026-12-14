@@ -135,6 +135,10 @@ const KNOWN_FILTER_KEYS: ReadonlySet<string> = new Set([
   'rule',
   'rule_include_nulls',
   'then_by',
+  'include_subprojects',
+  'category_ids',
+  'category_filter_mode',
+  'exclude_subtasks',
 ])
 
 /** `then_by` in its canonical form: entries with a string key, the order `asc` or `desc`. */
@@ -201,6 +205,9 @@ export function normalizeWireList(value: CustomListWire): CustomListWire {
   const { assigned, comments, reminder, rule } = value.filter
   const changedDays = changedWithinDays(value.filter)
   const thenBy = normalizeThenBy(value.filter.then_by)
+  const categoryIds = Array.isArray(value.filter.category_ids)
+    ? [...new Set(value.filter.category_ids.filter((id): id is string => typeof id === 'string' && id.trim() !== ''))]
+    : []
   const color = normalizeCustomListColor(value.color)
   const savedFilterId = value.saved_filter_id
   return {
@@ -228,6 +235,10 @@ export function normalizeWireList(value: CustomListWire): CustomListWire {
       ...(typeof rule === 'string' && rule.trim() !== '' ? { rule } : {}),
       ...(value.filter.rule_include_nulls === true ? { rule_include_nulls: true } : {}),
       ...(thenBy.length > 0 ? { then_by: thenBy } : {}),
+      ...(value.filter.include_subprojects === true ? { include_subprojects: true } : {}),
+      ...(categoryIds.length > 0 ? { category_ids: categoryIds } : {}),
+      ...(categoryIds.length > 0 && value.filter.category_filter_mode === 'exclude' ? { category_filter_mode: 'exclude' as const } : {}),
+      ...(value.filter.exclude_subtasks === true ? { exclude_subtasks: true } : {}),
       ...unknownFields(value.filter, KNOWN_FILTER_KEYS),
     },
     ...(typeof savedFilterId === 'number' && Number.isInteger(savedFilterId) ? { saved_filter_id: savedFilterId } : {}),

@@ -50,6 +50,7 @@ import {
   type CustomListWire,
 } from '../../main/custom-list-protocol'
 import { evaluateServerFilter } from './server-filter-eval'
+import { topLevelCategoryLookup } from '../project-categories'
 
 /**
  * Runs every vector of test-fixtures/cross-app-semantics-v1.json that the desktop app owns
@@ -118,6 +119,15 @@ interface ReminderFixtureTask {
 }
 interface ReminderVector extends CustomListVector { located?: number[] }
 interface ReminderBlock { located: number[]; tasks: ReminderFixtureTask[]; vectors: ReminderVector[] }
+interface ScopeFixtureProject { id: number; title: string; parent: number; archived?: boolean }
+interface ScopeFixtureTask { id: number; projectId: number; due: string | null; done: boolean; parentTaskIds: number[] }
+interface ScopeBlock {
+  inboxProjectId: number
+  projects: ScopeFixtureProject[]
+  categories: Record<string, unknown>
+  tasks: ScopeFixtureTask[]
+  vectors: CustomListVector[]
+}
 interface SmartListVector { today: string; todayOverdue: number[]; todayToday: number[]; upcoming: number[] }
 interface ReviewVector {
   name: string
@@ -219,6 +229,7 @@ interface Fixture {
   customLists: CustomListVector[]
   customListActivity: ActivityBlock
   customListReminders: ReminderBlock
+  customListScope: ScopeBlock
   review: ReviewVector[]
 }
 
@@ -435,6 +446,44 @@ export function runCrossAppSemanticsSuite(options: { zone: string; expectedOffse
           // No server clause: the server filter keeps every task the condition accepts.
           const serverFilter = buildCustomListServerFilter(vector.filter, local(`${vector.today}T10:00:00`))
           for (const task of filterCustomList(tasks, vector.filter, vector.today, context)) {
+            expect(evaluateServerFilter(serverFilter, task), `task ${task.id} vs ${serverFilter}`).toBe(true)
+          }
+        })
+      }
+    })
+
+    describe('customListScope (section 3.2)', () => {
+      const block = fixture.customListScope
+      const projects = block.projects.map((p) => ({
+        id: p.id,
+        parent_project_id: p.parent,
+        is_archived: p.archived === true,
+      }))
+      const categoryLookup = topLevelCategoryLookup(block.categories)
+      const context: CustomListContext = {
+        projects,
+        inboxProjectId: block.inboxProjectId,
+        projectCategoryOf: categoryLookup,
+      }
+      const tasks = block.tasks.map((task) => ({
+        id: task.id,
+        project_id: task.projectId,
+        done: task.done,
+        due_date: task.due === null ? '0001-01-01T00:00:00Z' : local(task.due).toISOString(),
+        priority: 0,
+        labels: [],
+        related_tasks: task.parentTaskIds.length > 0
+          ? { parenttask: task.parentTaskIds.map((id) => ({ id })) }
+          : undefined,
+      }))
+
+      for (const vector of block.vectors) {
+        it(vector.name, () => {
+          const matched = filterCustomList(tasks, vector.filter, vector.today, context)
+          expect(matched.map((task) => task.id)).toEqual(vector.expect)
+          // Server filter must keep every accepted task (never narrower than the evaluator).
+          const serverFilter = buildCustomListServerFilter(vector.filter, local(`${vector.today}T10:00:00`))
+          for (const task of matched) {
             expect(evaluateServerFilter(serverFilter, task), `task ${task.id} vs ${serverFilter}`).toBe(true)
           }
         })

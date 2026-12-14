@@ -153,24 +153,59 @@ const STANDALONE_RULE_FIELDS: ReadonlySet<string> = new Set(['labels', 'project'
 export interface StandaloneCustomListFilter {
   project_ids?: number[] | null
   project_filter_mode?: string
+  include_subprojects?: boolean
   label_ids?: number[] | null
   rule?: string | null
 }
 
 /**
+ * Whether `projectId` is in `targetIds`, or (when `includeSubprojects` is true) has an active
+ * (non-archived) ancestor in `targetIds` reachable by walking `parent_project_id` through active
+ * projects (cycle-safe, section 3.2).
+ */
+export function matchesProjectSelection(
+  projectId: number,
+  targetIds: readonly number[],
+  includeSubprojects: boolean,
+  projects?: ReadonlyArray<StandaloneProject>,
+): boolean {
+  if (targetIds.includes(projectId)) return true
+  if (!includeSubprojects || !projects || projects.length === 0) return false
+  const active = new Map<number, StandaloneProject>()
+  for (const project of projects) {
+    if (!project.is_archived) active.set(project.id, project)
+  }
+  if (!active.has(projectId)) return false
+  const seen = new Set<number>([projectId])
+  let current = active.get(projectId)!.parent_project_id ?? 0
+  while (current > 0 && active.has(current) && !seen.has(current)) {
+    if (targetIds.includes(current)) return true
+    seen.add(current)
+    current = active.get(current)!.parent_project_id ?? 0
+  }
+  return false
+}
+
+/**
  * Whether a task in `projectId` is allowed through the standalone-list rule for `filter`
  * (section 25.3). Normal projects always pass; a standalone project passes only when the list
- * explicitly includes it by project, filters by a label, or carries a valid rule with a positive
- * term (`=` or `in`) on `labels`, `project`, or `project_id`.
+ * explicitly includes it by project (or active ancestor when `include_subprojects` is true),
+ * filters by a label, or carries a valid rule with a positive term (`=` or `in`) on `labels`,
+ * `project`, or `project_id`.
  */
 export function customListAllowsStandalone(
   projectId: number,
   filter: StandaloneCustomListFilter,
   standaloneIds: ReadonlySet<number> | undefined,
+  projects?: ReadonlyArray<StandaloneProject>,
 ): boolean {
   if (!standaloneIds || standaloneIds.size === 0 || !standaloneIds.has(projectId)) return true
   const projectIds = filter.project_ids ?? []
-  if (projectIds.length > 0 && filter.project_filter_mode !== 'exclude' && projectIds.includes(projectId)) {
+  if (
+    projectIds.length > 0
+    && filter.project_filter_mode !== 'exclude'
+    && matchesProjectSelection(projectId, projectIds, filter.include_subprojects === true, projects)
+  ) {
     return true
   }
   const labelIds = filter.label_ids ?? []

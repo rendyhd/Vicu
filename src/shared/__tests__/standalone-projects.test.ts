@@ -85,7 +85,7 @@ describe('standaloneProjects cross-app contract (section 25)', () => {
 
   it('decides when a custom list allows tasks from a standalone project', () => {
     for (const v of fixture.customListAllows) {
-      expect(customListAllowsStandalone(v.projectId, v.filter, new Set(v.standalone)), v.name).toBe(v.expect)
+      expect(customListAllowsStandalone(v.projectId, v.filter, new Set(v.standalone), projects), v.name).toBe(v.expect)
     }
   })
 

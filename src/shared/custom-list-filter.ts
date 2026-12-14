@@ -22,7 +22,7 @@
 
 import { matchesProConditions, type ProListContext, type ProListTask } from './pro/list-conditions'
 import { compileRule, ruleUsesLike, ruleUsesWeekRounding, validateRule, type RuleTask } from './custom-list-rule'
-import { customListAllowsStandalone } from './standalone-projects'
+import { customListAllowsStandalone, matchesProjectSelection, type StandaloneProject } from './standalone-projects'
 import { getWeekStart, type WeekStart } from './week-start'
 import {
   addLocalDays,
@@ -54,6 +54,14 @@ export interface CustomListFilterInput {
   project_ids?: number[] | null
   /** 'exclude' removes the listed projects; anything else is 'include'. */
   project_filter_mode?: string
+  /** Whether project_ids also matches active descendant subprojects (section 3.2). */
+  include_subprojects?: boolean
+  /** Project category ids to include or exclude (section 3.2). */
+  category_ids?: string[] | null
+  /** 'exclude' removes the listed categories; anything else is 'include' (section 3.2). */
+  category_filter_mode?: string
+  /** Whether subtasks (tasks with a parenttask relation) are excluded (section 3.2). */
+  exclude_subtasks?: boolean
   include_today_all_projects?: boolean
   priority_filter?: number[] | null
   label_ids?: number[] | null
@@ -93,9 +101,14 @@ export interface CustomListTask extends Omit<RuleTask, 'project_id' | 'assignees
   /** Only present when the list asked for it (`expand=is_unread`). */
   is_unread?: boolean | null
   updated?: string | null
+  /** Relations read by `exclude_subtasks` (section 3.2). */
+  related_tasks?: { parenttask?: ReadonlyArray<{ id?: number }> | null } | null
 }
 
-/** What the collaboration conditions read besides the task (section 3.3). */
+/** What the subproject and category conditions read of a project (section 3.2). */
+export type CustomListProject = StandaloneProject
+
+/** What the collaboration, subproject and category conditions read besides the task (section 3.2–3.3). */
 export interface CustomListContext {
   /** Your user id; null or absent while you are not known. */
   me?: number | null
@@ -109,6 +122,12 @@ export interface CustomListContext {
   hasLocationReminder?: (taskId: number) => boolean
   /** Projects marked as standalone lists (section 25). Absent: none is. */
   standaloneProjectIds?: ReadonlySet<number>
+  /** Projects known to the app, for `include_subprojects` and `category_ids` (section 3.2). */
+  projects?: ReadonlyArray<CustomListProject>
+  /** Usable category id of a top-level project (section 13.2). */
+  projectCategoryOf?: (topLevelProjectId: number) => string | null
+  /** The Inbox project id (never in a category; its children are top-level; section 13.2). */
+  inboxProjectId?: number | null
 }
 
 /** The assigned values this version knows. */
@@ -117,6 +136,41 @@ export const ASSIGNED_VALUES = ['me', 'others', 'nobody'] as const
 export const COMMENTS_VALUES = ['unread', 'any'] as const
 /** The reminder values this version knows. */
 export const REMINDER_VALUES = ['any', 'none'] as const
+
+/** Whether `task` is a subtask: has at least one `parenttask` relation (section 3.2). */
+export function isSubtask(task: Pick<CustomListTask, 'related_tasks'>): boolean {
+  const parents = task.related_tasks?.parenttask
+  return Array.isArray(parents) && parents.length > 0
+}
+
+/**
+ * The usable project category id of `projectId` (section 13.2): archived projects, the Inbox,
+ * unknown projects, and projects in a parent cycle have none; a listed subproject inherits its
+ * top-level listed ancestor's category.
+ */
+export function resolveProjectCategory(
+  projectId: number,
+  projects: ReadonlyArray<CustomListProject> | undefined,
+  inboxProjectId: number | null | undefined,
+  categoryOfTopLevel: ((topLevelProjectId: number) => string | null) | undefined,
+): string | null {
+  if (!projects || !categoryOfTopLevel) return null
+  const listed = new Map<number, CustomListProject>()
+  for (const project of projects) {
+    if (!project.is_archived && project.id !== inboxProjectId) listed.set(project.id, project)
+  }
+  if (!listed.has(projectId)) return null
+  const seen = new Set<number>([projectId])
+  let current = projectId
+  while (true) {
+    const parent = listed.get(current)!.parent_project_id ?? 0
+    if (parent <= 0 || !listed.has(parent)) break
+    if (seen.has(parent)) return null
+    seen.add(parent)
+    current = parent
+  }
+  return categoryOfTopLevel(current)
+}
 
 /** Whether a task has a reminder: one of Vikunja's, or a location reminder (section 3.2). */
 export function hasAnyReminder(task: CustomListTask, context: CustomListContext): boolean {
@@ -257,17 +311,29 @@ function matchesForm(
   const overdueToo = includesOverdue(filter)
 
   if (!filter.include_done && task.done) return false
-  if (!customListAllowsStandalone(task.project_id, filter, context.standaloneProjectIds)) return false
+  if (filter.exclude_subtasks === true && isSubtask(task)) return false
+  if (!customListAllowsStandalone(task.project_id, filter, context.standaloneProjectIds, context.projects)) return false
 
   const due = localDateOf(task.due_date)
   if (!inDateWindow(due, filter.due_date_filter, overdueToo, day, context.weekStart ?? getWeekStart())) return false
 
   const projectIds = filter.project_ids ?? []
-  if (projectIds.length > 0) {
-    const listed = projectIds.includes(task.project_id)
-    const projectOk = filter.project_filter_mode === 'exclude' ? !listed : listed
-    // "Today from all projects" brings back anything in the today window, whatever its project.
-    if (!projectOk && !(filter.include_today_all_projects && inDateWindow(due, 'today', overdueToo, day))) {
+  const categoryIds = filter.category_ids ?? []
+  if (projectIds.length > 0 || categoryIds.length > 0) {
+    let scopeOk = true
+    if (projectIds.length > 0) {
+      const listed = matchesProjectSelection(task.project_id, projectIds, filter.include_subprojects === true, context.projects)
+      const projectOk = filter.project_filter_mode === 'exclude' ? !listed : listed
+      if (!projectOk) scopeOk = false
+    }
+    if (scopeOk && categoryIds.length > 0) {
+      const category = resolveProjectCategory(task.project_id, context.projects, context.inboxProjectId, context.projectCategoryOf)
+      const listed = category !== null && categoryIds.includes(category)
+      const categoryOk = filter.category_filter_mode === 'exclude' ? !listed : listed
+      if (!categoryOk) scopeOk = false
+    }
+    // "Today from all projects" brings back anything in the today window, whatever its project or category.
+    if (!scopeOk && !(filter.include_today_all_projects && inDateWindow(due, 'today', overdueToo, day))) {
       return false
     }
   }
@@ -363,7 +429,7 @@ export function buildCustomListServerFilter(
   if (!filter.include_done) parts.push('done = false')
 
   const projectIds = filter.project_ids ?? []
-  if (projectIds.length > 0 && filter.project_filter_mode !== 'exclude') {
+  if (projectIds.length > 0 && filter.project_filter_mode !== 'exclude' && filter.include_subprojects !== true) {
     const projectClause = projectIds.length === 1
       ? `project_id = ${projectIds[0]}`
       : `(${projectIds.map((id) => `project_id = ${id}`).join(' || ')})`

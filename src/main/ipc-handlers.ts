@@ -1,6 +1,7 @@
 import { getProLedger, mutateProLedger, syncProLedger } from './pro-ledger-service'
 import { shell, dialog, app, nativeTheme, nativeImage, clipboard as electronClipboard, ClipboardItem as ElectronClipboardItem } from 'electron'
 import { currentWorkMode, currentWorkScope } from './work-scope-service'
+import { topLevelCategoryLookup } from '../shared/project-categories'
 import { standaloneProjectIds, standaloneProjectKey } from '../shared/standalone-projects'
 import { isProEnabled } from '../shared/pro/settings'
 import { quickPromiseValue } from '../shared/pro/quick-promise'
@@ -612,8 +613,14 @@ export function registerIpcHandlers(): void {
     // Position sort needs special handling via project views
     let result: Awaited<ReturnType<typeof fetchTasks>>
     if (effectiveFilter.sort_by === 'position') {
-      // Only an include list names the projects to read; an exclude list is not a project list.
-      const listedProjectIds = effectiveFilter.project_filter_mode === 'exclude' ? [] : effectiveFilter.project_ids
+      // Only an include list names the projects to read; an exclude list, subproject expansion or
+      // category filter cannot be scoped to the listed project ids alone.
+      const listedProjectIds =
+        effectiveFilter.project_filter_mode === 'exclude'
+        || effectiveFilter.include_subprojects === true
+        || (effectiveFilter.category_ids?.length ?? 0) > 0
+          ? []
+          : effectiveFilter.project_ids
       const projectIds = activeProjectIds
         ? listedProjectIds.filter(projectId => activeProjectIds.has(projectId))
         : listedProjectIds
@@ -658,6 +665,12 @@ export function registerIpcHandlers(): void {
       const projectsList = (await activeProjects.list(config.vikunja_url)) ?? []
       const prefsValues = getSyncedPrefs().values
       const standaloneIds = standaloneProjectIds(projectsList, (id) => prefsValues[standaloneProjectKey(id)], config.inbox_project_id)
+      context = {
+        ...context,
+        projects: projectsList,
+        inboxProjectId: config.inbox_project_id,
+        projectCategoryOf: topLevelCategoryLookup(prefsValues),
+      }
       const tasks = selectQuickViewTasks(
         fetched,
         resolved,

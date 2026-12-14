@@ -131,6 +131,10 @@ these fields:
 | `rule` | string, optional | A condition in Vikunja's filter language (section 3.5). Absent or empty means no rule. |
 | `rule_include_nulls` | boolean, optional | Whether a condition of the rule also matches a task without a value for its field (section 3.5). Absent means `false`. |
 | `then_by` | array, optional | Further sort keys after `sort_by` and `order_by`, each `{ "sort_by", "order_by" }` (section 3.6). Absent means none. |
+| `include_subprojects` | boolean, optional | Whether `project_ids` also matches active descendant subprojects of the listed projects (section 3.2). Absent means `false`. |
+| `category_ids` | array of strings, optional | Project category ids to include or exclude (section 3.2). Absent or empty means no condition. |
+| `category_filter_mode` | string, optional | `include` (default) or `exclude` for `category_ids` (section 3.2). Absent or another value means `include`. |
+| `exclude_subtasks` | boolean, optional | Whether subtasks (tasks with a `parenttask` relation) are excluded (section 3.2). Absent means `false`. |
 
 The list value (next to `id`, `name`, `icon` and `filter`) gains `color`, a 6-digit hex colour
 (`#rrggbb`, lowercase); `saved_filter_id`, a whole
@@ -141,9 +145,11 @@ custom-list document gains `imported_saved_filters` at its top level: the ids of
 any device imported, as an array of whole numbers (section 3.7).
 
 Apps write `color`, `assigned`, `comments`, `shared_only`, `changed_within_days`, `reminder`, `rule`,
-`rule_include_nulls`, `then_by`, `saved_filter_id`, `project_view` and `import_base` only when they
-are set. A string value of `assigned`, `comments` or `reminder` that this version does not know is
-kept as it is and is no condition, like a `due_date_filter` from a newer app.
+`rule_include_nulls`, `then_by`, `include_subprojects`, `category_ids`, `category_filter_mode` (only
+when `exclude` with a non-empty `category_ids`), `exclude_subtasks`, `saved_filter_id`, `project_view`
+and `import_base` only when they are set. A string value of `assigned`, `comments` or `reminder` that
+this version does not know is kept as it is and is no condition, like a `due_date_filter` from a
+newer app.
 
 Both apps' protocol normalizers must **preserve unknown fields** in list values and filters
 from now on, so a future field added by one app survives a round trip through the other.
@@ -184,12 +190,28 @@ server clause and the device keeps the tasks without a date; `has_due_date` may 
 ### 3.2 Other conditions
 
 - `include_done: false` keeps open tasks only.
+- `exclude_subtasks: true` excludes any task that has a `parenttask` relation (a subtask, whether
+  or not its parent matches the list, is open or is done). Adds no server clause; evaluated on the
+  device.
 - `project_ids` with `project_filter_mode` `include` (default) keeps tasks in those projects;
-  `exclude` removes them.
-- `include_today_all_projects` (only with a non-empty `project_ids`): a task passes the project
-  condition if it passes the include/exclude rule above **or** it falls in the `today` window
-  (which honors `include_overdue`). This works the same in include and exclude mode. The date
-  window still applies to every task.
+  `exclude` removes them. When `include_subprojects` is `true`, each project in `project_ids` also
+  matches every active (non-archived) descendant reachable by walking `parent_project_id` through
+  active projects (cycle-safe) — so `include` includes their tasks and `exclude` excludes them.
+  Because the server does not know subproject ancestry, `include_subprojects: true` omits the
+  server `project_id` clause and filters on the device.
+- `category_ids` with `category_filter_mode` `include` (default) keeps tasks whose project belongs
+  to one of those project categories (section 13); `exclude` removes them. A project's category is
+  resolved from its top-level listed ancestor (section 13.2: non-archived, not the Inbox, walking
+  `parent_project_id` through listed projects, cycle-safe), so subprojects inherit their top-level
+  project's category and the Inbox, archived projects, cycles and uncategorized projects have none.
+  Vikunja knows nothing of categories, so this condition adds no server clause and filters on the
+  device. When both `project_ids` and `category_ids` are non-empty, both must pass.
+- `include_today_all_projects` (when `project_ids` or `category_ids` is non-empty): a task passes
+  the project and category conditions if it passes the rules above **or** it falls in the `today`
+  window (which honors `include_overdue`). This works the same in include and exclude mode. The date
+  window, `exclude_subtasks` and all other conditions still apply to every task.
+- Vectors for `exclude_subtasks`, `include_subprojects`, `category_ids` and `category_filter_mode`:
+  the `customListScope` block of the fixture.
 - `priority_filter` keeps tasks whose priority is in the list.
 - `label_ids` keeps tasks with at least one of the labels.
 - `reminder: any` keeps tasks with a reminder: at least one entry in the task's `reminders` (a
@@ -3707,7 +3729,8 @@ opted back out with `false`, and one below that can be marked standalone again w
   - **Custom lists** (and Quick View / Custom List widgets), **except** when the list explicitly
     pulls the task in:
     1. `project_ids` is non-empty, `project_filter_mode` is not `"exclude"`, and `project_ids`
-       contains `task.project_id`; or
+       contains `task.project_id` (or, when `include_subprojects` is `true`, an active ancestor of
+       `task.project_id`); or
     2. `label_ids` is non-empty (filtering by a label includes tagged tasks from standalone lists);
        or
     3. `rule` is a valid rule containing a positive term (`=` or `in`) on `labels`, `project`, or

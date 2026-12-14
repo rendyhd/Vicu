@@ -13,6 +13,7 @@ import { addLocalDays, isNoDueDate, localDateOf, toLocalDate } from '../../../sh
 import { blockStartsOn } from '../../../shared/time-blocks'
 import { projectsShownInMode, shownInWorkMode, workModeClause, type WorkMode, type WorkScope } from '../../../shared/work-scope'
 import { combineLogbookClauses, standaloneProjectIds, standaloneProjectKey } from '../../../shared/standalone-projects'
+import { topLevelCategoryLookup } from '../../../shared/project-categories'
 import { resolveTaskOrder, sortTasksByOrder } from '../../../shared/task-order'
 import { ANYTIME_EXCLUDE_DATED_KEY, locationReminderKey, readAnytimeExcludeDated, readLocationReminderPref } from '../../../shared/synced-prefs'
 import { parseReviewFooter, computeStatus } from '../review-metadata'
@@ -80,6 +81,9 @@ function customListContext(ws: AiWorkspace, values: ToolContext['syncedValues'])
     // A location reminder counts for a list's reminder condition (section 3.2).
     hasLocationReminder: (taskId: number) => readLocationReminderPref(values[locationReminderKey(taskId)]) !== null,
     standaloneProjectIds: standaloneOf(ws, values),
+    projects: ws.projects,
+    inboxProjectId: ws.inboxProjectId,
+    projectCategoryOf: topLevelCategoryLookup(values),
   }
 }
 

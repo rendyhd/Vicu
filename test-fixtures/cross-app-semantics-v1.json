@@ -401,6 +401,74 @@
       { "name": "has a reminder due today", "today": "2026-10-06", "filter": { "due_date_filter": "today", "reminder": "any" }, "expect": [1] }
     ]
   },
+  "customListScope": {
+    "about": "Section 3.2, exclude_subtasks, include_subprojects, category_ids and category_filter_mode. Times are local wall-clock times.",
+    "inboxProjectId": 1,
+    "projects": [
+      { "id": 1, "title": "Inbox", "parent": 0 },
+      { "id": 10, "title": "Work", "parent": 0 },
+      { "id": 11, "title": "Work child", "parent": 10 },
+      { "id": 12, "title": "Work grandchild", "parent": 11 },
+      { "id": 13, "title": "Work archived", "parent": 10, "archived": true },
+      { "id": 14, "title": "Under archived", "parent": 13 },
+      { "id": 20, "title": "Home", "parent": 0 },
+      { "id": 21, "title": "Home child", "parent": 20 },
+      { "id": 30, "title": "Uncategorized", "parent": 0 },
+      { "id": 31, "title": "Under Inbox", "parent": 1 },
+      { "id": 40, "title": "Loop A", "parent": 41 },
+      { "id": 41, "title": "Loop B", "parent": 40 }
+    ],
+    "categories": {
+      "category.work": { "name": "Work", "order": 65536 },
+      "category.home": { "name": "Home", "order": 131072 },
+      "category.project.1": "work",
+      "category.project.10": "work",
+      "category.project.11": "home",
+      "category.project.20": "home",
+      "category.project.31": "work",
+      "category.project.40": "work",
+      "category.project.41": "work"
+    },
+    "tasks": [
+      { "id": 1, "projectId": 1, "due": null, "done": false, "parentTaskIds": [] },
+      { "id": 2, "projectId": 10, "due": "2026-10-06T23:59:59", "done": false, "parentTaskIds": [] },
+      { "id": 3, "projectId": 10, "due": "2026-10-06T23:59:59", "done": false, "parentTaskIds": [2] },
+      { "id": 4, "projectId": 11, "due": "2026-10-08T23:59:59", "done": false, "parentTaskIds": [] },
+      { "id": 5, "projectId": 11, "due": "2026-10-06T23:59:59", "done": false, "parentTaskIds": [4] },
+      { "id": 6, "projectId": 12, "due": null, "done": false, "parentTaskIds": [] },
+      { "id": 7, "projectId": 14, "due": null, "done": false, "parentTaskIds": [] },
+      { "id": 8, "projectId": 20, "due": "2026-10-06T23:59:59", "done": false, "parentTaskIds": [] },
+      { "id": 9, "projectId": 21, "due": "2026-10-01T23:59:59", "done": false, "parentTaskIds": [] },
+      { "id": 10, "projectId": 30, "due": null, "done": false, "parentTaskIds": [] },
+      { "id": 11, "projectId": 31, "due": null, "done": false, "parentTaskIds": [] },
+      { "id": 12, "projectId": 40, "due": null, "done": false, "parentTaskIds": [] },
+      { "id": 13, "projectId": 10, "due": null, "done": true, "parentTaskIds": [2] },
+      { "id": 14, "projectId": 41, "due": null, "done": false, "parentTaskIds": [] }
+    ],
+    "vectors": [
+      { "name": "exclude subtasks", "today": "2026-10-06", "filter": { "due_date_filter": "all", "exclude_subtasks": true }, "expect": [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 14] },
+      { "name": "exclude subtasks with include_done still drops done subtasks", "today": "2026-10-06", "filter": { "due_date_filter": "all", "include_done": true, "exclude_subtasks": true }, "expect": [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 14] },
+      { "name": "exclude subtasks due today drops subtasks due today", "today": "2026-10-06", "filter": { "due_date_filter": "today", "exclude_subtasks": true }, "expect": [2, 8, 9] },
+      { "name": "exclude_subtasks false keeps subtasks", "today": "2026-10-06", "filter": { "due_date_filter": "all", "exclude_subtasks": false }, "expect": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14] },
+      { "name": "include project without subprojects", "today": "2026-10-06", "filter": { "due_date_filter": "all", "project_ids": [10] }, "expect": [2, 3] },
+      { "name": "include project with subprojects walks active descendants only", "today": "2026-10-06", "filter": { "due_date_filter": "all", "project_ids": [10], "include_subprojects": true }, "expect": [2, 3, 4, 5, 6] },
+      { "name": "include project with subprojects and exclude subtasks", "today": "2026-10-06", "filter": { "due_date_filter": "all", "project_ids": [10], "include_subprojects": true, "exclude_subtasks": true }, "expect": [2, 4, 6] },
+      { "name": "exclude project without subprojects", "today": "2026-10-06", "filter": { "due_date_filter": "all", "project_ids": [10], "project_filter_mode": "exclude" }, "expect": [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14] },
+      { "name": "exclude project with subprojects drops active descendants only", "today": "2026-10-06", "filter": { "due_date_filter": "all", "project_ids": [10], "project_filter_mode": "exclude", "include_subprojects": true }, "expect": [1, 7, 8, 9, 10, 11, 12, 14] },
+      { "name": "include child project with subprojects includes descendants not parent", "today": "2026-10-06", "filter": { "due_date_filter": "all", "project_ids": [11], "include_subprojects": true }, "expect": [4, 5, 6] },
+      { "name": "include cycle project with subprojects terminates cleanly", "today": "2026-10-06", "filter": { "due_date_filter": "all", "project_ids": [40], "include_subprojects": true }, "expect": [12, 14] },
+      { "name": "include category work covers top-level, subprojects and child of Inbox, not Inbox or cycles", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["work"] }, "expect": [2, 3, 4, 5, 6, 11] },
+      { "name": "include category work with exclude subtasks", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["work"], "exclude_subtasks": true }, "expect": [2, 4, 6, 11] },
+      { "name": "exclude category work keeps Inbox, other categories, uncategorized and cycles", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["work"], "category_filter_mode": "exclude" }, "expect": [1, 7, 8, 9, 10, 12, 14] },
+      { "name": "include category home ignores stale assignment on subproject", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["home"] }, "expect": [8, 9] },
+      { "name": "include category work and exclude subproject subtree", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["work"], "project_ids": [11], "project_filter_mode": "exclude", "include_subprojects": true }, "expect": [2, 3, 11] },
+      { "name": "include category work plus today from all projects", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["work"], "include_today_all_projects": true }, "expect": [2, 3, 4, 5, 6, 8, 9, 11] },
+      { "name": "include category work plus today from all projects without overdue", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["work"], "include_today_all_projects": true, "include_overdue": false }, "expect": [2, 3, 4, 5, 6, 8, 11] },
+      { "name": "include category work plus today from all projects still drops subtasks", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["work"], "include_today_all_projects": true, "exclude_subtasks": true }, "expect": [2, 4, 6, 8, 9, 11] },
+      { "name": "include deleted category matches nothing", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["deleted"] }, "expect": [] },
+      { "name": "exclude deleted category keeps everything", "today": "2026-10-06", "filter": { "due_date_filter": "all", "category_ids": ["deleted"], "category_filter_mode": "exclude" }, "expect": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14] }
+    ]
+  },
   "customListRule": {
     "about": "Section 3.5. Times are local wall-clock times; now is the vector's now in the zone under test. expect lists ids in task order.",
     "tasks": [
@@ -7221,7 +7289,10 @@
       { "name": "rule with negative labels does not allow standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "rule": "labels != 7" }, "expect": false },
       { "name": "rule with positive project allows standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "rule": "project = 3" }, "expect": true },
       { "name": "rule with negative project does not allow standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "rule": "project != 2" }, "expect": false },
-      { "name": "priority-only filter hides standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "priority_filter": [3, 4] }, "expect": false }
+      { "name": "priority-only filter hides standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "priority_filter": [3, 4] }, "expect": false },
+      { "name": "include project list with include_subprojects allows standalone descendant", "standalone": [3, 4, 5], "projectId": 5, "filter": { "project_ids": [3], "include_subprojects": true }, "expect": true },
+      { "name": "include project list with include_subprojects does not cross archived parent", "standalone": [3, 7, 8], "projectId": 8, "filter": { "project_ids": [3], "include_subprojects": true }, "expect": false },
+      { "name": "category filter does not bypass standalone project", "standalone": [3, 4], "projectId": 3, "filter": { "category_ids": ["work"] }, "expect": false }
     ]
   }
 }

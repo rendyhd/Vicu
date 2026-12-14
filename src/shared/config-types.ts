@@ -72,6 +72,14 @@ export interface CustomListWireFilter {
   rule_include_nulls?: boolean
   /** Sort keys after sort_by (section 3.6). Written only when not empty. */
   then_by?: Array<{ sort_by: string; order_by: string }>
+  /** Whether project_ids also matches active descendant subprojects (section 3.2). Written only when true. */
+  include_subprojects?: boolean
+  /** Project category ids to include or exclude (section 3.2). Written only when non-empty. */
+  category_ids?: string[]
+  /** 'exclude' removes listed categories; absent or anything else is 'include' (section 3.2). */
+  category_filter_mode?: 'include' | 'exclude'
+  /** Whether subtasks (tasks with a parenttask relation) are excluded (section 3.2). Written only when true. */
+  exclude_subtasks?: boolean
   [unknownField: string]: unknown
 }
 
@@ -140,6 +148,14 @@ export interface CustomListFilter {
   rule_include_nulls?: boolean
   /** Sort keys after sort_by (section 3.6). */
   then_by?: Array<{ sort_by: string; order_by: string }>
+  /** Whether project_ids also matches active descendant subprojects (section 3.2). */
+  include_subprojects?: boolean
+  /** Project category ids to include or exclude (section 3.2). */
+  category_ids?: string[]
+  /** 'exclude' removes listed categories; absent or anything else is 'include' (section 3.2). */
+  category_filter_mode?: 'include' | 'exclude'
+  /** Whether subtasks (tasks with a parenttask relation) are excluded (section 3.2). */
+  exclude_subtasks?: boolean
   // Pro (section 3.8): written only when set, evaluated Pro on or off, kept by every version.
   /** 'available', 'remaining' or 'all'. */
   availability?: string
@@ -232,6 +248,10 @@ export interface ViewerFilter {
   rule?: string
   rule_include_nulls?: boolean
   then_by?: Array<{ sort_by: string; order_by: string }>
+  include_subprojects?: boolean
+  category_ids?: string[]
+  category_filter_mode?: 'include' | 'exclude'
+  exclude_subtasks?: boolean
 }
 
 export interface SecondaryProject {

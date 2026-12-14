@@ -34,6 +34,10 @@ export function resolveViewerFilter(
       filter: {
         project_ids: filter.project_ids ?? [],
         project_filter_mode: filter.project_filter_mode,
+        include_subprojects: filter.include_subprojects,
+        category_ids: filter.category_ids,
+        category_filter_mode: filter.category_filter_mode,
+        exclude_subtasks: filter.exclude_subtasks,
         sort_by: filter.sort_by,
         order_by: filter.order_by,
         due_date_filter: filter.due_date_filter,

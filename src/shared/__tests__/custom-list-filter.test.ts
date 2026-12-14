@@ -209,12 +209,14 @@ describe('buildCustomListServerFilter', () => {
     expect(buildCustomListServerFilter({ due_date_filter: 'no_due_date', include_done: true })).toBeUndefined()
   })
 
-  it('adds the project for include mode only', () => {
+  it('adds the project for include mode only and omits it when include_subprojects is set', () => {
     expect(buildCustomListServerFilter({ project_ids: [10], due_date_filter: 'all' })).toBe('done = false && project_id = 10')
     expect(buildCustomListServerFilter({ project_ids: [10, 11], due_date_filter: 'all' })).toBe(
       'done = false && (project_id = 10 || project_id = 11)',
     )
     expect(buildCustomListServerFilter({ project_ids: [10], project_filter_mode: 'exclude', due_date_filter: 'all' })).toBe('done = false')
+    expect(buildCustomListServerFilter({ project_ids: [10], include_subprojects: true, due_date_filter: 'all' })).toBe('done = false')
+    expect(buildCustomListServerFilter({ category_ids: ['work'], exclude_subtasks: true, due_date_filter: 'all' })).toBe('done = false')
   })
 
   it('widens the project clause with the today window for "today from all projects"', () => {

@@ -137,6 +137,12 @@ export function topLevelProjects<T extends CategoryLayoutProject>(projects: read
     .sort((a, b) => positionOf(a) - positionOf(b) || a.id - b.id)
 }
 
+/** Lookup returning a top-level project's usable category id, or null (section 13.2). */
+export function topLevelCategoryLookup(values: Values): (projectId: number) => string | null {
+  const usable = new Set(usableCategories(values).map((category) => category.id))
+  return (projectId) => categoryIdOfProject(values, projectId, usable)
+}
+
 /** The usable category a top-level project's own entry names, or null. */
 function categoryIdOfProject(values: Values, projectId: number, usable: ReadonlySet<string>): string | null {
   const id = readProjectCategoryPref(values[projectCategoryKey(projectId)])

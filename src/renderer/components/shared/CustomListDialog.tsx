@@ -7,6 +7,7 @@ import { Dialog } from '@/components/overlay/Dialog'
 import { ColorField } from '@/components/shared/ColorField'
 import { ListIconPicker } from '@/components/shared/ListIconPicker'
 import { useProjects } from '@/hooks/use-projects'
+import { useProjectCategories } from '@/hooks/use-project-categories'
 import { useLabels } from '@/hooks/use-labels'
 import { useSharedProjectIds } from '@/hooks/use-project-access'
 import { normalizeHex } from '@/lib/constants'
@@ -136,6 +137,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
   const [color, setColor] = useState('')
   const [filter, setFilter] = useState<CustomListFilter>(DEFAULT_FILTER)
   const { data: projectData } = useProjects()
+  const { categories } = useProjectCategories()
   const { data: labels } = useLabels()
   const sharedProjectIds = useSharedProjectIds()
   // Pro (3.8): the section shows with the power layer, or for a list that has a Pro key on any device.
@@ -183,7 +185,16 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
   const handleSave = () => {
     const trimmed = name.trim()
     if (!trimmed || 'problem' in savedRule) return
-    const { rule: _rule, rule_include_nulls: includeNulls, ...rest } = filter
+    const {
+      rule: _rule,
+      rule_include_nulls: includeNulls,
+      include_subprojects: includeSubprojects,
+      category_ids: rawCategoryIds,
+      category_filter_mode: categoryFilterMode,
+      exclude_subtasks: excludeSubtasks,
+      ...rest
+    } = filter
+    const savedCategoryIds = (rawCategoryIds ?? []).filter((id) => id.trim() !== '')
     // What the editor does not show (where the list was imported from, its import base, fields
     // from a newer app) stays as it was (cross-app semantics 3 and 3.7).
     const { id: _id, name: _name, icon: _icon, color: _color, filter: _filter, ...kept }: Partial<CustomList> = list ?? {}
@@ -196,6 +207,10 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
       ...(savedColor ? { color: savedColor } : {}),
       filter: {
         ...rest,
+        ...(rest.project_ids.length > 0 && includeSubprojects ? { include_subprojects: true } : {}),
+        ...(savedCategoryIds.length > 0 ? { category_ids: savedCategoryIds } : {}),
+        ...(savedCategoryIds.length > 0 && categoryFilterMode === 'exclude' ? { category_filter_mode: 'exclude' as const } : {}),
+        ...(excludeSubtasks ? { exclude_subtasks: true } : {}),
         ...(savedRule.rule ? { rule: savedRule.rule } : {}),
         ...(savedRule.rule && includeNulls ? { rule_include_nulls: true } : {}),
       },
@@ -241,7 +256,17 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
       const ids = prev.project_ids.includes(id)
         ? prev.project_ids.filter((p) => p !== id)
         : [...prev.project_ids, id]
-      return { ...prev, project_ids: ids }
+      return { ...prev, project_ids: ids, ...(ids.length === 0 ? { include_subprojects: undefined } : {}) }
+    })
+  }
+
+  const toggleCategoryId = (id: string) => {
+    setFilter((prev) => {
+      const current = prev.category_ids ?? []
+      const next = current.includes(id)
+        ? current.filter((c) => c !== id)
+        : [...current, id]
+      return { ...prev, category_ids: next.length > 0 ? next : undefined }
     })
   }
 
@@ -266,6 +291,9 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
   }
 
   const allProjects = projectData?.flat ?? []
+  const selectedCategoryIds = filter.category_ids ?? []
+  const unknownCategoryIds = selectedCategoryIds.filter((id) => !categories.some((c) => c.id === id))
+  const showCategories = categories.length > 0 || selectedCategoryIds.length > 0
   const changedDays = changedWithinDays(filter)
   const assigned = typeof filter.assigned === 'string' ? filter.assigned : ''
   const comments = typeof filter.comments === 'string' ? filter.comments : ''
@@ -476,7 +504,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => setFilter((f) => ({ ...f, project_filter_mode: mode, project_ids: [] }))}
+                  onClick={() => setFilter((f) => ({ ...f, project_filter_mode: mode, project_ids: [], include_subprojects: undefined }))}
                   className={cn(
                     'px-2.5 py-0.5 text-caption font-medium capitalize transition-colors',
                     (filter.project_filter_mode ?? 'include') === mode
@@ -508,7 +536,84 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
               <p className="px-2 py-1 text-xs text-[var(--text-secondary)]">{t('customLists.dialog.noProjects')}</p>
             )}
           </div>
+          {(filter.project_ids.length > 0 || filter.include_subprojects === true) && (
+            <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+              <input
+                type="checkbox"
+                checked={filter.include_subprojects === true}
+                onChange={(e) => setFilter((f) => ({ ...f, include_subprojects: e.target.checked || undefined }))}
+                className="accent-accent-blue"
+              />
+              {(filter.project_filter_mode ?? 'include') === 'exclude'
+                ? t('customLists.dialog.excludeSubprojects')
+                : t('customLists.dialog.includeSubprojects')}
+            </label>
+          )}
         </div>
+
+        {/* Project categories */}
+        {showCategories && (
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs text-[var(--text-secondary)]">
+                {selectedCategoryIds.length === 0
+                  ? ((filter.category_filter_mode ?? 'include') === 'include'
+                    ? t('customLists.dialog.categoriesAll')
+                    : t('customLists.dialog.categoriesNoneExcluded'))
+                  : (filter.category_filter_mode ?? 'include') === 'exclude'
+                    ? t('customLists.dialog.categoriesExcluded', { count: selectedCategoryIds.length })
+                    : t('customLists.dialog.categories')}
+              </label>
+              <div className="flex overflow-hidden rounded-control border border-[var(--border-color)]">
+                {(['include', 'exclude'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setFilter((f) => ({ ...f, category_filter_mode: mode }))}
+                    className={cn(
+                      'px-2.5 py-0.5 text-caption font-medium capitalize transition-colors',
+                      (filter.category_filter_mode ?? 'include') === mode
+                        ? 'bg-accent-fill text-on-accent'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                    )}
+                  >
+                    {mode === 'include' ? t('customLists.dialog.modeInclude') : t('customLists.dialog.modeExclude')}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="max-h-32 overflow-y-auto rounded-control border border-[var(--border-color)] bg-[var(--bg-secondary)] p-2">
+              {categories.map((category) => (
+                <label
+                  key={category.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedCategoryIds.includes(category.id)}
+                    onChange={() => toggleCategoryId(category.id)}
+                    className="accent-accent-blue"
+                  />
+                  {category.name}
+                </label>
+              ))}
+              {unknownCategoryIds.map((id) => (
+                <label
+                  key={id}
+                  className="flex cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                >
+                  <input
+                    type="checkbox"
+                    checked
+                    onChange={() => toggleCategoryId(id)}
+                    className="accent-accent-blue"
+                  />
+                  {t('customLists.dialog.unavailableCategory')}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* New-task destination */}
         <div>
@@ -694,6 +799,17 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
             className="accent-accent-blue"
           />
           {t('customLists.dialog.includeDone')}
+        </label>
+
+        {/* Exclude subtasks */}
+        <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+          <input
+            type="checkbox"
+            checked={filter.exclude_subtasks === true}
+            onChange={(e) => setFilter((f) => ({ ...f, exclude_subtasks: e.target.checked || undefined }))}
+            className="accent-accent-blue"
+          />
+          {t('customLists.dialog.excludeSubtasks')}
         </label>
 
         {/* Include today from all projects */}

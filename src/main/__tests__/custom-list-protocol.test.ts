@@ -401,3 +401,55 @@ describe('color (cross-app semantics 3)', () => {
     expect('color' in wireToAppList(cleared)).toBe(false)
   })
 })
+
+describe('subprojects, categories and subtasks (cross-app semantics 3.2)', () => {
+  it('omits defaults when unset so existing lists are not rewritten', () => {
+    const normalized = normalizeWireList(list('a'))
+    expect('include_subprojects' in normalized.filter).toBe(false)
+    expect('category_ids' in normalized.filter).toBe(false)
+    expect('category_filter_mode' in normalized.filter).toBe(false)
+    expect('exclude_subtasks' in normalized.filter).toBe(false)
+  })
+
+  it('normalizes and round-trips include_subprojects, category_ids, category_filter_mode and exclude_subtasks', () => {
+    const raw = {
+      ...list('a', 'Main Work'),
+      filter: {
+        ...list('a').filter,
+        project_ids: [10],
+        include_subprojects: true,
+        category_ids: ['work', 'work', '', '  '],
+        category_filter_mode: 'exclude' as const,
+        exclude_subtasks: true,
+      },
+    }
+    const normalized = normalizeWireList(raw)
+    expect(normalized.filter.include_subprojects).toBe(true)
+    expect(normalized.filter.category_ids).toEqual(['work'])
+    expect(normalized.filter.category_filter_mode).toBe('exclude')
+    expect(normalized.filter.exclude_subtasks).toBe(true)
+
+    const parsed = parseCustomListEnvelope(encodeCustomListEnvelope(documentFromLists([normalized], 'desktop', 100))).document!
+    const synced = activeLists(parsed)[0]
+    expect(synced.filter).toMatchObject({
+      include_subprojects: true,
+      category_ids: ['work'],
+      category_filter_mode: 'exclude',
+      exclude_subtasks: true,
+    })
+    expect(appListToWire(wireToAppList(synced))).toEqual(synced)
+
+    // category_filter_mode is omitted when include (default) or when category_ids is empty
+    const includeMode = normalizeWireList({
+      ...raw,
+      filter: { ...raw.filter, category_filter_mode: 'include' },
+    })
+    expect('category_filter_mode' in includeMode.filter).toBe(false)
+    const emptyCategories = normalizeWireList({
+      ...raw,
+      filter: { ...raw.filter, category_ids: [], category_filter_mode: 'exclude' },
+    })
+    expect('category_ids' in emptyCategories.filter).toBe(false)
+    expect('category_filter_mode' in emptyCategories.filter).toBe(false)
+  })
+})

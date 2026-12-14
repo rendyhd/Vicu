@@ -61,6 +61,10 @@ describe('resolveViewerFilter', () => {
     const custom = list({
       project_ids: [3, 4],
       project_filter_mode: 'exclude',
+      include_subprojects: true,
+      category_ids: ['work'],
+      category_filter_mode: 'exclude',
+      exclude_subtasks: true,
       due_date_filter: 'this_week',
       include_overdue: false,
       include_done: true,
@@ -77,6 +81,10 @@ describe('resolveViewerFilter', () => {
     expect(resolved.filter).toMatchObject({
       project_ids: [3, 4],
       project_filter_mode: 'exclude',
+      include_subprojects: true,
+      category_ids: ['work'],
+      category_filter_mode: 'exclude',
+      exclude_subtasks: true,
       due_date_filter: 'this_week',
       include_overdue: false,
       include_done: true,
