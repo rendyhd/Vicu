@@ -80,7 +80,7 @@ The Quick Entry and Quick View shortcuts work in any app. If another program alr
 - **Launch on startup.** **Settings, General, Preferences, Launch on startup** starts Vicu when you sign in. It is advised if you use Quick Entry or Quick View.
 - **Start hidden.** With launch on startup ticked, **Start hidden** opens Vicu without a window. It needs the tray icon or a Mac, so there is a way back to the window. With **Minimize to taskbar**, Vicu starts minimized instead, so its taskbar button and task count are there from the start.
 - **Linux.** The AppImage writes an autostart entry. The option is hidden when Vicu cannot tell which file to start, for example in a development build. On GNOME the tray icon needs the AppIndicator extension.
-- **Updates.** Vicu checks for a new version every 12 hours and tells you.
+- **Updates.** Vicu checks for a new version when it starts and every 12 hours, and puts a dot on the version number in the sidebar. Click the number for **Settings, About**: what is new, **Download** and **Skip this version**. Turn the check off there with **Check for updates automatically**; **Check for updates** still works.
 
 ### How the window looks on each system
 

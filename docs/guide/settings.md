@@ -6,7 +6,7 @@ lead: A reference to each settings section on the desktop and on the phone. Ever
 
 ## In short
 
-- **Open Settings** from the sidebar (desktop) or the drawer (phone). The desktop has a menu on the left: **General**, **Projects** and **Notifications**, then the features **Quick Entry / View**, **Assistant**, **Pro** and **Keyboard Shortcuts**. The page you are on lists its sections under its name; click one to go to it. In a narrow window the menu takes the sidebar's place, and **Back to app** brings your lists back. The phone has **General**, **Projects**, **Notifications**, **Gestures** and **Assistant**.
+- **Open Settings** from the sidebar (desktop) or the drawer (phone). The desktop has a menu on the left: **General**, **Projects** and **Notifications**, then the features **Quick Entry / View**, **Assistant**, **Pro** and **Keyboard Shortcuts**, and **About** at the bottom. The page you are on lists its sections under its name; click one to go to it. In a narrow window the menu takes the sidebar's place, and **Back to app** brings your lists back. The phone has **General**, **Projects**, **Notifications**, **Gestures** and **Assistant**.
 - **Most settings are per device.** Look, behavior, notification and shortcut choices stay on the device where you set them. Setting the theme on your phone does not change your computer.
 - **Some settings are synced.** They live on your server and appear on every device you sign in on: your Inbox, task order, custom lists, categories, templates, planner defaults, and a few more. Tables below mark them **Synced**.
 - **Settings save as you change them.** There is no Save button.
@@ -163,6 +163,17 @@ Plan sits on the Pro tab, but works whether Pro is on or off. Shown unless you u
 ### Keyboard Shortcuts
 
 Shows the shortcut list, and the **Voice input** shortcut (**This device**, off until you record one). See [Keyboard shortcuts](guide:shortcuts).
+
+### About
+
+Your version of Vicu, and the version number in the sidebar's corner opens it too. A dot on that number means a newer version is out.
+
+| Setting or part | What it does | Follows you |
+|---|---|---|
+| Updates | When Vicu last looked for a new version, and **Check for updates**. When a newer version is out it shows what is new, **Download**, which opens the release page in your browser, and **Skip this version**, which keeps Vicu quiet until the next one. Vicu web is updated with its server instead. | This device |
+| Check for updates automatically | Looks for a new version on GitHub when Vicu starts and every 12 hours. On until you turn it off; **Check for updates** works either way. Not in Vicu web. | This device |
+| What's new | The highlights of the version you have, and all its changes | |
+| Help and details | Your server and its Vikunja version, **Copy details for a bug report**, and links to report a problem, the source code and the privacy policy | |
 
 ## Phone {phone}
 

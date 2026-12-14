@@ -19,6 +19,8 @@ resources/calendar
 resources/bridge
 *.log
 docs
+# Except the release notes: Settings, About carries the installed version's (scripts/release-notes-plugin.ts).
+!docs/releases/*.md
 design_handoff_review_flow
 api-docs.json
 *.tsbuildinfo

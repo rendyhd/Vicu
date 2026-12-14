@@ -14,14 +14,21 @@ describe('settings menu', () => {
   it('lists every tab once', () => {
     const keys = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.key))
     expect(new Set(keys).size).toBe(keys.length)
-    expect(keys).toHaveLength(7)
+    expect(keys).toHaveLength(8)
     expect(settingsTabLabel('integrations')).toBe('Quick Entry / View')
+  })
+
+  it('ends with About, below a divider without a heading', () => {
+    const last = SETTINGS_GROUPS.at(-1)!
+    expect(last.label).toBe('')
+    expect(last.tabs.map((t) => t.key)).toEqual(['about'])
+    expect(settingsTabLabel('about')).toBe('About')
   })
 
   it('offers every tab on the desktop and leaves out the tabs of features the web lacks', () => {
     const keys = (host: { assistant: boolean; quickWindows: boolean }) => settingsGroups(host).flatMap((g) => g.tabs.map((t) => t.key))
     expect(settingsGroups({ assistant: true, quickWindows: true })).toEqual(SETTINGS_GROUPS)
-    expect(keys({ assistant: false, quickWindows: false })).toEqual(['general', 'projects', 'notifications', 'pro', 'shortcuts'])
+    expect(keys({ assistant: false, quickWindows: false })).toEqual(['general', 'projects', 'notifications', 'pro', 'shortcuts', 'about'])
     expect(keys({ assistant: true, quickWindows: false })).toContain('assistant')
     expect(keys({ assistant: false, quickWindows: true })).toContain('integrations')
   })

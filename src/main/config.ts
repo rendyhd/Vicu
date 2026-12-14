@@ -257,6 +257,7 @@ export function normalizeConfig(raw: Record<string, unknown>): AppConfig {
     // Update checker
     update_check_dismissed_version: typeof raw.update_check_dismissed_version === 'string'
       ? raw.update_check_dismissed_version : undefined,
+    update_check_enabled: raw.update_check_enabled !== false,
     // Migration flags
     hotkeys_migrated_macos: raw.hotkeys_migrated_macos === true,
     // NLP task parser

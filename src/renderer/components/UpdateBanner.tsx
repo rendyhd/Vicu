@@ -1,48 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Download, X } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
-import { api } from '@/lib/api'
+import { hasNewerVersion } from '@/lib/update-notice'
+import { skipUpdateVersion, useUpdateStore, watchUpdates } from '@/stores/update-store'
 
-interface UpdateInfo {
-  available: boolean
-  currentVersion: string
-  latestVersion: string
-  releaseUrl: string
-}
-
+/**
+ * The line above the content while a newer version is out. Its X skips that version, like Skip
+ * this version in Settings, About (stores/update-store.ts); the next version shows it again.
+ */
 export function UpdateBanner() {
   const { t } = useTranslation()
-  const [update, setUpdate] = useState<UpdateInfo | null>(null)
-  const [dismissed, setDismissed] = useState(false)
+  const status = useUpdateStore((s) => s.status)
+  const skippedVersion = useUpdateStore((s) => s.skippedVersion)
 
   useEffect(() => {
-    // Check cached status on mount
-    api.getUpdateStatus().then((status) => {
-      if (status?.available) {
-        api.getConfig().then((config) => {
-          if (config?.update_check_dismissed_version !== status.latestVersion) {
-            setUpdate(status)
-          }
-        })
-      }
-    })
-
-    // Listen for push notification from main process
-    const cleanup = api.onUpdateAvailable((status) => {
-      if (status.available) {
-        api.getConfig().then((config) => {
-          if (config?.update_check_dismissed_version !== status.latestVersion) {
-            setUpdate(status)
-            setDismissed(false)
-          }
-        })
-      }
-    })
-
-    return cleanup
+    watchUpdates()
   }, [])
 
-  if (!update || dismissed) return null
+  const update = hasNewerVersion(status, skippedVersion) ? status : null
+  if (!update) return null
 
   return (
     <div className="flex items-center gap-3 border-b border-[var(--border-color)] bg-accent-blue/10 px-4 py-2">
@@ -63,8 +39,7 @@ export function UpdateBanner() {
       <button
         type="button"
         onClick={() => {
-          setDismissed(true)
-          api.dismissUpdate(update.latestVersion)
+          void skipUpdateVersion(update.latestVersion)
         }}
         className="flex h-5 w-5 items-center justify-center rounded-control text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
         aria-label={t('app.update.dismiss')}

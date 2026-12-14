@@ -610,6 +610,15 @@ async function resolveMaxUploadBytes(baseUrl: string, token: string): Promise<nu
   return bytes
 }
 
+/** The connected server's version ("v2.4.0", from the public /info endpoint), for Settings, About. */
+export async function fetchServerVersion(): Promise<ApiResult<{ version: string }>> {
+  const c = await getConfigOrFail()
+  if ('success' in c) return c
+  const info = await request<{ version?: unknown }>('GET', `${c.url}${API_BASE_PATH}/info`, c.token)
+  if (!info.success) return info
+  return { success: true, data: { version: typeof info.data?.version === 'string' ? info.data.version : '' } }
+}
+
 /** The largest file the connected server accepts, in bytes (20 MB when it does not say). */
 export async function getMaxUploadBytes(): Promise<number> {
   const c = await getConfigOrFail()

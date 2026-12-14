@@ -28,6 +28,8 @@ import type {
   TaskCommentPage,
 } from '../renderer/lib/vikunja-types'
 import type { NotesPickResult } from '../shared/notes-import-types'
+import type { UpdateStatus } from '../shared/update-status'
+import type { AboutInfo } from '../shared/about-details'
 import type { HostCapabilities } from '../shared/capabilities'
 import type { TaskPatch } from '../shared/merge-patches'
 import type { CalendarEventsResult, CalendarFeedView } from '../shared/calendar-events'
@@ -82,13 +84,8 @@ type OidcLoginResult =
   | { success: true }
   | { success: false; error: string; totpRequired?: boolean; passkeyUnavailable?: boolean; cancelled?: boolean }
 
-export interface UpdateStatus {
-  available: boolean
-  currentVersion: string
-  latestVersion: string
-  releaseUrl: string
-  releaseNotes: string
-}
+
+export type { UpdateStatus }
 
 export interface ElectronAPI {
   platform: 'darwin' | 'win32' | 'linux'
@@ -450,6 +447,11 @@ export interface ElectronAPI {
   getUpdateStatus(): Promise<UpdateStatus | null>
   dismissUpdate(version: string): Promise<void>
   onUpdateAvailable(cb: (status: UpdateStatus) => void): () => void
+  onUpdateStatus(cb: (status: UpdateStatus) => void): () => void
+
+  // Settings, About
+  getAboutInfo(): Promise<AboutInfo>
+  getServerInfo(): Promise<{ success: true; data: { version: string } } | { success: false; error: string }>
 
   // Window controls
   windowMinimize(): Promise<void>

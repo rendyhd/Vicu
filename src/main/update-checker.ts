@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { net } from 'electron'
 import { decodeUtf8Chunks } from './response-body'
-import { isNewerVersion, type UpdateStatus } from './update-version'
+import { failedUpdateStatus, updateStatusFromRelease, type UpdateStatus } from './update-version'
 
 export type { UpdateStatus }
 
@@ -12,18 +12,14 @@ const REQUEST_TIMEOUT_MS = 10_000
 let cachedStatus: UpdateStatus | null = null
 let lastCheckTime = 0
 
-function fetchLatestRelease(): Promise<UpdateStatus> {
+// A check that cannot read GitHub (no network, a timeout, an error status, an answer that is not a
+// release) says so (`failed`), keeping what an earlier check found, instead of looking up to date.
+function fetchLatestRelease(previous: UpdateStatus | null): Promise<UpdateStatus> {
   return new Promise((resolve) => {
     const currentVersion = app.getVersion()
-    const fallback: UpdateStatus = {
-      available: false,
-      currentVersion,
-      latestVersion: currentVersion,
-      releaseUrl: '',
-      releaseNotes: '',
-    }
+    const fail = (): void => resolve(failedUpdateStatus(currentVersion, previous, Date.now()))
 
-    const timeout = setTimeout(() => resolve(fallback), REQUEST_TIMEOUT_MS)
+    const timeout = setTimeout(fail, REQUEST_TIMEOUT_MS)
 
     try {
       const req = net.request({ method: 'GET', url: GITHUB_API_URL })
@@ -37,7 +33,7 @@ function fetchLatestRelease(): Promise<UpdateStatus> {
         // exception in main. The request's own error listener settles the check.
         response.on('error', () => {
           clearTimeout(timeout)
-          resolve(fallback)
+          fail()
         })
 
         response.on('data', (chunk) => {
@@ -49,38 +45,29 @@ function fetchLatestRelease(): Promise<UpdateStatus> {
           const body = decodeUtf8Chunks(bodyChunks)
 
           if (response.statusCode !== 200) {
-            resolve(fallback)
+            fail()
             return
           }
 
           try {
-            const data = JSON.parse(body)
-            const tagName = data.tag_name as string
-            const latestVersion = tagName.replace(/^v/, '')
-            const available = isNewerVersion(currentVersion, latestVersion)
-
-            resolve({
-              available,
-              currentVersion,
-              latestVersion,
-              releaseUrl: data.html_url ?? '',
-              releaseNotes: data.body ?? '',
-            })
+            const status = updateStatusFromRelease(currentVersion, JSON.parse(body), Date.now())
+            if (status) resolve(status)
+            else fail()
           } catch {
-            resolve(fallback)
+            fail()
           }
         })
       })
 
       req.on('error', () => {
         clearTimeout(timeout)
-        resolve(fallback)
+        fail()
       })
 
       req.end()
     } catch {
       clearTimeout(timeout)
-      resolve(fallback)
+      fail()
     }
   })
 }
@@ -91,9 +78,10 @@ export async function checkForUpdates(force = false): Promise<UpdateStatus> {
     return cachedStatus
   }
 
-  const status = await fetchLatestRelease()
+  const status = await fetchLatestRelease(cachedStatus)
   cachedStatus = status
-  lastCheckTime = now
+  // A failed check is not kept for the hour: the next one asks GitHub again.
+  lastCheckTime = status.failed ? 0 : now
   return status
 }
 

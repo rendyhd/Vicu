@@ -484,6 +484,14 @@ export function createApi(bridge: ApiBridge) {
   onUpdateAvailable: (cb: (status: unknown) => void) => {
     return on('update-available', cb as ApiListener)
   },
+  /** Every automatic check, found something or not (Settings, About shows when it last checked). */
+  onUpdateStatus: (cb: (status: unknown) => void) => {
+    return on('update-status', cb as ApiListener)
+  },
+
+  // Settings, About
+  getAboutInfo: () => invoke('app:about-info'),
+  getServerInfo: () => invoke('server:info'),
 
   // Window controls
   windowMinimize: () => invoke('window-minimize'),

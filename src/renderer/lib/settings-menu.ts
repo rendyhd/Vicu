@@ -1,10 +1,11 @@
 /**
- * The Settings menu: its tabs in two groups, and where it is drawn. A wide content region shows it
+ * The Settings menu: its tabs in groups (the last, About, has no heading and sits below a divider),
+ * and where it is drawn. A wide content region shows it
  * as a column beside the settings; a narrow one hands it the app sidebar's place (with Back to app),
  * so the settings keep their width. Pure, so the rules are tested without a window.
  */
 
-export type SettingsTab = 'general' | 'projects' | 'integrations' | 'notifications' | 'assistant' | 'pro' | 'shortcuts'
+export type SettingsTab = 'general' | 'projects' | 'integrations' | 'notifications' | 'assistant' | 'pro' | 'shortcuts' | 'about'
 
 export interface SettingsTabInfo {
   key: SettingsTab
@@ -12,6 +13,7 @@ export interface SettingsTabInfo {
 }
 
 export interface SettingsGroup {
+  /** The heading; empty for a group drawn below a divider without one (About). */
   label: string
   tabs: SettingsTabInfo[]
 }
@@ -34,6 +36,12 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       { key: 'shortcuts', label: 'Keyboard Shortcuts' }, // i18n-ignore: shown through SETTINGS_TAB_LABELS in SettingsMenu
     ],
   },
+  {
+    label: '',
+    tabs: [
+      { key: 'about', label: 'About' }, // i18n-ignore: shown through SETTINGS_TAB_LABELS in SettingsMenu
+    ],
+  },
 ]
 
 /** What the host leaves out of the menu: the tabs of features it lacks (src/shared/capabilities.ts). */
@@ -44,7 +52,8 @@ export interface SettingsHost {
 
 /**
  * The tabs this host offers: every tab on the desktop; the web version has no Assistant and no
- * Quick Entry / View. A group left empty is dropped.
+ * Quick Entry / View (About stays: it says the server keeps Vicu web up to date). A group left
+ * empty is dropped.
  */
 export function settingsGroups(host: SettingsHost): SettingsGroup[] {
   const offered = (tab: SettingsTab): boolean => {

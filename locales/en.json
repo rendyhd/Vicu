@@ -848,7 +848,8 @@
       "pro": "Pro",
       "shortcuts": "Keyboard Shortcuts",
       "sectionsOf": "{{tab}} sections",
-      "sectionAria": "{{section}} section"
+      "sectionAria": "{{section}} section",
+      "about": "About"
     },
     "sidebar": {
       "title": "Sidebar",
@@ -969,6 +970,46 @@
       "noProjects": "You have no projects yet.",
       "proOnly": "Show Pro only in Work",
       "proOnlyNote": "In Personal, this device is as it is with Pro off. Nothing of Pro is changed or lost."
+    },
+    "about": {
+      "version": "Version {{version}}",
+      "versionOn": "Version {{version}} · {{platform}}",
+      "platform64": "{{os}}, 64-bit",
+      "platformArm64": "{{os}}, ARM 64-bit",
+      "platformArch": "{{os}}, {{arch}}",
+      "updates": "Updates",
+      "webUpdates": "Vicu web is updated with its server.",
+      "checking": "Checking for updates…",
+      "upToDate": "Vicu is up to date",
+      "checkFailed": "Could not reach GitHub. Try again later.",
+      "neverChecked": "Vicu has not checked for updates yet.",
+      "checkedAt": "Checked {{when}}",
+      "checkNow": "Check for updates",
+      "automatic": "Check for updates automatically",
+      "automaticNote": "When Vicu starts and every 12 hours, Vicu looks for a new version on GitHub.",
+      "available": "Vicu {{version}} is available",
+      "youHave": "You have {{version}}.",
+      "youHaveReleased": "You have {{version}}. Released {{date}}.",
+      "whatsNewIn": "What's new in {{version}}",
+      "download": "Download {{version}}",
+      "skip": "Skip this version",
+      "skipped": "You skipped this version. Vicu will tell you about the next one.",
+      "downloadNote": "Download opens the release page in your browser.",
+      "allChanges_one": "{{count}} change in {{version}}",
+      "allChanges_other": "All {{count}} changes in {{version}}",
+      "allReleaseNotes": "All release notes on GitHub",
+      "noNotes": "This build has no release notes.",
+      "close": "Close",
+      "help": "Help and details",
+      "server": "Server",
+      "vikunjaVersion": "Vikunja version",
+      "vikunjaVersionUnknown": "Unknown",
+      "copyDetails": "Copy details for a bug report",
+      "detailsCopied": "Details copied",
+      "detailsNotCopied": "Could not copy the details",
+      "reportProblem": "Report a problem or ask for a feature",
+      "sourceCode": "Source code",
+      "privacyPolicy": "Privacy policy"
     }
   },
   "notes": {
@@ -4567,9 +4608,8 @@
     },
     "footer": {
       "settings": "Settings",
-      "updateAvailable": "v{{version}} available — click to download",
-      "checkForUpdates": "Click to check for updates",
-      "checking": "checking…"
+      "about": "Version {{version}}. About Vicu",
+      "aboutUpdate": "Version {{version}}. Vicu {{latest}} is available"
     },
     "sections": {
       "projects": "Projects",

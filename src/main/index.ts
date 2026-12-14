@@ -2,7 +2,7 @@ import { app, BrowserWindow, globalShortcut, nativeTheme, powerMonitor, screen }
 import { createMainWindow, createQuickEntryWindow, createQuickViewWindow } from './window-manager'
 import { registerIpcHandlers } from './ipc-handlers'
 import { loadConfig, saveConfigQuietly, type AppConfig, DEFAULT_QUICK_ENTRY_HOTKEY, DEFAULT_QUICK_VIEW_HOTKEY } from './config'
-import { closeAction, isQuickEntryEnabled, isQuickViewEnabled, wantsTray } from '../shared/config-types'
+import { closeAction, isQuickEntryEnabled, isQuickViewEnabled, isUpdateCheckEnabled, wantsTray } from '../shared/config-types'
 import { authManager } from './auth/auth-manager'
 import { createTray, destroyTray, hasTray, updateTrayMenu } from './tray'
 import { destroyDummyWindow, forgetForegroundWindow, giveFocusBack, nudgeFocusAway, prewarmFocusReturn, rememberForegroundWindow, type PopupKind } from './focus'
@@ -928,11 +928,16 @@ if (!gotLock) {
     }
 
     // Check for updates shortly after start, then every 12 hours: a tray app runs for weeks.
-    // The window is told once per release, and never about the one the user dismissed.
+    // Only while "Check for updates automatically" is on (Settings, About); the window is told once
+    // per release, and never about the one the user dismissed.
     updateChecks?.stop()
     updateChecks = startUpdateChecks({
       check: () => checkForUpdates(),
+      enabled: () => isUpdateCheckEnabled(loadConfig()),
       dismissedVersion: () => loadConfig()?.update_check_dismissed_version,
+      checked: (status) => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-status', status)
+      },
       notify: (status) => {
         if (!mainWindow || mainWindow.isDestroyed()) return false
         mainWindow.webContents.send('update-available', status)

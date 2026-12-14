@@ -39,6 +39,7 @@ import { closeAction, type AppConfig, type Project } from '@/lib/vikunja-types'
 
 import type { ThemeOption } from '@/lib/theme'
 import { ProSettings } from '@/components/settings/ProSettings'
+import { AboutSettings } from '@/components/settings/AboutSettings'
 import { SettingsMenu, SETTINGS_TAB_LABELS } from '@/components/settings/SettingsMenu'
 import { currentSectionIndex, SETTINGS_MENU_WIDTH, settingsGroups } from '@/lib/settings-menu'
 import { useSettingsNavStore } from '@/stores/settings-nav-store'
@@ -363,6 +364,10 @@ export function SettingsView() {
       ) : activeTab === 'assistant' && can('assistant') ? (
         <div className={SETTINGS_COLUMN}>
           <AssistantSettings />
+        </div>
+      ) : activeTab === 'about' ? (
+        <div className={SETTINGS_COLUMN}>
+          <AboutSettings config={fullConfig} onChange={handleQuickEntryChange} />
         </div>
       ) : activeTab === 'notifications' ? (
         <div className={SETTINGS_COLUMN}>

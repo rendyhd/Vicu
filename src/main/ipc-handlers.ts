@@ -74,6 +74,7 @@ import { setTaskBadge, clearTaskBadge, openBadgeNotificationSettings } from './b
 import { resolveShownObsidianLink, testObsidianConnection } from './obsidian-client'
 import { isRegistered, registerHosts } from './browser-host-registration'
 import { checkForUpdates, getCachedUpdateStatus } from './update-checker'
+import { installFormOf, type AboutInfo } from '../shared/about-details'
 import {
   pickAndCopySoundFile,
   resetSoundToDefault,
@@ -170,6 +171,7 @@ const QUIET_PATCH_KEYS: ReadonlySet<string> = new Set([
   'last_used_label_id',
   'last_file_dialog_directory',
   'update_check_dismissed_version',
+  'update_check_enabled',
   'quick_entry_position',
   'quick_view_position',
 ])
@@ -1004,6 +1006,15 @@ export function registerIpcHandlers(): void {
     })
     return isRegistered()
   })
+
+  // Settings, About: this copy of Vicu and the system it runs on.
+  handleTrusted('app:about-info', (): AboutInfo => ({
+    host: 'electron',
+    platform: process.platform,
+    arch: process.arch,
+    osVersion: process.getSystemVersion(),
+    install: installFormOf({ packaged: app.isPackaged, platform: process.platform, appImage: Boolean(process.env.APPIMAGE) }),
+  }))
 
   // --- Update Checker IPC ---
   handleTrusted('update:check', () => {

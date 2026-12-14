@@ -4398,10 +4398,7 @@
       "summarySearching_other": "{{count}} 项任务，仍在搜索"
     },
     "footer": {
-      "settings": "设置",
-      "updateAvailable": "可更新到 v{{version}} — 点击下载",
-      "checkForUpdates": "点击检查更新",
-      "checking": "检查中…"
+      "settings": "设置"
     },
     "sections": {
       "projects": "项目",

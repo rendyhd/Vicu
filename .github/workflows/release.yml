@@ -56,6 +56,20 @@ jobs:
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Settings, About shows the installed version's notes from docs/releases/<tag>.md, carried in
+      # the build (scripts/release-notes-plugin.ts, which also refuses a production build of a
+      # stable version without them). A stable release needs that file; a pre-release may fall
+      # back to generated notes and to the newest notes before it.
+      - name: Require the release notes of a stable release
+        if: steps.kind.outputs.prerelease == 'false'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! -f "docs/releases/${TAG}.md" ]]; then
+            echo "::error file=docs/releases/${TAG}.md::docs/releases/${TAG}.md is missing. Settings, About shows these notes in the app: write the file, commit it and tag again."
+            exit 1
+          fi
+
       # The release names the Vicu web image of this tag (published by web-image.yml, which the same
       # tag starts) and carries the two compose files with that image in them. scripts/release-web.mjs
       # writes the notes with that section and the files; publish-release waits for the image.

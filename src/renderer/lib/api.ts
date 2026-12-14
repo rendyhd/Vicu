@@ -28,6 +28,7 @@ import type { TaskPatch } from './merge-patches'
 import type { JsonPatchOperation } from '../../shared/routines'
 import type { SyncedPrefsSnapshot } from '../../shared/synced-prefs'
 import type { OidcSignInMode } from '../../shared/oidc-browser'
+import type { UpdateStatus } from '../../shared/update-status'
 import { can } from './capabilities'
 import { withCollabSignals } from './collab-signals'
 import { announceAccountChanged } from './account-events'
@@ -492,8 +493,15 @@ export const api = {
     window.api.getUpdateStatus(),
   dismissUpdate: (version: string) =>
     window.api.dismissUpdate(version),
-  onUpdateAvailable: (cb: (status: { available: boolean; currentVersion: string; latestVersion: string; releaseUrl: string; releaseNotes: string }) => void) =>
+  onUpdateAvailable: (cb: (status: UpdateStatus) => void) =>
     window.api.onUpdateAvailable(cb),
+  onUpdateStatus: (cb: (status: UpdateStatus) => void) =>
+    window.api.onUpdateStatus(cb),
+  // Settings, About
+  getAboutInfo: () =>
+    window.api.getAboutInfo(),
+  getServerInfo: () =>
+    window.api.getServerInfo(),
   onAuthRequired: (cb: () => void) =>
     window.api.onAuthRequired?.(cb) ?? (() => {}),
 }

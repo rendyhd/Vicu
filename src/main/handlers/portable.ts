@@ -37,6 +37,7 @@ import {
   uploadTaskAttachment,
   deleteTaskAttachment,
   downloadTaskAttachment,
+  fetchServerVersion,
 } from '../api-client'
 import { loadConfig } from '../config'
 import {
@@ -139,6 +140,9 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
     if (result.success) notifyViewerSync()
     return result
   }
+
+  // The connected server's version (Settings, About).
+  handle('server:info', () => fetchServerVersion())
 
   // Tasks
   handle('fetch-tasks', (_event, params: Record<string, unknown>) => {

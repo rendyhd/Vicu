@@ -109,4 +109,21 @@ describe('update checks', () => {
     await vi.advanceTimersByTimeAsync(FIRST_UPDATE_CHECK_DELAY_MS + 2 * UPDATE_CHECK_INTERVAL_MS)
     expect(check).not.toHaveBeenCalled()
   })
+
+  it('checks only while the automatic check is on, and reports every check', async () => {
+    handle?.stop()
+    let enabled = false
+    const checked = vi.fn<(s: UpdateStatus) => void>()
+    handle = startUpdateChecks({ check, enabled: () => enabled, checked, dismissedVersion: () => dismissed, notify })
+    await vi.advanceTimersByTimeAsync(FIRST_UPDATE_CHECK_DELAY_MS + UPDATE_CHECK_INTERVAL_MS)
+    expect(check).not.toHaveBeenCalled()
+
+    // Turned on: the next 12-hour run checks, without a restart.
+    enabled = true
+    latest = status('1.9.0', false)
+    await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL_MS)
+    expect(check).toHaveBeenCalledTimes(1)
+    expect(checked).toHaveBeenCalledWith(latest)
+    expect(notify).not.toHaveBeenCalled()
+  })
 })

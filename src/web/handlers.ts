@@ -20,6 +20,7 @@ import { inboxChosenAtSetup, readSetupPreferences, setSyncedPreference } from '.
 import { isDeepLinkAllowed, safeExternalUrl } from '../main/web-security-policy'
 import { dateFormatFor, isClockFormat, type DateFormat } from '../shared/date-display'
 import { availableLanguages, resolveLanguage, type LanguageInfo } from '../shared/i18n'
+import type { AboutInfo } from '../shared/about-details'
 import { flushDocuments } from './host/storage'
 import { sendToAllWindows } from './host/windows'
 import { storeApiToken, storedApiToken } from './host/auth'
@@ -141,6 +142,16 @@ export function resolveOidcProvider<T extends { key: string }>(
 
 export function registerWebHandlers(handle: Handle): void {
   handle('get-config', () => loadConfig())
+
+  // Settings, About: the web version, and the browser for a bug report.
+  handle('app:about-info', (): AboutInfo => ({
+    host: 'web',
+    platform: 'web',
+    arch: '',
+    osVersion: '',
+    install: 'web',
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+  }))
 
   handle('get-date-format', () => {
     const format = currentDateFormat()

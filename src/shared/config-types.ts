@@ -434,7 +434,10 @@ export interface AppConfig {
   notifications_default_reminder_offset?: number
   notifications_default_reminder_relative_to?: 'due_date' | 'start_date' | 'end_date'
   // Update checker
+  /** The release the user skipped (Skip this version); the check stays quiet about it. */
   update_check_dismissed_version?: string
+  /** Check for updates automatically: at start and every 12 hours (Settings, About). On unless false. */
+  update_check_enabled?: boolean
   // Migration flags
   hotkeys_migrated_macos?: boolean
   // NLP task parser
@@ -545,6 +548,11 @@ export function closeAction(config: CloseActionConfig | null | undefined): Close
 /** The tray icon exists while Quick Entry or Quick View is on, or closing hides the window to it. */
 export function wantsTray(config: CloseActionConfig | null | undefined): boolean {
   return isQuickEntryEnabled(config) || isQuickViewEnabled(config) || config?.close_action === 'tray'
+}
+
+/** The automatic update check is on unless the user turned it off (configs from before the setting have none). */
+export function isUpdateCheckEnabled(config: Pick<AppConfig, 'update_check_enabled'> | null | undefined): boolean {
+  return config?.update_check_enabled !== false
 }
 
 /** Routines are on unless the user turned them off (configs from before the setting have none). */

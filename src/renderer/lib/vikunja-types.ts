@@ -243,6 +243,7 @@ export {
   isQuickViewEnabled,
   isPlannerEnabled,
   isRoutinesEnabled,
+  isUpdateCheckEnabled,
   showRoutinesInToday,
   withSidebarListHidden,
 } from '../../shared/config-types'

@@ -1,16 +1,38 @@
-// Version comparison for the update checker (D-UPD-1). Pure and import-free so it can be tested
+// Version comparison for the update checker (D-UPD-1). Pure (a type import only) so it can be tested
 // directly. Follows semver 2.0.0 precedence: the numeric core decides first (numbers compare as
 // numbers, so 1.10.0 is ahead of 1.9.0); a prerelease is behind the release it precedes
 // (1.9.0-beta.1 < 1.9.0); prerelease identifiers compare one by one, numeric ones as numbers and
 // below alphanumeric ones; build metadata (+...) is ignored. Anything unreadable counts as 0, so
 // the result is never NaN.
 
-export interface UpdateStatus {
-  available: boolean
-  currentVersion: string
-  latestVersion: string
-  releaseUrl: string
-  releaseNotes: string
+import type { UpdateStatus } from '../shared/update-status'
+
+export type { UpdateStatus }
+
+/** What a check knows when GitHub could not be read: what an earlier check found, marked as failed. */
+export function failedUpdateStatus(currentVersion: string, previous: UpdateStatus | null, now: number): UpdateStatus {
+  const known: UpdateStatus = previous && previous.currentVersion === currentVersion
+    ? previous
+    : { available: false, currentVersion, latestVersion: currentVersion, releaseUrl: '', releaseNotes: '' }
+  return { ...known, failed: true, checkedAt: now }
+}
+
+/** The status from GitHub's answer for the latest release, or null when the answer is not one. */
+export function updateStatusFromRelease(currentVersion: string, data: unknown, now: number): UpdateStatus | null {
+  if (!data || typeof data !== 'object') return null
+  const release = data as Record<string, unknown>
+  if (typeof release.tag_name !== 'string' || release.tag_name.trim() === '') return null
+  const latestVersion = release.tag_name.trim().replace(/^v/, '')
+  return {
+    available: isNewerVersion(currentVersion, latestVersion),
+    currentVersion,
+    latestVersion,
+    releaseUrl: typeof release.html_url === 'string' ? release.html_url : '',
+    releaseNotes: typeof release.body === 'string' ? release.body : '',
+    publishedAt: typeof release.published_at === 'string' ? release.published_at : '',
+    failed: false,
+    checkedAt: now,
+  }
 }
 
 interface ParsedVersion {

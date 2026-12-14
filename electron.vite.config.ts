@@ -1,6 +1,7 @@
 import { resolve } from 'path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import { releaseNotesPlugin } from './scripts/release-notes-plugin'
 
 export default defineConfig({
   main: {
@@ -43,7 +44,8 @@ export default defineConfig({
         }
       }
     },
-    plugins: [react()],
+    // The installed version's release notes for Settings, About (docs/releases).
+    plugins: [react(), releaseNotesPlugin({ root: __dirname })],
     define: {
       __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '0.0.0'),
     },

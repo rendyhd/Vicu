@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { ArrowLeft, Bell, FolderTree, Gauge, Keyboard, SlidersHorizontal, Sparkles, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Bell, FolderTree, Gauge, Info, Keyboard, SlidersHorizontal, Sparkles, Zap, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TranslationKey } from '../../../shared/i18n'
 import { cn } from '@/lib/cn'
@@ -18,6 +18,7 @@ const TAB_ICONS: Record<SettingsTab, LucideIcon> = {
   // Pro is a power feature, not a paid one: a gauge, never a gem or diamond.
   pro: Gauge,
   shortcuts: Keyboard,
+  about: Info,
 }
 
 /** Each tab's name, also the title of its page (SettingsView). */
@@ -29,6 +30,7 @@ export const SETTINGS_TAB_LABELS: Record<SettingsTab, TranslationKey> = {
   assistant: 'settings.menu.assistant',
   pro: 'settings.menu.pro',
   shortcuts: 'settings.menu.shortcuts',
+  about: 'settings.menu.about',
 }
 
 /** Group names are keyed by the English name `lib/settings-menu.ts` gives; an unknown one is shown as it is. */
@@ -77,10 +79,15 @@ export function SettingsMenu({ variant }: { variant: 'column' | 'sidebar' }) {
         {settingsGroups(capabilities()).map((group) => {
           const groupLabel = GROUP_LABELS[group.label] ? t(GROUP_LABELS[group.label]) : group.label
           return (
-          <div key={group.label} role="group" aria-label={groupLabel}>
-            <div className="px-2.5 pb-1 pt-3 text-caption uppercase tracking-wider text-[var(--text-secondary)]" aria-hidden="true">
-              {groupLabel}
-            </div>
+          <div key={group.label || group.tabs[0]?.key} role={groupLabel ? 'group' : undefined} aria-label={groupLabel || undefined}>
+            {groupLabel ? (
+              <div className="px-2.5 pb-1 pt-3 text-caption uppercase tracking-wider text-[var(--text-secondary)]" aria-hidden="true">
+                {groupLabel}
+              </div>
+            ) : (
+              // A group without a heading (About) sits below a divider.
+              <div role="separator" className="mx-2.5 mb-2 mt-3 border-t border-[var(--border-color)]" />
+            )}
             <div className="flex flex-col gap-0.5">
               {group.tabs.map((item) => {
                 const Icon = TAB_ICONS[item.key]

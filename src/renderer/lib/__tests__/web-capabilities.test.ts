@@ -59,7 +59,6 @@ const ALLOWLIST: Record<string, string> = {
   'components/settings/ObsidianSettings.tsx': 'only rendered by SettingsView behind can(obsidian)',
   'components/settings/QuickEntrySettings.tsx': 'the Quick Entry / View tab, which settingsGroups leaves out without can(quickWindows)',
   'components/layout/WindowControls.tsx': 'only rendered by AppShell behind can(windowControls)',
-  'components/UpdateBanner.tsx': 'only rendered by AppShell behind can(updates)',
   'components/planner/AddCalendarDialog.tsx': 'only rendered by CalendarFeeds behind can(calendars)',
   'components/planner/LocalCalendarForms.tsx': 'only rendered by AddCalendarDialog, which needs can(calendars)',
   'components/planner/MacCalendarsForm.tsx': 'only rendered by AddCalendarDialog, which needs can(calendars)',

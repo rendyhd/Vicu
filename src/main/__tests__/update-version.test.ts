@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareVersions, isNewerVersion } from '../update-version'
+import { compareVersions, failedUpdateStatus, isNewerVersion, updateStatusFromRelease } from '../update-version'
 
 describe('compareVersions', () => {
   it.each<[string, string, number]>([
@@ -79,5 +79,56 @@ describe('isNewerVersion', () => {
   it('does not offer an update for a tag that cannot be read', () => {
     expect(isNewerVersion('1.8.1', 'latest')).toBe(false)
     expect(isNewerVersion('1.8.1', '')).toBe(false)
+  })
+})
+
+describe('updateStatusFromRelease', () => {
+  const now = Date.UTC(2026, 11, 13, 9, 41)
+
+  it('reads GitHub\'s latest release', () => {
+    const status = updateStatusFromRelease('3.0.2', {
+      tag_name: 'v3.0.3',
+      html_url: 'https://github.com/rendyhd/vicu/releases/tag/v3.0.3',
+      body: '# Vicu 3.0.3',
+      published_at: '2026-12-12T10:00:00Z',
+    }, now)
+    expect(status).toEqual({
+      available: true,
+      currentVersion: '3.0.2',
+      latestVersion: '3.0.3',
+      releaseUrl: 'https://github.com/rendyhd/vicu/releases/tag/v3.0.3',
+      releaseNotes: '# Vicu 3.0.3',
+      publishedAt: '2026-12-12T10:00:00Z',
+      failed: false,
+      checkedAt: now,
+    })
+    expect(updateStatusFromRelease('3.0.3', { tag_name: 'v3.0.3' }, now)?.available).toBe(false)
+  })
+
+  it('takes an answer without a tag for a failed check', () => {
+    for (const data of [null, 'x', {}, { tag_name: '' }, { message: 'API rate limit exceeded' }]) {
+      expect(updateStatusFromRelease('3.0.2', data, now)).toBeNull()
+    }
+  })
+})
+
+describe('failedUpdateStatus', () => {
+  it('says the check failed instead of looking up to date', () => {
+    expect(failedUpdateStatus('3.0.2', null, 5)).toEqual({
+      available: false,
+      currentVersion: '3.0.2',
+      latestVersion: '3.0.2',
+      releaseUrl: '',
+      releaseNotes: '',
+      failed: true,
+      checkedAt: 5,
+    })
+  })
+
+  it('keeps what an earlier check of this version found', () => {
+    const earlier = updateStatusFromRelease('3.0.2', { tag_name: 'v3.0.3', html_url: 'u' }, 1)!
+    expect(failedUpdateStatus('3.0.2', earlier, 9)).toMatchObject({ available: true, latestVersion: '3.0.3', failed: true, checkedAt: 9 })
+    // An earlier check of another version (the app was updated since) is not kept.
+    expect(failedUpdateStatus('3.0.3', earlier, 9).available).toBe(false)
   })
 })

@@ -1,6 +1,7 @@
 import { resolve } from 'path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { releaseNotesPlugin } from './scripts/release-notes-plugin'
 
 // The web version (src/web): the renderer and the portable part of the main process in one page,
 // served next to a Vikunja server. `@host` is the web side of the host seam here (src/web/host);
@@ -21,7 +22,8 @@ export default defineConfig({
     // Scripts loaded by URL stay files: the page's CSP allows scripts from 'self' only.
     assetsInlineLimit: (file: string) => (file.endsWith('.js') ? false : undefined),
   },
-  plugins: [react()],
+  // The installed version's release notes for Settings, About (docs/releases).
+  plugins: [react(), releaseNotesPlugin({ root: __dirname })],
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '0.0.0'),
   },
