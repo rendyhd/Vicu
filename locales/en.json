@@ -3433,7 +3433,6 @@
       "completed": {
         "title": "Completed",
         "loading": "Loading...",
-        "empty": "No completed tasks yet",
         "failed": "Could not load the completed tasks.",
         "retry": "Try again",
         "showMore": "Show more",

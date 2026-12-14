@@ -1725,7 +1725,7 @@ used. `taskOrder.drag` gives an order and the ids that can be dragged.
 
 ### 12.6 Completed tasks in a project
 
-While `projects.show_done` is `true` (Settings, Projects: "Show completed tasks") — or on any standalone list regardless of that setting (section 25.4) — a project's list, the Inbox included, ends with a folded row: "Completed" and how many done tasks the project and its active descendant sections have (hidden metadata tasks excluded). Opened, it lists them by completion, newest first (`done_at`, then the higher id), 20 at a time with "Show more"; each row is struck through, shows the day it was completed as the Logbook groups it (`logbook.group`, section 8.3), and names its section when it belongs to a subproject. A done subtask is a row of its own, not nested under its parent, so the rows add up to the count. Ticking a row reopens the task, as anywhere else. When the count is above 0, an "Uncheck all" action is offered (on the Completed row and in the project menu) to reopen every rolled-up done task after confirmation. The row follows the Work and Personal mode as the Logbook does (section 22), and not a project's label filter (section 17.2). Whether it is open is per device and forgotten when the project is left. Smart lists, labels, custom lists and widgets do not have it.
+While `projects.show_done` is `true` (Settings, Projects: "Show completed tasks") — or on any standalone list regardless of that setting (section 25.4) — a project's list, the Inbox included, ends with a folded row when it has at least one completed task to show: "Completed" and how many done tasks the project and its active descendant sections have (hidden metadata tasks and completed subtasks of uncompleted parents excluded). When that count is 0, the Completed row is hidden. Completed subtasks whose parent (or any ancestor) is still uncompleted — including a parent still held in the open list above after completion on the current screen — are excluded from the Completed row, its count, and "Uncheck all", because they remain accessible under their open parent above. A done subtask whose ancestors are all completed is a row of its own, not nested under its parent, so the rows add up to the count. Opened, it lists them by completion, newest first (`done_at`, then the higher id), 20 at a time with "Show more"; each row is struck through, shows the day it was completed as the Logbook groups it (`logbook.group`, section 8.3), and names its section when it belongs to a subproject. Ticking a row reopens the task, as anywhere else. When the count is above 0, an "Uncheck all" action is offered (on the Completed row and in the project menu) to reopen every rolled-up done task eligible for the Completed row after confirmation. The row follows the Work and Personal mode as the Logbook does (section 22), and not a project's label filter (section 17.2). Whether it is open is per device and forgotten when the project is left. Smart lists, labels, custom lists and widgets do not have it.
 
 ---
 
@@ -3718,17 +3718,18 @@ opted back out with `false`, and one below that can be marked standalone again w
 
 ### 25.4 Completed rollup and Uncheck all
 
-- A standalone list always shows the folded **Completed** row on its project screen (section 12.6),
-  even while `projects.show_done` is off, because its completed tasks are hidden from the Logbook.
+- A standalone list shows the folded **Completed** row on its project screen whenever its rolled-up
+  completed count is above 0 (section 12.6), even while `projects.show_done` is off, because its
+  completed tasks are hidden from the Logbook.
 - **Section rollup:** for a project `P`, its rolled-up project ids are `P` together with every
   non-archived descendant reachable by following `parent_project_id` down from `P` (cycle-safe,
   sorted ascending). Both the **Completed** row and **Uncheck all** operate across these rolled-up
-  project ids, excluding hidden metadata tasks (section 10.1) and respecting Work and Personal mode
-  (section 22).
+  project ids, excluding hidden metadata tasks (section 10.1), completed subtasks of uncompleted
+  parents (section 12.6), and respecting Work and Personal mode (section 22).
 - **Uncheck all:** offered on any project when its rolled-up completed count is above 0 (in the
   project menu and on the Completed row header). After confirmation showing the count, it reopens
-  every rolled-up non-metadata done task (`{ "done": false }`) sequentially through the app's write
-  gate.
+  every rolled-up non-metadata done task eligible for the Completed row (`{ "done": false }`)
+  sequentially through the app's write gate.
 
 ### 25.5 Vectors
 

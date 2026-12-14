@@ -17,7 +17,7 @@ import type { AppConfig, Project } from '@/lib/vikunja-types'
 import { sharedRoutineNamesIn } from '@/hooks/use-routines'
 import { SHARED_ROUTINE_ARCHIVE_NOTE, projectDeleteQuestion } from '@/lib/routine-sharing'
 import { hasVicuMetadataMarker } from '@/lib/metadata-tasks'
-import { projectDoneFilter } from '@/lib/project-completed'
+import { projectDoneFilter, withoutSubtasksOfOpenParents } from '@/lib/project-completed'
 import { useSetSyncedPreference } from '@/hooks/use-synced-prefs'
 import { useWorkMode } from '@/hooks/use-work-mode'
 import { activeProjectTreeIds, standaloneProjectKey } from '../../shared/standalone-projects'
@@ -168,8 +168,11 @@ export function useProjectActions() {
         toast.error(fetched.error)
         return
       }
-      const targets = (fetched.data ?? []).filter(
-        (task) => task.done && !hasVicuMetadataMarker(task.description) && (mode === 'all' || work.passes(task)),
+      const doneTasks = (fetched.data ?? []).filter(
+        (task) => task.done && !hasVicuMetadataMarker(task.description),
+      )
+      const targets = withoutSubtasksOfOpenParents(doneTasks).filter(
+        (task) => mode === 'all' || work.passes(task),
       )
       if (targets.length === 0) {
         toast.info(t('projects.actions.uncheckAllNone'))

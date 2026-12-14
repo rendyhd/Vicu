@@ -3257,7 +3257,6 @@
       "completed": {
         "title": "已完成",
         "loading": "加载中…",
-        "empty": "暂无已完成任务",
         "failed": "无法加载已完成任务。",
         "retry": "重试",
         "showMore": "显示更多",

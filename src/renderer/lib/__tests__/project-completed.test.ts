@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   PROJECT_DONE_PAGE_SIZE,
   byCompletion,
+  excludedDoneFromShownAbove,
+  openOrHeldParentIds,
   projectDoneCount,
   projectDoneCountPlan,
   projectDoneFilter,
@@ -9,6 +11,7 @@ import {
   projectDoneLabelFilter,
   projectDonePageParams,
   projectDoneRows,
+  withoutSubtasksOfOpenParents,
 } from '../project-completed'
 import {
   PROJECTS_SHOW_DONE_KEY,
@@ -93,6 +96,75 @@ describe('the rows of the Completed list', () => {
     ]
     expect(projectDoneRows(pages, new Set([2])).map((row) => row.id)).toEqual([1, 3, 6])
     expect(projectDoneRows([undefined])).toEqual([])
+  })
+
+  it('hides completed subtasks of uncompleted or held parents while keeping subtasks of completed parents', () => {
+    const openParent = task(10, '0001-01-01T00:00:00Z', { done: false })
+    const doneParent = task(20, '2026-11-02T09:00:00Z')
+    const childOfOpen = task(11, '2026-11-02T10:00:00Z', { related_tasks: { parenttask: [openParent] } })
+    const childOfDone = task(21, '2026-11-02T10:30:00Z', { related_tasks: { parenttask: [doneParent] } })
+    const childOfReopened = task(31, '2026-11-02T10:40:00Z', {
+      related_tasks: { parenttask: [task(30, '2026-11-01T00:00:00Z', { done: true })] },
+    })
+    const doneMiddle = task(41, '2026-11-02T08:00:00Z', {
+      related_tasks: { parenttask: [task(40, '0001-01-01T00:00:00Z', { done: false })] },
+    })
+    const doneGrandchild = task(42, '2026-11-02T08:30:00Z', {
+      related_tasks: { parenttask: [doneMiddle] },
+    })
+    const standalone = task(50, '2026-11-02T07:00:00Z')
+
+    // Reopened parent (30) is in openOrHeldIds even though its snapshot still says done: true.
+    const rows = projectDoneRows(
+      [[doneParent, childOfOpen, childOfDone, childOfReopened, doneMiddle, doneGrandchild, standalone]],
+      new Set(),
+      new Set([10, 30, 40]),
+    )
+    expect(rows.map((row) => row.id)).toEqual([21, 20, 50])
+
+    // While doneParent (20) is held in shownAbove, both it and its child (21) stay out of Completed.
+    const whileHeld = projectDoneRows([[doneParent, childOfDone, standalone]], new Set([20]), new Set([20]))
+    expect(whileHeld.map((row) => row.id)).toEqual([50])
+  })
+
+  it('withoutSubtasksOfOpenParents handles cycles and newly completed parents with stale child snapshots', () => {
+    const newlyDoneParent = task(2, '2026-11-02T10:00:00Z', { done: true })
+    const childWithStaleSnapshot = task(3, '2026-11-02T09:00:00Z', {
+      related_tasks: { parenttask: [task(2, '0001-01-01T00:00:00Z', { done: false })] },
+    })
+    const cycA = task(4, '2026-11-02T08:00:00Z', { related_tasks: { parenttask: [task(5, '2026-11-02T07:00:00Z', { done: true })] } })
+    const cycB = task(5, '2026-11-02T07:00:00Z', { related_tasks: { parenttask: [task(4, '2026-11-02T08:00:00Z', { done: true })] } })
+
+    expect(withoutSubtasksOfOpenParents([newlyDoneParent, childWithStaleSnapshot, cycA, cycB]).map((r) => r.id))
+      .toEqual([2, 3, 4, 5])
+  })
+
+  it('counts excluded done subtasks and held rows from shownAbove without double counting', () => {
+    const doneChild = task(2, '2026-11-02T09:00:00Z', { project_id: 7 })
+    const openChild = task(3, '0001-01-01T00:00:00Z', {
+      done: false,
+      project_id: 7,
+      related_tasks: { subtask: [task(4, '2026-11-02T08:00:00Z', { project_id: 8 })] },
+    })
+    const openParent = task(1, '0001-01-01T00:00:00Z', {
+      done: false,
+      project_id: 7,
+      related_tasks: { subtask: [doneChild, openChild] },
+    })
+    const heldRoot = task(5, '2026-11-02T10:00:00Z', { done: true, project_id: 7 })
+    const foreignDoneChild = task(6, '2026-11-02T09:00:00Z', { project_id: 99 })
+    const openWithForeignChild = task(7, '0001-01-01T00:00:00Z', {
+      done: false,
+      project_id: 7,
+      related_tasks: { subtask: [foreignDoneChild] },
+    })
+
+    const shownAbove = [openParent, heldRoot, openWithForeignChild]
+    expect(openOrHeldParentIds(shownAbove)).toEqual(new Set([1, 3, 5, 7]))
+    // Tree has projects 7 and 8 (not 99): counts doneChild(2), grandchild(4), heldRoot(5) = 3.
+    expect(excludedDoneFromShownAbove(shownAbove, new Set([7, 8]), () => true)).toBe(3)
+    // Mode filter restricts which excluded tasks match the server's mode total.
+    expect(excludedDoneFromShownAbove(shownAbove, new Set([7, 8]), (t) => t.id === 2)).toBe(1)
   })
 })
 

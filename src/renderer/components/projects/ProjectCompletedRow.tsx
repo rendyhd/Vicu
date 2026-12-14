@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -48,11 +48,18 @@ function CompletedSection({ projectId, project: givenProject, shownAbove, showAl
     () => new Map((projectsData?.all ?? []).map((candidate) => [candidate.id, candidate])),
     [projectsData?.all],
   )
-  const shownIds = useMemo(() => new Set(shownAbove.map((task) => task.id)), [shownAbove])
-  const { count, tasks, isLoading, isLoadingMore, error, hasMore, loadMore, retry } = useProjectCompleted(projectId, open, shownIds, showAll)
+  const { count, tasks, isLoading, isLoadingMore, error, hasMore, loadMore, retry } = useProjectCompleted(projectId, open, shownAbove, showAll)
   // The rows say the day of the completion in place of the due date; the rest of the view is kept.
   const outer = useRowView()
   const rowView = useMemo(() => ({ ...outer, doneDay: true }), [outer])
+
+  // Fold again when the last completed task disappears so a later completion starts folded.
+  useEffect(() => {
+    if (count === 0 && open) setOpen(false)
+  }, [count, open])
+
+  // Hide the whole Completed section when there are no eligible completed tasks (contract 12.6).
+  if (count === undefined || count === 0) return null
 
   return (
     <div className="mt-3 border-t border-border" data-project-completed>
@@ -117,8 +124,6 @@ function CompletedSection({ projectId, project: givenProject, shownAbove, showAl
                 {t('views.project.completed.showMore')}
               </button>
             </div>
-          ) : tasks.length === 0 ? (
-            <div className="px-6 py-2 text-meta text-text-secondary">{t('views.project.completed.empty')}</div>
           ) : null}
         </div>
       )}
