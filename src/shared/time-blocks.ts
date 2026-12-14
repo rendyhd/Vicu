@@ -78,12 +78,21 @@ export function blockStartsOn(task: BlockFields | null | undefined, day: LocalDa
   return blockOf(task)?.day === day
 }
 
+/** What a row with a block shows of its due date (section 16.4): the due phrase, and whether the block phrase is overdue. */
+export interface RowDates {
+  showsDue: boolean
+  blockOverdue: boolean
+}
+
 /**
- * A date-only due date on the block's own day says nothing the block does not (section 16.4), so a
- * row leaves it out. An overdue one stays: it is a warning, not a day phrase.
+ * Which date phrases a row with `block` shows (section 16.4, vectors `timeBlocks.rowDates`). A
+ * date-only due date on the block's own day says nothing the block does not, so it is left out; when
+ * it is overdue the block phrase takes the overdue style in its place.
  */
-export function dueRepeatsBlockDay(due: string | null | undefined, block: Pick<TimeBlock, 'day'>, now: Date = new Date()): boolean {
-  return !isNoDueDate(due) && isDateOnly(due as string) && localDateOf(due) === block.day && !isOverdue(due, now)
+export function rowDates(due: string | null | undefined, block: Pick<TimeBlock, 'day'>, now: Date = new Date()): RowDates {
+  if (isNoDueDate(due)) return { showsDue: false, blockOverdue: false }
+  const repeatsBlockDay = isDateOnly(due as string) && localDateOf(due) === block.day
+  return { showsDue: !repeatsBlockDay, blockOverdue: repeatsBlockDay && isOverdue(due, now) }
 }
 
 // --- The Today list (sections 2 and 16.4) ----------------------------------------------------------

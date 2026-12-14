@@ -24,11 +24,20 @@ export function TaskDoneDay({ doneAt, className, format = 'logbook.group' }: { d
   )
 }
 
-/** A task's time block on a row (`row.block`, contract section 8.3): "15:00–15:30", "Fri, 15:00–15:30". */
-export function TaskBlockBadge({ block, className }: { block: TimeBlock; className?: string }) {
+/**
+ * A task's time block on a row (`row.block`, contract section 8.3): "15:00–15:30", "Fri, 15:00–15:30".
+ * `overdue` gives it the overdue style when it stands in for an overdue due date on its day (16.4).
+ */
+export function TaskBlockBadge({ block, overdue = false, className }: { block: TimeBlock; overdue?: boolean; className?: string }) {
   const fmt = useDateFormat()
   return (
-    <span className={cn('shrink-0 rounded-control px-1.5 py-0.5 text-meta font-medium text-accent-blue', className)}>
+    <span
+      className={cn(
+        'shrink-0 rounded-control px-1.5 py-0.5 text-meta font-medium',
+        overdue ? 'bg-status-overdue/8 text-status-overdue' : 'text-accent-blue',
+        className
+      )}
+    >
       {formatBlockRow(block.start, block.end, new Date(), fmt)}
     </span>
   )

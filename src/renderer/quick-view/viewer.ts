@@ -81,7 +81,8 @@ import { getDateFormat, initDateFormat, subscribeDateFormat } from '@/lib/date-f
 import { initLanguage, subscribeLanguageInfo } from '@/lib/language'
 import { t } from '../../shared/i18n'
 import { priorityMarkSvg } from '../../shared/priority-mark-svg'
-import { blockOf, dueRepeatsBlockDay } from '../../shared/time-blocks'
+import { blockOf, rowDates } from '../../shared/time-blocks'
+import { datesStepDown, widthBesideCheckbox } from '@/lib/row-dates'
 import { formatBlockRow } from '../../shared/date-display'
 import {
   hasRichDescriptionBody,
@@ -311,21 +312,27 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
   }
 
   item.appendChild(content)
-  // The due phrase sits in the trailing cluster, level with the title (design system, section 4).
+  // The date phrases sit in the trailing cluster, level with the title, and step down under it when
+  // they would crowd it (design system, section 4; placeRowDates). A date-only due date on the
+  // block's own day is left out, and the block is overdue in its place (contract 16.4).
   const block = blockOf({ start_date: task.start_date as string | undefined, end_date: task.end_date as string | undefined })
-  const dueInfo = block && dueRepeatsBlockDay(task.due_date, block) ? null : formatDueDate(task.due_date)
+  const blockDates = block ? rowDates(task.due_date, block) : null
+  const dueInfo = blockDates?.showsDue === false ? null : formatDueDate(task.due_date)
+  const dates = document.createElement('div')
+  dates.className = 'task-dates'
   if (dueInfo) {
     const due = document.createElement('div')
     due.className = `task-due ${dueInfo.cssClass}`
     due.textContent = dueInfo.label
-    item.appendChild(due)
+    dates.appendChild(due)
   }
   if (block) {
     const when = document.createElement('div')
-    when.className = 'task-due task-block'
+    when.className = `task-due task-block${blockDates?.blockOverdue ? ' overdue' : ''}`
     when.textContent = formatBlockRow(block.start, block.end, new Date(), getDateFormat())
-    item.appendChild(when)
+    dates.appendChild(when)
   }
+  if (dates.childElementCount > 0) item.appendChild(dates)
   // The priority mark closes the row (the shared SVG, drawn in the priority role colour).
   const markSvg = priorityMarkSvg(task.priority)
   if (markSvg) {
@@ -364,9 +371,32 @@ function renderTasks(tasks: TaskData[]): void {
   for (const task of tasks) {
     taskList.appendChild(buildTaskItemDOM(task))
   }
+  placeRowDates()
 
   updateSelection(0)
 }
+
+/**
+ * Puts each row's date phrases in the trailing cluster, or under the title when they would take
+ * more than their share of the row (design system, section 4). The phrases' box is as wide in
+ * either place, so measuring it where it is cannot flip back and forth.
+ */
+function placeRowDates(): void {
+  for (const item of taskList.querySelectorAll<HTMLElement>('.task-item')) {
+    const dates = item.querySelector<HTMLElement>('.task-dates')
+    const content = item.querySelector<HTMLElement>('.task-content')
+    if (!dates || !content) continue
+    const down = datesStepDown(dates.offsetWidth, widthBesideCheckbox(item, content))
+    if (down && dates.parentElement !== content) {
+      // Under the title row, before the notes.
+      content.insertBefore(dates, content.querySelector('.task-title-row')?.nextSibling ?? null)
+    } else if (!down && dates.parentElement === content) {
+      item.insertBefore(dates, item.querySelector(':scope > .task-priority'))
+    }
+  }
+}
+
+window.addEventListener('resize', placeRowDates)
 
 function showCompletedMessage(item: HTMLElement, taskId: number | string, wasCached: boolean): void {
   item.innerHTML = ''

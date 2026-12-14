@@ -2117,8 +2117,10 @@ A block on any other day stays, and so does a block when only the due date's tim
 - The Today list also holds tasks with a block starting today (section 2). Upcoming, custom lists,
   overdue and the guided queues read the due date only.
 - A row with a block shows it with `row.block` (section 8.3), next to its due phrase as usual. A
-  date-only due date on the block's own day is left out, because the block already says that day; an
-  overdue one stays.
+  date-only due date on the block's own day is left out, because the block already says that day.
+  When that due date is overdue, the block phrase takes the overdue style in its place, so the row
+  says the day once and still warns. A due date with a time, or on another day, stays beside the
+  block. Vectors: `timeBlocks.rowDates`.
 - **A day's tasks without a time** sit in a row above that day's timeline, on every view of the
   planner: open tasks whose due date is that local day, date-only (a legacy midnight counts), and
   that have no block on that day. A task with a due time is a marker instead (16.7), and an overdue

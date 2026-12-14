@@ -376,6 +376,19 @@ textarea {
   color: var(--accent-blue);
 }
 
+/* A block standing in for an overdue due date on its day (section 16.4) */
+.task-due.task-block.overdue {
+  color: var(--status-overdue);
+}
+
+/* The date phrases: trailing, level with the title, or under it when they would crowd it (design system 4) */
+.task-dates {
+  display: flex;
+  flex-shrink: 0;
+  align-self: flex-start;
+  gap: 8px;
+}
+
 /* Priority mark: the shared SVG (src/shared/priority-mark-svg.ts), drawn in the role colour at the end of the row */
 .task-priority {
   display: inline-flex;

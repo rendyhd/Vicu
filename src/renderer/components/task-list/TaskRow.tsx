@@ -14,6 +14,7 @@ import { isTempTaskId } from '@/lib/pending-cache'
 import { useUpdateTask, useCompleteTask, useDeleteTask, useUploadAttachmentFromDrop, useAddLabel, useCreateLabel } from '@/hooks/use-task-mutations'
 import { useCompletionHoldEngagement } from '@/hooks/use-completion-hold'
 import { useCompletionCollapse } from '@/hooks/use-completion-collapse'
+import { useRowDatesStepDown } from '@/hooks/use-row-dates-step-down'
 import { useCompletionPlay } from '@/hooks/use-completion-play'
 import { useConfirmDelete } from '@/hooks/use-confirm-delete'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
@@ -28,7 +29,7 @@ import { TaskCheckbox } from './TaskCheckbox'
 import { FoldedNotes } from '../rich-text/FoldedNotes'
 import { TaskCardBar, type CardPopover } from './TaskCardBar'
 import { TaskBlockBadge, TaskDoneDay, TaskDueBadge } from './TaskDueBadge'
-import { blockOf, dueRepeatsBlockDay } from '../../../shared/time-blocks'
+import { blockOf, rowDates } from '../../../shared/time-blocks'
 import { useRowView } from './RowViewContext'
 import { PriorityMark } from '@/components/shared/PriorityMark'
 import { SubtaskList } from './SubtaskList'
@@ -806,7 +807,35 @@ function TaskRowInner({
   const notesLine = notesShown && (comfortable || rowView.fields !== undefined) ? notesPreview(task.description) : ''
   const showNotesIcon = notesShown && notesLine === '' && hasNotesContent(task.description)
   const workMark = useWorkMark(task, rowView.showWorkMark === true)
+  // The date phrases: the due phrase (or the day of the completion), then the block. A date-only due
+  // date on the block's own day is left out, and the block is overdue in its place (contract 16.4).
+  const blockDates = block ? rowDates(task.due_date, block) : null
+  const showsDoneDay = (rowView.doneDay || rowView.logbook) && task.done
+  const rowBody = useRef<HTMLDivElement | null>(null)
+  const rowDatesBox = useRef<HTMLSpanElement | null>(null)
+  // They leave the trailing cluster for the meta line when they would crowd the title (design system 4).
+  const datesDown = useRowDatesStepDown(
+    rowElement,
+    rowBody,
+    rowDatesBox,
+    `${isExpanded}|${task.due_date}|${task.start_date}|${task.end_date}|${task.done}|${task.done_at}`
+  )
+  const datePhrases = (
+    <span ref={rowDatesBox} className="inline-flex shrink-0 items-center gap-2 empty:hidden">
+      {showsDoneDay ? (
+        // A project's Completed list says the day of the completion instead (contract 12.6); the
+        // Logbook, grouped by that day already, its time.
+        <TaskDoneDay doneAt={task.done_at} format={rowView.logbook ? 'logbook.time' : 'logbook.group'} />
+      ) : (
+        <>
+          {rowFieldShown(rowView, 'due') && (blockDates?.showsDue ?? true) && <TaskDueBadge dueDate={task.due_date} />}
+          {block && <TaskBlockBadge block={block} overdue={blockDates?.blockOverdue ?? false} />}
+        </>
+      )}
+    </span>
+  )
   const hasMeta =
+    datesDown ||
     projectSource !== 'none' ||
     metaLabels.length > 0 ||
     subtaskCount > 0 ||
@@ -921,7 +950,7 @@ function TaskRowInner({
         )}
 
         {/* Line 1 is the title, level with the checkbox; line 2 is the meta line, when there is one. */}
-        <div className="min-w-0">
+        <div ref={rowBody} className="min-w-0">
           <span
             className={cn(
               'text-task-title',
@@ -942,6 +971,7 @@ function TaskRowInner({
           {notesLine && <p className="mt-0.5 truncate text-meta font-normal text-text-secondary">{notesLine}</p>}
           {hasMeta && (
             <div className="mt-0.5 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-meta text-text-secondary">
+              {datesDown && datePhrases}
               {workMark && <WorkMark task={task} />}
               {isNext && (
                 <span className="vicu-chip shrink-0 rounded-chip bg-accent-blue/12 px-2 py-px text-chip leading-tight text-accent-blue" data-pro-next>
@@ -1059,17 +1089,7 @@ function TaskRowInner({
           )}
           <TaskSyncIcon taskId={task.id} />
           <TaskLinkIcon description={task.description} />
-          {(rowView.doneDay || rowView.logbook) && task.done ? (
-            // A project's Completed list says the day of the completion instead (contract 12.6); the
-            // Logbook, grouped by that day already, its time.
-            <TaskDoneDay doneAt={task.done_at} format={rowView.logbook ? 'logbook.time' : 'logbook.group'} />
-          ) : (
-            <>
-              {/* A date-only due date on the block's own day would repeat its day phrase (contract 16.4). */}
-              {rowFieldShown(rowView, 'due') && !(block && dueRepeatsBlockDay(task.due_date, block)) && <TaskDueBadge dueDate={task.due_date} />}
-              {block && <TaskBlockBadge block={block} />}
-            </>
-          )}
+          {!datesDown && datePhrases}
           {((task.reminders?.length ?? 0) > 0 || hasPlaceReminder) && (
             <Bell className="h-3 w-3 text-text-secondary" aria-label={t('task.row.hasReminder')} />
           )}

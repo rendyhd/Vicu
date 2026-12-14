@@ -113,6 +113,13 @@ A task row, left to right:
 - the trailing cluster: the assignee avatars, the due phrase (a time or the overdue age), the
   reminder bell, and the priority mark last.
 
+**Date phrases step down when they crowd the title.** The due phrase and the block phrase sit in the
+trailing cluster while together they take at most 40% of the row's width beside the checkbox
+(`rowDates.maxShare` in the fixture). Otherwise they move, in the same order and style, to the start
+of the meta line, which then shows even when it held nothing else. The avatars, the reminder bell and
+the priority mark stay trailing. Larger text, long time ranges and narrow windows get a readable
+title this way; rows that fit look the same.
+
 A row never repeats what the view already says: no "Today" in Today, no day under a day header, no
 current tag in a Tag view, no project inside its own project.
 

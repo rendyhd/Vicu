@@ -23,6 +23,7 @@ import {
   readPlannerHours,
   removeTime,
   remindersWithoutBlock,
+  rowDates,
   splitToday,
   withDueChangeRules,
   type BlockChanges,
@@ -96,6 +97,7 @@ interface Vectors {
     expect: Array<{ id: number; start: string; end: string }>
   }>
   display: Array<{ name: string; now: string; start: string; end: string; locale: string; hour12: boolean; text: string }>
+  rowDates: { vectors: Array<{ name: string; now: string; due: string | null; start: string; end: string; showsDue: boolean; blockOverdue: boolean }> }
   prefs: { defaultLength: Array<{ value: unknown; expect: number }>; hours: Array<{ value: unknown; expect: PlannerHours }> }
 }
 
@@ -321,6 +323,16 @@ export function runTimeBlocksSuite(options: { zone: string; expectedOffsetMinute
         it(vector.name, () => {
           const fmt: DateFormat = { locale: vector.locale, hour12: vector.hour12 } as DateFormat
           expect(formatBlockRow(local(vector.start), local(vector.end), local(vector.now), fmt)).toBe(vector.text)
+        })
+      }
+    })
+
+    describe('rowDates', () => {
+      for (const vector of vectors.rowDates.vectors) {
+        it(vector.name, () => {
+          const block = blockOf({ start_date: iso(vector.start), end_date: iso(vector.end) })
+          expect(block).not.toBeNull()
+          expect(rowDates(iso(vector.due), block!, local(vector.now))).toEqual({ showsDue: vector.showsDue, blockOverdue: vector.blockOverdue })
         })
       }
     })
