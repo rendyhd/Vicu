@@ -331,6 +331,13 @@ export interface AppConfig {
   /** Whether Pro's sidebar section is collapsed to its header. Per device, never synced. */
   sidebar_pro_collapsed?: boolean
   /**
+   * The other sidebar blocks the person folded to their header: `projects`, `lists`, `labels`
+   * (issue rendyhd/Vicu-Mobile#129). Per device and kept through sign-out, never synced, like the
+   * folded sections of the phone's drawer (vicu-android `DrawerFoldPrefsStore`). A name this
+   * version does not know (a newer one wrote it) is kept.
+   */
+  sidebar_collapsed_blocks?: string[]
+  /**
    * The person hid the sidebar in a wide window (the sidebar button or Mod+\). A narrow window
    * shows it as a drawer whatever this says (renderer `lib/sidebar-width.ts`). Per device, never synced.
    */

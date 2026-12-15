@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toggleCollapsed } from '../../hooks/use-sidebar-collapsed'
+import { toggleCollapsed, toggleCollapsedBlock } from '../../hooks/use-sidebar-collapsed'
 import { openCountsByProject, openTaskCountLabel, progressLabel, projectProgress, shownOpenCount, subtreeOpenCounts } from '../project-progress'
 
 describe('openCountsByProject', () => {
@@ -103,5 +103,17 @@ describe('toggleCollapsed', () => {
   it('removes an id when it is expanded again', () => {
     expect(toggleCollapsed([4, 9], 4, false)).toEqual([9])
     expect(toggleCollapsed([], 4, false)).toEqual([])
+  })
+})
+
+describe('toggleCollapsedBlock', () => {
+  it('folds a block once and keeps the names sorted', () => {
+    expect(toggleCollapsedBlock(['projects'], 'labels', true)).toEqual(['labels', 'projects'])
+    expect(toggleCollapsedBlock(['labels'], 'labels', true)).toEqual(['labels'])
+  })
+
+  it('opens a block and leaves the others, a newer version\'s name included', () => {
+    expect(toggleCollapsedBlock(['boards', 'labels', 'lists'], 'lists', false)).toEqual(['boards', 'labels'])
+    expect(toggleCollapsedBlock([], 'lists', false)).toEqual([])
   })
 })

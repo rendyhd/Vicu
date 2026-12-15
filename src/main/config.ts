@@ -148,7 +148,7 @@ function normalizeListOrder(raw: unknown): string[] | undefined {
   return [...new Set(raw.filter((id): id is string => typeof id === 'string' && /^[a-z][a-z_]{0,31}$/.test(id)))]
 }
 
-/** Smart list names: lower case words, so one a newer version adds is kept too. */
+/** Smart list and sidebar block names: lower case words, so one a newer version adds is kept too. */
 function normalizeListNames(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) return undefined
   return [...new Set(raw.filter((id): id is string => typeof id === 'string' && /^[a-z][a-z_]{0,31}$/.test(id)))].sort()
@@ -179,6 +179,7 @@ export function normalizeConfig(raw: Record<string, unknown>): AppConfig {
     sidebar_hidden_lists: normalizeListNames(raw.sidebar_hidden_lists),
     sidebar_order: normalizeListOrder(raw.sidebar_order),
     sidebar_pro_collapsed: raw.sidebar_pro_collapsed === true,
+    sidebar_collapsed_blocks: normalizeListNames(raw.sidebar_collapsed_blocks),
     sidebar_hidden: raw.sidebar_hidden === true,
     custom_lists: Array.isArray(raw.custom_lists) ? raw.custom_lists as AppConfig['custom_lists'] : undefined,
     custom_lists_sync: raw.custom_lists_sync && typeof raw.custom_lists_sync === 'object'

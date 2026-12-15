@@ -32,6 +32,7 @@ function userConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     sidebar_hidden_lists: ['logbook', 'anytime'],
     sidebar_order: ['inbox', 'logbook', 'projects'],
     sidebar_pro_collapsed: true,
+    sidebar_collapsed_blocks: ['labels'],
     sidebar_hidden: true,
     quick_entry_enabled: true,
     quick_view_enabled: true,
@@ -86,6 +87,7 @@ const PREFERENCE_KEYS = [
   'sidebar_hidden_lists',
   'sidebar_order',
   'sidebar_pro_collapsed',
+  'sidebar_collapsed_blocks',
   'sidebar_hidden',
   'quick_entry_enabled',
   'quick_view_enabled',
@@ -217,6 +219,13 @@ describe('applyConnectionFields: another server or account', () => {
     expect(normalizeConfig({ sidebar_collapsed_categories: ['work', 'home', 'work', 'project', 'a.b', '', 3, null] }).sidebar_collapsed_categories)
       .toEqual(['home', 'work'])
     expect(normalizeConfig({ sidebar_collapsed_categories: 'nope' }).sidebar_collapsed_categories).toBeUndefined()
+  })
+
+  it('sidebar_collapsed_blocks keeps block names, once each, sorted, a newer one included', () => {
+    expect(normalizeConfig({ sidebar_collapsed_blocks: ['projects', 'labels', 'projects', 'boards', 'Lists', '', 3, null] }).sidebar_collapsed_blocks)
+      .toEqual(['boards', 'labels', 'projects'])
+    expect(normalizeConfig({ sidebar_collapsed_blocks: 'nope' }).sidebar_collapsed_blocks).toBeUndefined()
+    expect(normalizeConfig({}).sidebar_collapsed_blocks).toBeUndefined()
   })
 
   it('sidebar_hidden_lists keeps list names, once each, sorted, a newer one included', () => {

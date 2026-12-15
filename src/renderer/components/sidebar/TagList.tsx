@@ -91,7 +91,11 @@ function TagListItem({
   )
 }
 
-export function TagList() {
+/**
+ * The labels of the LABELS block. `collapsed` (the block folded to its header) leaves out the rows
+ * only: the label dialog the header's + and the command palette open lives here.
+ */
+export function TagList({ collapsed = false, listId }: { collapsed?: boolean; listId?: string }) {
   const { data: labels, isLoading } = useLabels()
   const { canReorder, setManualOrder } = useLabelOrder()
   const deleteLabel = useDeleteLabel()
@@ -152,18 +156,20 @@ export function TagList() {
 
   return (
     <>
-      <div className="flex flex-col gap-0.5 px-2">
-        <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-          {labels.map((label) => (
-            <TagListItem
-              key={label.id}
-              label={label}
-              canReorder={canReorder}
-              onContextMenu={handleContextMenu}
-            />
-          ))}
-        </SortableContext>
-      </div>
+      {!collapsed && (
+        <div id={listId} className="flex flex-col gap-0.5 px-2">
+          <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
+            {labels.map((label) => (
+              <TagListItem
+                key={label.id}
+                label={label}
+                canReorder={canReorder}
+                onContextMenu={handleContextMenu}
+              />
+            ))}
+          </SortableContext>
+        </div>
+      )}
 
       {/* Context menu: the Menu primitive at the pointer (arrow keys, Escape, focus return, kept in the window). */}
       {contextMenu && (

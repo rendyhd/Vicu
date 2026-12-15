@@ -166,6 +166,7 @@ const QUIET_PATCH_KEYS: ReadonlySet<string> = new Set([
   'sidebar_hidden_lists',
   'sidebar_order',
   'sidebar_pro_collapsed',
+  'sidebar_collapsed_blocks',
   'sidebar_hidden',
   'window_bounds',
   'last_used_project_id',

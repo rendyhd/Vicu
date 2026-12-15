@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SelectionPill } from './SelectionPill'
 import { useNavigate, useMatches } from '@tanstack/react-router'
@@ -11,6 +11,8 @@ import { normalizeHex } from '@/lib/constants'
 import { listIconOrNone } from '@/lib/custom-list-icons'
 import { CustomListDialog } from '@/components/shared/CustomListDialog'
 import { Menu, MenuItem } from '@/components/overlay/Menu'
+import { BlockTitle } from '@/components/sidebar/BlockTitle'
+import { useSidebarBlockCollapsed } from '@/hooks/use-sidebar-collapsed'
 import type { CustomList } from '@/lib/vikunja-types'
 import {
   useCustomLists,
@@ -143,14 +145,19 @@ export function CustomListNav() {
   }
 
   const sortableIds = lists.map((l) => `custom-list-${l.id}`)
+  const { collapsed, setCollapsed } = useSidebarBlockCollapsed('lists')
+  const listId = useId()
 
   return (
     <>
       <div className="px-4 pb-1 pt-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-            {t('sidebarNav.lists.title')}
-          </span>
+          <BlockTitle
+            title={t('sidebarNav.lists.title')}
+            collapsed={collapsed}
+            onToggle={() => setCollapsed(!collapsed)}
+            controls={listId}
+          />
           <div className="flex items-center gap-0.5">
             {syncStatus && !['idle', 'local_only'].includes(syncStatus.state) && (
               <button
@@ -186,29 +193,31 @@ export function CustomListNav() {
         </div>
       </div>
 
-      <nav aria-label={t('sidebarNav.lists.customLists')} className="flex flex-col gap-0.5 px-2 pb-2">
-        <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-          {lists.map((item) => {
-            const path = `/list/${item.id}`
-            const isActive = currentPath === path
-            return (
-              <CustomListItem
-                key={item.id}
-                item={item}
-                isActive={isActive}
-                onNavigate={() => navigate({ to: '/list/$listId', params: { listId: item.id } })}
-                onContextMenu={(e) => handleContextMenu(e, item)}
-              />
-            )
-          })}
-        </SortableContext>
+      {!collapsed && (
+        <nav id={listId} aria-label={t('sidebarNav.lists.customLists')} className="flex flex-col gap-0.5 px-2 pb-2">
+          <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
+            {lists.map((item) => {
+              const path = `/list/${item.id}`
+              const isActive = currentPath === path
+              return (
+                <CustomListItem
+                  key={item.id}
+                  item={item}
+                  isActive={isActive}
+                  onNavigate={() => navigate({ to: '/list/$listId', params: { listId: item.id } })}
+                  onContextMenu={(e) => handleContextMenu(e, item)}
+                />
+              )
+            })}
+          </SortableContext>
 
-        {lists.length === 0 && (
-          <p className="px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
-            {t('sidebarNav.lists.none')}
-          </p>
-        )}
-      </nav>
+          {lists.length === 0 && (
+            <p className="px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
+              {t('sidebarNav.lists.none')}
+            </p>
+          )}
+        </nav>
+      )}
 
       {/* Context menu: the Menu primitive at the pointer (arrow keys, Escape, focus return, kept in the window). */}
       {contextMenu && (

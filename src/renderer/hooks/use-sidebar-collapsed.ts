@@ -51,6 +51,37 @@ export function useProSectionCollapsed() {
   return { collapsed, setCollapsed }
 }
 
+/** The sidebar blocks that fold to their header here; Pro's has `useProSectionCollapsed`. */
+export type FoldableSidebarBlock = 'projects' | 'lists' | 'labels'
+
+/** The new list of folded block names after `block` is folded or opened; names of a newer version stay. */
+export function toggleCollapsedBlock(collapsed: readonly string[], block: string, collapse: boolean): string[] {
+  const rest = collapsed.filter((known) => known !== block)
+  return collapse ? [...rest, block].sort() : rest
+}
+
+/**
+ * Whether a sidebar block is folded to its header (issue rendyhd/Vicu-Mobile#129). Per device,
+ * saved in the config and kept through sign-out, like the folded sections of the phone's drawer.
+ */
+export function useSidebarBlockCollapsed(block: FoldableSidebarBlock) {
+  const qc = useQueryClient()
+  const { data: config } = useAppConfig()
+  const collapsed = config?.sidebar_collapsed_blocks?.includes(block) === true
+
+  const setCollapsed = useCallback(
+    (collapse: boolean) => {
+      const current = qc.getQueryData<AppConfig | null>(APP_CONFIG_QUERY_KEY)
+      const next = toggleCollapsedBlock(current?.sidebar_collapsed_blocks ?? [], block, collapse)
+      if (current) qc.setQueryData<AppConfig>(APP_CONFIG_QUERY_KEY, { ...current, sidebar_collapsed_blocks: next })
+      void api.saveConfigPatch({ sidebar_collapsed_blocks: next })
+    },
+    [qc, block],
+  )
+
+  return { collapsed, setCollapsed }
+}
+
 /**
  * Which sidebar categories are collapsed (cross-app semantics 13.3: per device, never synced).
  * Saved in the config like the collapsed projects.

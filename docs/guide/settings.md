@@ -52,7 +52,7 @@ One list of your smart lists and the sidebar's sections (Projects, Custom lists,
 
 Drag a row by its grip to put the sidebar in your own order, or use the arrows at the end of the row. Lists under the last section stay in view at the bottom of the sidebar; the Logbook is there until you move it. **Reset order** brings the default back. These choices are per computer.
 
-With Pro on, the **Pro** header in the sidebar folds Pro's lists away and opens them again; they stay in the command palette.
+In the sidebar itself, a click on **Projects**, **Lists** or **Labels** folds that section to its header and opens it again, and Vicu remembers it on this computer. With Pro on, the **Pro** header does the same for Pro's lists. What is folded stays in the command palette.
 
 #### Work and Personal
 
