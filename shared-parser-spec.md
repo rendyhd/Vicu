@@ -2,7 +2,7 @@
 
 This document defines the exact parser behavior that BOTH Vicu (desktop) and Vicu Android must implement identically. Both apps must produce the same `ParseResult` for the same input string and the same `ParserConfig`.
 
-The date and recurrence rules are the contract in `docs/cross-app-semantics-v1.md` section 5, and the test is the shared corpus `test-fixtures/nlp-corpus-v1.json` (266 cases, reference time Tue 2026-10-06 10:00 local; both apps run the same file). If this document and the corpus disagree, the corpus wins. The desktop implementation is `src/renderer/lib/task-parser/`: there is one parser (the main window, the task title editor and Quick Entry all call it), and the date work is done by chrono-node plus the rules below.
+The date and recurrence rules are the contract in `docs/cross-app-semantics-v1.md` section 5, and the test is the shared corpus `test-fixtures/nlp-corpus-v1.json` (269 cases, reference time Tue 2026-10-06 10:00 local; both apps run the same file). If this document and the corpus disagree, the corpus wins. The desktop implementation is `src/renderer/lib/task-parser/`: there is one parser (the main window, the task title editor and Quick Entry all call it), and the date work is done by chrono-node plus the rules below.
 
 ---
 
@@ -73,6 +73,8 @@ Vikunja's own web frontend uses `*label`, `+project`, `!4` priority, `@assignee`
 | `!4` or `!urgent` or `!critical` | 4 | Urgent |
 
 The `!word` forms (`!low`, `!high`, etc.) work in BOTH modes. Only the short numeric form differs (`p1` vs `!1`).
+
+`p1`–`p4` and the `!word` forms are read in any case (`P1`, `!High`): a phone's keyboard capitalizes the first word of a task. The token is still a whole word, so `P2P` stays in the title.
 
 **Critical: a lone `!` (no letter or digit immediately after it) means "today" in both modes** (full rule under Dates). The priority extractor must require a digit (`!1`–`!4`) or a known word (`!low`, `!med`, `!high`, `!urgent`) immediately after the `!`.
 

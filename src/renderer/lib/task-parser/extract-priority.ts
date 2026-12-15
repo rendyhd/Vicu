@@ -2,7 +2,7 @@ import type { ParsedToken, SyntaxMode } from './types'
 
 /**
  * Extract priority from input text.
- * - Todoist mode: p1 (urgent) through p4 (low) — word boundary enforced
+ * - Todoist mode: p1 (urgent) through p4 (low), in any case — word boundary enforced
  * - Vikunja mode: !1 through !4 — word boundary enforced
  * - Shared: !urgent/!critical, !high, !medium/!med, !low (both modes)
  *
@@ -53,8 +53,8 @@ export function extractPriority(
   }
 
   if (mode === 'todoist') {
-    // Todoist: p1-p4 with word boundary
-    const re = /(?:^|(?<=\s))p([1-4])(?=\s|$)/g
+    // Todoist: p1-p4 with word boundary, in any case (a keyboard capitalizes the first word)
+    const re = /(?:^|(?<=\s))p([1-4])(?=\s|$)/gi
     while ((match = re.exec(input)) !== null) {
       const start = match.index
       const end = start + match[0].length
