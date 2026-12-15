@@ -811,14 +811,19 @@ function TaskRowInner({
   // date on the block's own day is left out, and the block is overdue in its place (contract 16.4).
   const blockDates = block ? rowDates(task.due_date, block) : null
   const showsDoneDay = (rowView.doneDay || rowView.logbook) && task.done
-  const rowBody = useRef<HTMLDivElement | null>(null)
+  const rowTitle = useRef<HTMLSpanElement | null>(null)
   const rowDatesBox = useRef<HTMLSpanElement | null>(null)
-  // They leave the trailing cluster for the meta line when they would crowd the title (design system 4).
+  const rowTrailing = useRef<HTMLDivElement | null>(null)
+  // They leave the trailing cluster for the meta line when they would cost the title a line (design system 4).
   const datesDown = useRowDatesStepDown(
     rowElement,
-    rowBody,
+    rowTitle,
     rowDatesBox,
-    `${isExpanded}|${task.due_date}|${task.start_date}|${task.end_date}|${task.done}|${task.done_at}`
+    rowTrailing,
+    [
+      isExpanded, task.title, comfortable, flagged, task.due_date, task.start_date, task.end_date, task.done, task.done_at,
+      task.priority, task.reminders?.length ?? 0, hasPlaceReminder, assignees.length, task.description?.length ?? 0,
+    ].join('|')
   )
   const datePhrases = (
     <span ref={rowDatesBox} className="inline-flex shrink-0 items-center gap-2 empty:hidden">
@@ -950,8 +955,9 @@ function TaskRowInner({
         )}
 
         {/* Line 1 is the title, level with the checkbox; line 2 is the meta line, when there is one. */}
-        <div ref={rowBody} className="min-w-0">
+        <div className="min-w-0">
           <span
+            ref={rowTitle}
             className={cn(
               'text-task-title',
               comfortable ? 'line-clamp-3 break-words' : 'block truncate',
@@ -1081,7 +1087,7 @@ function TaskRowInner({
         </div>
 
         {/* Trailing cluster, level with the title: assignees, the due phrase, the reminder bell, the priority last. */}
-        <div className="flex h-5 shrink-0 items-center gap-2">
+        <div ref={rowTrailing} className="flex h-5 shrink-0 items-center gap-2">
           {assignees.length > 0 && (
             <span role="img" aria-label={assignedLabel(assignees, me?.id)} className="inline-flex">
               <AvatarStack people={assignees} size={18} max={2} surface="page" />

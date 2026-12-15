@@ -82,7 +82,7 @@ import { initLanguage, subscribeLanguageInfo } from '@/lib/language'
 import { t } from '../../shared/i18n'
 import { priorityMarkSvg } from '../../shared/priority-mark-svg'
 import { blockOf, rowDates } from '../../shared/time-blocks'
-import { datesStepDown, widthBesideCheckbox } from '@/lib/row-dates'
+import { rowDatesBelow } from '@/lib/row-dates'
 import { formatBlockRow } from '../../shared/date-display'
 import {
   hasRichDescriptionBody,
@@ -313,7 +313,7 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
 
   item.appendChild(content)
   // The date phrases sit in the trailing cluster, level with the title, and step down under it when
-  // they would crowd it (design system, section 4; placeRowDates). A date-only due date on the
+  // they would cost it a line (design system, section 4; placeRowDates). A date-only due date on the
   // block's own day is left out, and the block is overdue in its place (contract 16.4).
   const block = blockOf({ start_date: task.start_date as string | undefined, end_date: task.end_date as string | undefined })
   const blockDates = block ? rowDates(task.due_date, block) : null
@@ -377,16 +377,20 @@ function renderTasks(tasks: TaskData[]): void {
 }
 
 /**
- * Puts each row's date phrases in the trailing cluster, or under the title when they would take
- * more than their share of the row (design system, section 4). The phrases' box is as wide in
- * either place, so measuring it where it is cannot flip back and forth.
+ * Puts each row's date phrases in the trailing cluster, or under the title when beside it they
+ * would cost the title a line (design system, section 4). The answer is worked out the same way
+ * from either place, so it cannot flip back and forth.
  */
 function placeRowDates(): void {
   for (const item of taskList.querySelectorAll<HTMLElement>('.task-item')) {
     const dates = item.querySelector<HTMLElement>('.task-dates')
     const content = item.querySelector<HTMLElement>('.task-content')
-    if (!dates || !content) continue
-    const down = datesStepDown(dates.offsetWidth, widthBesideCheckbox(item, content))
+    const title = item.querySelector<HTMLElement>('.task-title')
+    if (!dates || !content || !title) continue
+    // Beside the title the phrases take their width and one of the row's gaps.
+    const beside = dates.parentElement === item
+    const room = dates.offsetWidth + (parseFloat(getComputedStyle(item).columnGap) || 0)
+    const down = rowDatesBelow(title, beside, room)
     if (down && dates.parentElement !== content) {
       // Under the title row, before the notes.
       content.insertBefore(dates, content.querySelector('.task-title-row')?.nextSibling ?? null)
