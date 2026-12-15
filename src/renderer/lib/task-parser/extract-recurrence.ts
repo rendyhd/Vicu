@@ -1,4 +1,5 @@
 import type { ParsedToken, ParsedRecurrence } from './types'
+import { WEEKDAY_WORDS } from './extract-dates'
 
 type RecurrenceUnit = ParsedRecurrence['unit']
 
@@ -38,7 +39,7 @@ export interface WeekdayAnchor {
  * Extract recurrence from input text (docs/cross-app-semantics-v1.md section 5.2).
  * Patterns:
  * - "every N unit", "every unit"
- * - "every <weekday>" (full name): weekly; the weekday is returned as `weekday` so the caller can
+ * - "every <weekday>" (full or short name): weekly; the weekday is returned as `weekday` so the caller can
  *   use it as the due date
  * - shorthand "daily", "weekly", "monthly", "yearly", "annually", "biweekly", "fortnightly",
  *   only when it is the last word of the remaining input ("Water plants daily"), so adjectives
@@ -72,8 +73,8 @@ export function extractRecurrence(
     return { recurrence, tokens }
   }
 
-  // "every monday": weekly. Only the word "every" is consumed here.
-  const weekdayRe = /(?:^|(?<=\s))every(\s+)(monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?=\s|$)/gi
+  // "every monday", "every mon": weekly. Only the word "every" is consumed here.
+  const weekdayRe = new RegExp(`(?:^|(?<=\\s))every(\\s+)(${WEEKDAY_WORDS})(?=\\s|$)`, 'gi')
   while ((match = weekdayRe.exec(input)) !== null) {
     const start = match.index
     const everyEnd = start + 'every'.length

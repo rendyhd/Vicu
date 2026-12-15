@@ -60,15 +60,31 @@ describe('connectors', () => {
   })
 })
 
-describe('weekday abbreviations', () => {
-  it('count only with a connector or a time, and full names always', () => {
-    expect(parse('Call sat', bang, evening).dueDate).toBeNull()
-    expect(parse('Call sat', bang, evening).title).toBe('Call sat')
+describe('short weekday names', () => {
+  it('count with a connector or a time, and full names always', () => {
+    expect(parse('Call sat dog', bang, evening).dueDate).toBeNull()
+    expect(parse('Call sat dog', bang, evening).title).toBe('Call sat dog')
     expect(parse('Buy sun cream', bang, evening).dueDate).toBeNull()
     expect(ymd(stored(parse('Call on sat', bang, evening)))).toEqual([2026, 10, 10, 23, 59, 59])
     expect(ymd(stored(parse('Call sat 3pm', bang, evening)))).toEqual([2026, 10, 10, 15, 0, 0])
     expect(ymd(stored(parse('Call this sat', bang, evening)))).toEqual([2026, 10, 10, 23, 59, 59])
     expect(ymd(stored(parse('Call saturday', bang, evening)))).toEqual([2026, 10, 10, 23, 59, 59])
+  })
+
+  it('count as the last word of the title', () => {
+    for (const input of ['Call sat', 'Call sat.', 'Call sat!', 'Call @home sat p2 #Personal', 'sat']) {
+      expect(ymd(stored(parse(input, bang, evening))), input).toEqual([2026, 10, 10, 23, 59, 59])
+    }
+    expect(parse('Call sat.', bang, evening).tokens.map((t) => t.raw)).toEqual(['sat'])
+  })
+
+  it('are words after "the" and after a word that joins two days', () => {
+    const inputs = ['Enjoy the sun', 'Open sat & sun', 'Sat or sun', 'Open wed until sat', 'Trip fri \u2013 sun', 'We sat for 2 hours', 'We sat last week', 'Digi-mon', "Sun's"]
+    for (const input of inputs) {
+      const r = parse(input, bang, evening)
+      expect(r.dueDate, input).toBeNull()
+      expect(r.title).toBe(input)
+    }
   })
 })
 
@@ -119,10 +135,9 @@ describe('a weekday next to another date', () => {
     expect(ymd(stored(parse('Meet friday next week', bang, new Date(2026, 9, 4, 12, 0, 0))))).toEqual([2026, 10, 9, 23, 59, 59])
     expect(ymd(stored(parse('Meet friday next week at 3pm', bang, evening)))).toEqual([2026, 10, 16, 15, 0, 0])
 
-    // An abbreviation still needs its marker: "fri next week" is only "next week".
-    const abbreviated = parse('Meet fri next week', bang, evening)
-    expect(abbreviated.title).toBe('Meet fri')
-    expect(ymd(stored(abbreviated))).toEqual([2026, 10, 12, 23, 59, 59])
+    const short = parse('Meet fri next week', bang, evening)
+    expect(short.title).toBe('Meet')
+    expect(ymd(stored(short))).toEqual([2026, 10, 16, 23, 59, 59])
   })
 })
 
@@ -353,8 +368,14 @@ describe('every <weekday>', () => {
     }
   })
 
-  it('needs a full weekday name', () => {
-    expect(parse('Gym every fri', bang, evening).recurrence).toBeNull()
+  it('reads a short weekday name the same way', () => {
+    for (const [short, full] of [['fri', 'friday'], ['mon 10am', 'monday 10am'], ['fri starting oct 20', 'friday starting oct 20'], ['thu with Ana', 'thursday with Ana']]) {
+      for (const suppressTypes of [undefined, ['date' as const], ['recurrence' as const]]) {
+        const a = parse(`Gym every ${short}`, { ...bang, suppressTypes }, evening)
+        const b = parse(`Gym every ${full}`, { ...bang, suppressTypes }, evening)
+        expect([a.title, a.dueDate, a.dueHasTime, a.recurrence], short).toEqual([b.title, b.dueDate, b.dueHasTime, b.recurrence])
+      }
+    }
   })
 })
 

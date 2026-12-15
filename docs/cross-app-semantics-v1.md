@@ -588,9 +588,18 @@ the date and recurrence rules.
     is due tomorrow at 15:00 with the title "Call Ana about Saturday", and "Party Saturday
     oct 17" is due on 2026-10-17 with the title "Party Saturday". A time is not another date
     ("Call wed 3pm" is Wednesday at 15:00); `in N hours|minutes` is.
-- Three-letter weekday abbreviations (`mon`, `tue`, `tues`, `wed`, `thu`, `thur`, `thurs`,
-  `fri`, `sat`, `sun`) only count as dates when preceded by `on`, `next`, `this`, `by` or
-  `due`, or followed by a time. Full weekday names always count. "Buy sun cream" has no date.
+- Full weekday names always count. The short names (`mon`, `tue`, `tues`, `wed`, `thu`, `thur`,
+  `thurs`, `fri`, `sat`, `sun`) are also plain words ("Buy sun cream", French "Appeler mon
+  frère"), so one only counts as a date when:
+  - `on`, `next`, `this`, `by`, `due` or `every` is right before it;
+  - a time, the name of a time of day (section 5.6), `this week` or `next week` is right after it
+    ("Call wed 3pm", "Gym fri morning", "Meet fri next week");
+  - or it is the last word: nothing follows it but spaces, punctuation (`. , ! ? ; )`) and labels,
+    projects, priorities or other text the parser took out. "Call mom mon" is due on Monday, and
+    so is "Call mom mon @home p2". Words that stay in the title do follow it ("Rest sat for 30m"
+    and "Notes we sat yesterday" have no date). The last word does not count right after `the`,
+    `and`, `or`, `&`, `to`, `until`, `till`, `through` or a dash between spaces: "Sit in the sun",
+    "Open sat and sun" and "Trip fri to sun" have no date.
 - Dates without a year that already passed this year roll to next year (`jan 15` in October
   is next January). A date equal to today stays today.
 - Slash dates follow the device locale's day/month order (`en-US`: month/day; most other
@@ -623,7 +632,7 @@ the date and recurrence rules.
   (biweekly and fortnightly = every 2 weeks). Shorthand counts when it is the whole remaining
   input or its last word ("Water plants daily"), not when other words follow it ("weekly
   standup", "daily review tomorrow").
-- `every <weekday>` (full name) means weekly, with the due date on the next occurrence of that
+- `every <weekday>` (full or short name) means weekly, with the due date on the next occurrence of that
   weekday (today included) unless the input has another date. A time after it applies ("every
   monday 10am").
 - The API mapping is unchanged (monthly is `repeat_mode` 1; `every N months` for N > 1 and

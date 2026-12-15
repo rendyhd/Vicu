@@ -50,7 +50,7 @@ These stay in the title, so a task keeps its words:
 - `weekend` and `weekday`: "Plan the weekend" has no date.
 - The past: `yesterday`, `last friday`, `last week`, `2 days ago`.
 - An amount of time on its own: "Call 30m" or "Rest 3 days". An amount counts only right after `in`.
-- Three-letter weekdays by themselves: "Buy sun cream" has no date. `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun` count after `on`, `next`, `this`, `by` or `due`, or with a time (`wed 3pm`). Full names always count.
+- A short weekday in the middle of a title: "Buy sun cream" has no date. `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun` count as the last word ("Call mom mon"), after `on`, `next`, `this`, `by`, `due` or `every`, and before a time, `this week` or `next week` (`wed 3pm`, `fri morning`). As the last word they do not count after `the`, or after a word that joins two days: "Sit in the sun", "Trip fri to sun". Full names always count.
 - A date inside another word or bracket: "Monday's report", "(tomorrow)", "Plan Friday/Saturday".
 - `now`.
 
@@ -79,7 +79,7 @@ A lone `!` at the start or end makes a task due today: `Buy milk !` or `! buy mi
 | `every year`, `yearly`, `annually` | Every year |
 | `every 3 days`, `every 2 weeks` | Every N days, weeks, months or years |
 | `biweekly`, `fortnightly` | Every 2 weeks |
-| `every monday` | Every week, and the due date is the next Monday. A time after it applies: `every monday 10am`. |
+| `every monday` | Every week, and the due date is the next Monday. A time after it applies: `every monday 10am`. `every mon` works too. |
 
 `daily`, `weekly` and the other one-word forms count only as the last word. "Water plants daily" repeats. "Weekly standup" and "Daily review tomorrow" do not, because the word describes the task.
 

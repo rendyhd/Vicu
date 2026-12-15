@@ -11,7 +11,8 @@ import type { ParsedToken } from './types'
  *
  * - a date phrase is made of whole words: "Monday's", "(tomorrow)" and "Friday/Saturday" are not
  *   dates;
- * - three-letter weekday abbreviations only count after on/next/this/by/due or before a time;
+ * - a short weekday name ("mon") only counts after on/next/this/by/due/every, before a time or
+ *   "this week" or "next week", or as the last word (not "in the sun" or "fri to sun");
  * - a weekday directly followed by another date is a word of the title ("call Ana about Saturday
  *   tomorrow"), where chrono would merge the two into one date;
  * - text another extractor took splits a date phrase: "call tomorrow @home 3pm" is due tomorrow
@@ -112,16 +113,18 @@ export function extractDate(
   const reference = options.reference ?? new Date()
   const chronoOptions = { forwardDate: true }
 
-  // Consumed regions become spaces, and words that are not dates (abbreviations without a
-  // marker, "weekend", phrases about the past) become spaces too, so every index still points
+  // Consumed regions become spaces, and words that are not dates (short weekday names that do not
+  // count, "weekend", phrases about the past) become spaces too, so every index still points
   // into the input.
-  const working = maskWeekdayAbbreviations(maskPastPhrases(maskWeekendWords(buildWorkingText(input, [...consumed, ...(options.hidden ?? [])]))))
+  const timesOfDay = options.timesOfDay ?? getTimesOfDay()
+  const readable = maskPastPhrases(maskWeekendWords(buildWorkingText(input, [...consumed, ...(options.hidden ?? [])])))
+  // What is left for the title, `for 30m` and "yesterday" included, says which word is the last one.
+  const working = maskShortWeekdays(readable, buildWorkingText(input, consumed), timesOfDay, options.prefer)
   // chrono reads a copy in which consumed text and range words are marks instead: a date phrase
   // never continues across text another extractor took ("tomorrow @home 3pm"), and "friday to
   // sunday" is two dates, not a range.
   // The times of day (section 5.6) are read here, not by chrono: chrono sees its own time words and
   // the names as marks, so "tomorrow noon" is no date at noon unless Noon is a time of day.
-  const timesOfDay = options.timesOfDay ?? getTimesOfDay()
   const names = findTimeNames(working, consumed, timesOfDay)
   const timeWords = [...names, ...findCasualTimeWords(working)]
   const marked = markRangeWords(markRegions(working, [...consumed, ...timeWords]))
@@ -288,6 +291,9 @@ interface TimePhrase {
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** The pattern of a time of day's name ("Morning", "After work"). */
+const wordsOf = (name: string) => name.split(' ').map(escapeRegExp).join('\\s+')
+
 /**
  * The names of the times of day in `working`, longest names first where two overlap, and `tonight`
  * while there is an evening time. Text another extractor took is never part of one.
@@ -296,8 +302,7 @@ function findTimeNames(working: string, consumed: ReadonlyArray<{ start: number;
   const found: TimeName[] = []
   const readable = times.filter((t) => isReadableTimeName(t.name)).sort((a, b) => b.name.length - a.name.length)
   for (const { name, time } of readable) {
-    const words = name.split(' ').map(escapeRegExp).join('\\s+')
-    const re = new RegExp(`(?<![\\p{L}\\p{N}_])(?:(at|this)\\s+)?${words}(?![\\p{L}\\p{N}_])`, 'giu')
+    const re = new RegExp(`(?<![\\p{L}\\p{N}_])(?:(at|this)\\s+)?${wordsOf(name)}(?![\\p{L}\\p{N}_])`, 'giu')
     for (const m of working.matchAll(re)) {
       const kind = (m[1]?.toLowerCase() as 'at' | 'this' | undefined) ?? 'bare'
       found.push({ start: m.index!, end: m.index! + m[0].length, kind, time })
@@ -433,11 +438,12 @@ function isWholeWords(result: chrono.ParsingResult, working: string): boolean {
  * The phrase in a chrono result, without what chrono takes around it: the "(" or "," it allows
  * around a weekday ("Ana, friday,") and the on/at/from it starts a match with. `extractDate` adds
  * a connector back when a space is before it, as Android does ("Meet (on friday)" keeps "(on");
- * "from" is not a connector and stays in the title.
+ * "from" is not a connector and stays in the title. The full stop chrono takes with a short weekday
+ * ("call mom fri.") is punctuation, as it is after a full name.
  */
 function phraseSpan(result: { index: number; text: string }): { start: number; end: number } {
   const lead = /^(?:[,(（]\s*)?(?:(?:on|at|from)\s+)?/i.exec(result.text)?.[0].length ?? 0
-  const trail = /\s*[,)）]?\s*$/.exec(result.text.slice(lead))?.[0].length ?? 0
+  const trail = /(?:(?<=\b(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun))\.)?\s*[,)）]?\s*$/i.exec(result.text.slice(lead))?.[0].length ?? 0
   return { start: result.index + lead, end: result.index + result.text.length - trail }
 }
 
@@ -492,7 +498,7 @@ function maskWeekendWords(text: string): string {
 // Phrases about the past are not due dates and stay in the title: "Review notes from last
 // friday", "Notes from yesterday", "Sent 2 days ago". These are the past forms chrono reads, with
 // its own amounts and units (NUMBER_PATTERN and TIME_UNIT_DICTIONARY in its English constants).
-const WEEKDAY_WORDS = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun'
+export const WEEKDAY_WORDS = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun'
 const AMOUNT =
   '(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half(?:\\s*an?)?|an?\\b(?:\\s*few)?|few|several|the|(?:a\\s*)?couple(?:\\s*of)?)'
 const UNIT = '(?:s|sec|seconds?|m|mins?|minutes?|h|hrs?|hours?|d|days?|w|weeks?|mo|mon|mos|months?|qtr|quarters?|y|yr|years?)'
@@ -548,21 +554,37 @@ function markBareAmounts(text: string): string {
     IN_BEFORE_RE.test(text.slice(0, offset)) && !/^the\b/i.test(phrase) ? phrase : MARK.repeat(phrase.length))
 }
 
-// Three-letter weekday abbreviations chrono knows.
-const ABBREVIATION_RE = /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/gi
-const BEFORE_ABBREVIATION_RE = /(?:^|\s)(?:on|next|this|by|due)\s+$/i
-const TIME_AFTER_RE = /^\s*(?:at\s+)?(?:\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m\b|noon\b|midnight\b)/i
+// The short weekday names chrono knows.
+const SHORT_WEEKDAY_RE = /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/gi
+const BEFORE_SHORT_WEEKDAY_RE = /(?:^|\s)(?:on|next|this|by|due|every)\s+$/i
+const WEEK_AFTER_RE = /^\s+(?:this|next)\s+week(?=\s|$|[!?.,;)])/i
+const NOTHING_AFTER_RE = /^[\s.,!?;)]*$/
+// "Sit in the sun", "Open sat and sun", "Trip fri to sun": the last word is no date after these.
+const NOT_LAST_WORD_AFTER_RE = /(?:^|\s)(?:the|and|or|&|to|until|till|through|[-\u2013~\u301C])\s+$/i
+const TIME_AFTER_RE = /^\s*(?:at\s+)?(?:\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m\b)/i
 
 /**
- * "sun cream", "we sat on" and "wed anniversary" are not dates. An abbreviation only counts after
- * on/next/this/by/due or before a time ("mon 9am"); every other one is blanked out.
+ * "sun cream", "we sat on" and "wed anniversary" are not dates. A short name only counts after
+ * on/next/this/by/due/every, before a time ("mon 9am"), "this week" or "next week", or as the
+ * last word of `remaining`, what is left for the title ("Call mom mon"); every other one is blanked out.
+ * `ofEvery` is the weekday of "every fri", whose "every" is taken out of the text by now.
  * Full weekday names are never touched.
  */
-function maskWeekdayAbbreviations(text: string): string {
-  return text.replace(ABBREVIATION_RE, (word, offset: number) => {
-    const before = text.slice(0, offset)
-    const after = text.slice(offset + word.length)
-    if (BEFORE_ABBREVIATION_RE.test(before) || TIME_AFTER_RE.test(after)) return word
+function maskShortWeekdays(
+  text: string,
+  remaining: string,
+  timesOfDay: readonly TimeOfDay[],
+  ofEvery?: { start: number; end: number },
+): string {
+  const names = timesOfDay.filter((t) => isReadableTimeName(t.name)).map((t) => wordsOf(t.name))
+  const nameAfter = names.length > 0 ? new RegExp(`^\\s+(?:at\\s+)?(?:${names.join('|')})(?![\\p{L}\\p{N}_])`, 'iu') : null
+  return text.replace(SHORT_WEEKDAY_RE, (word, offset: number) => {
+    const end = offset + word.length
+    if (ofEvery && offset < ofEvery.end && end > ofEvery.start) return word
+    const after = text.slice(end)
+    if (BEFORE_SHORT_WEEKDAY_RE.test(text.slice(0, offset)) || TIME_AFTER_RE.test(after) || WEEK_AFTER_RE.test(after)) return word
+    if (nameAfter?.test(after)) return word
+    if (NOTHING_AFTER_RE.test(remaining.slice(end)) && !NOT_LAST_WORD_AFTER_RE.test(remaining.slice(0, offset))) return word
     return ' '.repeat(word.length)
   })
 }
