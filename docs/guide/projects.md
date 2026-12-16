@@ -104,7 +104,7 @@ A label is a colored tag with its own page. Chip text always stays readable agai
 
 ## Task order
 
-A project's tasks are sorted in the project's order. The default is **Due date, then manual**: dated tasks first by date, then the rest in the order you drag them.
+A project's tasks are sorted in the project's order. The default is **Due date, then manual**: dated tasks first by date, then the rest. Tasks with the same due date, and tasks without one, stay in the order you drag them.
 
 The choices are **Due date, then manual**, **Due date, then priority**, **Manual**, **Priority**, **Title**, **Newest first** and **Oldest first**.
 
@@ -126,7 +126,7 @@ What you can drag depends on the order:
 | Order | What you can drag |
 |---|---|
 | **Manual** | Every task |
-| **Due date, then manual** | Tasks without a date, among themselves |
+| **Due date, then manual** | Tasks with the same due date among themselves, and tasks without a date among themselves |
 | Any other order | Nothing. A message says why. |
 
 ### Move a task from the keyboard {desktop}

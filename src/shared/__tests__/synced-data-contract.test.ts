@@ -11,7 +11,7 @@ import {
   shouldMoveLocalPref,
   type SyncedPrefsDocument,
 } from '../synced-prefs'
-import { canReorderTask, resolveTaskOrder, sortTasksByOrder, type OrderableTask } from '../task-order'
+import { canTradePlaces, resolveTaskOrder, sortTasksByOrder, type OrderableTask } from '../task-order'
 
 /**
  * The vectors of docs/cross-app-semantics-v1.md sections 10 (hidden tasks), 11 (synced
@@ -46,7 +46,8 @@ const fixture = JSON.parse(
     tasks: OrderTask[]
     sort: Array<{ order: string; expect: number[] }>
     resolve: { parents: Record<string, number>; vectors: Array<{ name: string; entries: Record<string, unknown>; expect: Record<string, string> }> }
-    drag: Array<{ order: string; expect: number[] }>
+    drag: Array<{ order: string; groups: number[][] }>
+    drop: Array<{ name: string; order: string; move: number; over: number; expect: number[] | null }>
   }
 }
 
@@ -153,7 +154,12 @@ describe('task order (section 12)', () => {
   describe('drag', () => {
     for (const vector of fixture.taskOrder.drag) {
       it(vector.order, () => {
-        expect(tasks.filter((task) => canReorderTask(vector.order, task)).map((task) => task.id).sort((a, b) => a - b)).toEqual(vector.expect)
+        const shown = sortTasksByOrder(tasks, vector.order)
+        for (const task of shown) {
+          const partners = shown.filter((other) => other.id !== task.id && canTradePlaces(vector.order, task, other)).map((other) => other.id)
+          const group = vector.groups.find((ids) => ids.includes(task.id)) ?? []
+          expect(partners, `task ${task.id}`).toEqual(group.filter((id) => id !== task.id))
+        }
       })
     }
   })

@@ -1,19 +1,19 @@
 // Where a dragged task gets its position. Vikunja orders a list view by a float `position` per
 // task. In the default order ("Due date, then manual") the list shows dated tasks first (by date)
-// and then the undated ones by position (see task-sort.ts), so only undated positions mean anything
-// and only they anchor a drop. In the manual order every row is in position order and every row
-// anchors (`anchorsFor`, cross-app semantics 12.4).
+// and then the undated ones (see task-sort.ts); the position only orders the tasks with the same due
+// date, and the undated ones, among themselves, so only those anchor a drop. In the manual order
+// every row is in position order and every row anchors (`anchorsFor`, cross-app semantics 12.4).
 //
-// A drop normally sends one position, the middle between the undated neighbours. That fails when
+// A drop normally sends one position, the middle between those neighbours. That fails when
 // the neighbours share a position, which is common: every task moved into a project gets position
 // 0 in its list view, and repeated drops in the same gap converge. The middle of two equal numbers
 // is the same number, so the task stayed where it was and the drag looked like it did nothing
-// (the Inbox reorder bug). When there is no room, the undated tasks are spread out again in their
-// new order.
+// (the Inbox reorder bug). When there is no room, the rows that anchor are spread out again in
+// their new order.
 
 import { NULL_DATE } from './constants'
 import type { Task } from './vikunja-types'
-import { canReorderTask, orderAllowsReorder, parseTaskOrder } from '../../shared/task-order'
+import { canTradePlaces, haveSameDue, orderAllowsReorder, parseTaskOrder } from '../../shared/task-order'
 import { t } from '../../shared/i18n'
 import { TASK_ORDER_LABEL_KEYS } from './task-order-labels'
 
@@ -31,16 +31,17 @@ export function isUndatedTask(task: Pick<Task, 'due_date'>): boolean {
   return !task.due_date || task.due_date === NULL_DATE
 }
 
-/** Which rows give a drop its position: every row in the manual order, the undated ones otherwise. */
+/** Which rows give a drop its position. */
 export type PositionAnchor = (task: Pick<Task, 'due_date'>) => boolean
 
-export function anchorsFor(order: unknown): PositionAnchor {
-  return order === 'manual' ? () => true : isUndatedTask
+/** The rows that anchor `moved`: every row in the manual order, the ones with its due date otherwise. */
+export function anchorsFor(order: unknown, moved: Pick<Task, 'due_date'>): PositionAnchor {
+  return order === 'manual' ? () => true : (task) => haveSameDue(task, moved)
 }
 
 /**
  * The position for a task dropped at `targetIdx` of `tasks` (the list without the dragged task):
- * the middle between the nearest undated tasks above and below, half a step past the last one at
+ * the middle between the nearest anchors above and below (by default the undated tasks), half a step past the last one at
  * the end, half of the first at the top. `hasRoom` is false when the neighbours are equal or too
  * close for the middle to tell them apart.
  */
@@ -62,7 +63,7 @@ export function insertPosition(
   for (let i = targetIdx; i < tasks.length; i++) {
     const candidate = tasks[i]
     if (candidate && anchors(candidate)) {
-      below = candidate.position ?? above + POSITION_STEP
+      below = candidate.position ?? 0 // A missing position counts as 0 (12.2).
       break
     }
   }
@@ -80,14 +81,14 @@ export interface MovePlan {
 /**
  * What to send when the task at `oldIndex` is dropped at `newIndex` (the index in the list
  * without it, like dnd-kit's `arrayMove`). With room, only the dragged task changes. Without,
- * every undated task gets a fresh position in the new order, one step apart, and only the ones
- * whose position actually changes are listed.
+ * every anchor (by default the tasks with its due date) gets a fresh position in the new order, one
+ * step apart, and only the ones whose position actually changes are listed.
  */
 export function planMove(
   tasks: readonly Task[],
   oldIndex: number,
   newIndex: number,
-  anchors: PositionAnchor = isUndatedTask,
+  anchors: PositionAnchor = anchorsFor('due_date_first', tasks[oldIndex]),
 ): MovePlan {
   const moved = tasks[oldIndex]
   const without = tasks.filter((_, index) => index !== oldIndex)
@@ -112,8 +113,8 @@ export type TaskStep = 'up' | 'down'
 
 /**
  * Why a row cannot take a step: it is not in the list, the order sorts every row (Priority, Title
- * ...), the row has a due date in "Due date, then manual", or the row next to it cannot be passed
- * (the edge of the list, or a dated row above the first undated one).
+ * ...), the row next to it has another due date in "Due date, then manual", or there is no row to
+ * pass (the edge of the list, or a dated row above the first undated one).
  */
 export type TaskStepBlock = 'not-listed' | 'sorted' | 'dated' | 'edge'
 
@@ -124,19 +125,20 @@ export type TaskStepPlan =
 /**
  * Move up and Move down (Alt+Shift+arrows, the row menu): the task at its place in `tasks` (the
  * list as displayed) trades places with the row above or below. Like a drag (cross-app semantics
- * 12.4) both rows must be ones the order lets move, so in "Due date, then manual" an undated row
- * never passes a dated one. The positions come from planMove, so equal neighbours are spread.
+ * 12.4) the order must let the two trade places, so in "Due date, then manual" a row never passes
+ * one with another due date. The positions come from planMove, so equal neighbours are spread.
  */
 export function planTaskStep(tasks: readonly Task[], taskId: number, step: TaskStep, order: unknown): TaskStepPlan {
   const index = tasks.findIndex((entry) => entry.id === taskId)
   if (index === -1) return { ok: false, reason: 'not-listed' }
   if (!orderAllowsReorder(order)) return { ok: false, reason: 'sorted' }
-  if (!canReorderTask(order, tasks[index])) return { ok: false, reason: 'dated' }
+  const moved = tasks[index]
   // In the list without the moved task the row below sits at `index`, so going after it is `index + 1`.
   const newIndex = step === 'up' ? index - 1 : index + 1
   const neighbour = tasks[newIndex]
-  if (!neighbour || !canReorderTask(order, neighbour)) return { ok: false, reason: 'edge' }
-  return { ok: true, neighbour, plan: planMove(tasks, index, newIndex, anchorsFor(order)) }
+  if (!neighbour) return { ok: false, reason: 'edge' }
+  if (!canTradePlaces(order, moved, neighbour)) return { ok: false, reason: isUndatedTask(moved) ? 'edge' : 'dated' }
+  return { ok: true, neighbour, plan: planMove(tasks, index, newIndex, anchorsFor(order, moved)) }
 }
 
 /** What is said when a step cannot be taken. */
@@ -157,7 +159,7 @@ export function taskStepRefusal(
         toast: true,
       }
     case 'dated':
-      return { message: t('taskActions.datedOrder'), toast: true }
+      return { message: t('taskActions.otherDueDate'), toast: true }
     case 'edge':
       return {
         message: datedEdge

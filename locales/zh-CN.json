@@ -4425,7 +4425,6 @@
     "pasteCreatedSome": "已创建 {{created}}/{{total}} 项任务。{{reason}}",
     "pasteLabelsFailed": "任务已创建，但部分标签未能添加。",
     "sortedBy": "此处的任务按{{order}}排序。如需移动，请在“排序任务”中选择“手动”。",
-    "datedOrder": "设有截止日期的任务按日期顺序排列。如需移动，请在“排序任务”中选择“手动”。",
     "alreadyFirstUndated": "“{{title}}”已经是第一个没有截止日期的任务",
     "alreadyFirst": "“{{title}}”已经排在最前",
     "alreadyLast": "“{{title}}”已经排在最后",

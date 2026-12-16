@@ -2323,13 +2323,26 @@
       ]
     },
     "drag": [
-      { "order": "due_date_first", "expect": [2, 4, 6, 8, 9] },
-      { "order": "due_date_priority", "expect": [] },
-      { "order": "manual", "expect": [1, 2, 3, 4, 5, 6, 7, 8, 9] },
-      { "order": "priority", "expect": [] },
-      { "order": "title", "expect": [] },
-      { "order": "newest", "expect": [] },
-      { "order": "oldest", "expect": [] }
+      { "order": "due_date_first", "groups": [[1, 7, 5], [9, 8, 2, 6, 4]] },
+      { "order": "due_date_priority", "groups": [] },
+      { "order": "manual", "groups": [[9, 8, 2, 6, 4, 1, 7, 5, 3]] },
+      { "order": "priority", "groups": [] },
+      { "order": "title", "groups": [] },
+      { "order": "newest", "groups": [] },
+      { "order": "oldest", "groups": [] },
+      { "order": "sideways", "groups": [[1, 7, 5], [9, 8, 2, 6, 4]] }
+    ],
+    "drop": [
+      { "name": "to the top of the tasks due then", "order": "due_date_first", "move": 5, "over": 1, "expect": [3, 5, 1, 7, 9, 8, 2, 6, 4] },
+      { "name": "between two tasks due then", "order": "due_date_first", "move": 1, "over": 7, "expect": [3, 7, 1, 5, 9, 8, 2, 6, 4] },
+      { "name": "between two tasks due then that share a position", "order": "due_date_first", "move": 5, "over": 7, "expect": [3, 1, 5, 7, 9, 8, 2, 6, 4] },
+      { "name": "to the end of the tasks due then", "order": "due_date_first", "move": 1, "over": 5, "expect": [3, 7, 5, 1, 9, 8, 2, 6, 4] },
+      { "name": "an undated task among the undated ones", "order": "due_date_first", "move": 4, "over": 8, "expect": [3, 1, 7, 5, 9, 4, 8, 2, 6] },
+      { "name": "not past a task due earlier", "order": "due_date_first", "move": 1, "over": 3, "expect": null },
+      { "name": "a dated task not among the undated ones", "order": "due_date_first", "move": 5, "over": 9, "expect": null },
+      { "name": "an undated task not among the dated ones", "order": "due_date_first", "move": 9, "over": 5, "expect": null },
+      { "name": "any task in the manual order", "order": "manual", "move": 3, "over": 9, "expect": [3, 9, 8, 2, 6, 4, 1, 7, 5] },
+      { "name": "not in a sorted order, with the same date and priority", "order": "due_date_priority", "move": 1, "over": 7, "expect": null }
     ]
   },
   "projectCategories": {

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, Fragment } from 'react'
 import { SortableContext } from '@dnd-kit/sortable'
 import { useDroppable, useDndContext } from '@dnd-kit/core'
 import { cn } from '@/lib/cn'
-import { DEFAULT_TASK_ORDER, canReorderTask, type TaskOrderKey } from '../../../shared/task-order'
+import { DEFAULT_TASK_ORDER, orderAllowsReorder, type TaskOrderKey } from '../../../shared/task-order'
 import { verticalListSortingStrategyForeignSafe } from '@/lib/sortable-strategy'
 import { useReorderStore } from '@/stores/reorder-store'
 import { useSelectionStore } from '@/stores/selection-store'
@@ -113,7 +113,7 @@ export function SectionGroup({
       />
 
       <SortableContext
-        items={tasks.filter((t) => canReorderTask(taskOrder, t)).map((t) => `task-${t.id}`)}
+        items={orderAllowsReorder(taskOrder) ? tasks.map((t) => `task-${t.id}`) : []}
         strategy={verticalListSortingStrategyForeignSafe}
       >
         {tasks.length > 0 && (
@@ -126,7 +126,7 @@ export function SectionGroup({
                     <div className="h-[2px] flex-1 rounded-full bg-[var(--accent-blue)]" />
                   </div>
                 )}
-                <TaskRow task={task} sortable={canReorderTask(taskOrder, task)} inSortableList />
+                <TaskRow task={task} sortable={orderAllowsReorder(taskOrder)} inSortableList />
               </Fragment>
             ))}
             {insertIndex != null && insertIndex >= tasks.length && (

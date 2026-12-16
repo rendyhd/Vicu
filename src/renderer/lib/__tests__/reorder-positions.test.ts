@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { NULL_DATE } from '../constants'
 import { sortProjectTasks } from '../task-sort'
@@ -15,7 +17,7 @@ import {
   sendPositionUpdates,
   taskStepRefusal,
 } from '../reorder-positions'
-import { sortTasksByOrder } from '../../../shared/task-order'
+import { canTradePlaces, sortTasksByOrder } from '../../../shared/task-order'
 import type { Task } from '../vikunja-types'
 
 let nextId = 1
@@ -295,14 +297,30 @@ describe('the task order decides which rows anchor a drop (cross-app semantics 1
   it('uses every row in Manual, dated ones too', () => {
     const list = [task('a', 100, DUE), task('b', 200), task('c', 300, DUE)]
     // Dropped between a (dated) and b: in Manual the dated row anchors.
-    expect(insertPosition(list, 1, anchorsFor('manual')).position).toBe(150)
-    // In the default order only undated rows anchor.
-    expect(insertPosition(list, 1, anchorsFor('due_date_first')).position).toBe(100)
+    const undated = task('moved', 0)
+    expect(insertPosition(list, 1, anchorsFor('manual', undated)).position).toBe(150)
+    // In the default order only the undated rows anchor an undated one.
+    expect(insertPosition(list, 1, anchorsFor('due_date_first', undated)).position).toBe(100)
+  })
+
+  it('uses the rows with the same due date for a dated one', () => {
+    const earlier = task('earlier', 900, '2026-10-01T22:59:59Z')
+    const list = [earlier, task('a', 100, DUE), task('b', 300, DUE), task('undated', 10)]
+    const anchors = anchorsFor('due_date_first', task('moved', 0, DUE))
+    expect(insertPosition(list, 1, anchors).position).toBe(50)
+    expect(insertPosition(list, 2, anchors).position).toBe(200)
+    expect(insertPosition(list, 3, anchors).position).toBe(300 + POSITION_STEP / 2)
+  })
+
+  it('spreads only the rows with the same due date', () => {
+    const list = [task('earlier', 0, '2026-10-01T22:59:59Z'), task('a', 0, DUE), task('b', 0, DUE), task('undated', 0)]
+    const plan = planMove(list, 2, 1, anchorsFor('due_date_first', list[2]))
+    expect(plan).toEqual({ position: POSITION_STEP, renumbered: [{ taskId: list[1].id, position: 2 * POSITION_STEP }] })
   })
 
   it('renumbers every row in Manual when there is no room', () => {
     const list = [task('a', 0, DUE), task('b', 0), task('c', 0, DUE)]
-    const plan = planMove(list, 2, 0, anchorsFor('manual'))
+    const plan = planMove(list, 2, 0, anchorsFor('manual', list[2]))
     const after = applyPlan(list, list[2].id, plan)
     expect([...after].sort((x, y) => x.position - y.position).map((entry) => entry.title)).toEqual(['c', 'a', 'b'])
   })
@@ -313,6 +331,27 @@ describe('the default order breaks ties by id', () => {
     const a = task('a', 100)
     const b = task('b', 100)
     expect(sortProjectTasks([b, a]).map((entry) => entry.id)).toEqual([a.id, b.id])
+  })
+})
+
+describe('the taskOrder.drop vectors (cross-app semantics 12.5)', () => {
+  const fixture = JSON.parse(readFileSync(resolve(__dirname, '../../../../test-fixtures/cross-app-semantics-v1.json'), 'utf8')) as {
+    taskOrder: {
+      tasks: Array<{ id: number; title: string; due?: string | null; priority: number; position?: number; created?: string | null }>
+      drop: Array<{ name: string; order: string; move: number; over: number; expect: number[] | null }>
+    }
+  }
+  const tasks = fixture.taskOrder.tasks.map((entry) => ({ ...entry, due_date: entry.due })) as unknown as Task[]
+  it.each(fixture.taskOrder.drop)('$name', ({ order, move, over, expect: expected }) => {
+    const shown = sortTasksByOrder(tasks, order)
+    const from = shown.findIndex((entry) => entry.id === move)
+    const to = shown.findIndex((entry) => entry.id === over)
+    if (!canTradePlaces(order, shown[from], shown[to])) {
+      expect(expected).toBeNull()
+      return
+    }
+    const plan = planMove(shown, from, to, anchorsFor(order, shown[from]))
+    expect(sortTasksByOrder(applyPlan(shown, move, plan), order).map((entry) => entry.id)).toEqual(expected)
   })
 })
 
@@ -348,6 +387,15 @@ describe('planTaskStep (Move up, Move down; cross-app semantics 12.4)', () => {
     expect(stepped(list, 'dated', 'down', 'due_date_first')).toBe('dated')
   })
 
+  it('moves rows with the same due date among themselves in the default order', () => {
+    const list = [task('earlier', 5, '2026-10-01T22:59:59Z'), task('a', 100, DUE), task('b', 200, DUE), task('undated', 1)]
+    expect(stepped(list, 'b', 'up', 'due_date_first')).toEqual(['earlier', 'b', 'a', 'undated'])
+    expect(stepped(list, 'a', 'down', 'due_date_first')).toEqual(['earlier', 'b', 'a', 'undated'])
+    expect(stepped(list, 'a', 'up', 'due_date_first')).toBe('dated')
+    expect(stepped(list, 'b', 'down', 'due_date_first')).toBe('dated')
+    expect(stepped(list, 'b', 'up', 'due_date_priority')).toBe('sorted')
+  })
+
   it('moves nothing in the sorted orders', () => {
     const list = [task('a', 100), task('b', 200)]
     for (const order of ['due_date_priority', 'priority', 'title', 'newest', 'oldest']) {
@@ -379,7 +427,7 @@ describe('planTaskStep (Move up, Move down; cross-app semantics 12.4)', () => {
 })
 
 describe('taskStepRefusal', () => {
-  it('explains the sorted orders and dated rows in a toast', () => {
+  it('explains the sorted orders and other due dates in a toast', () => {
     expect(taskStepRefusal({ ok: false, reason: 'sorted' }, 'a', 'up', 'priority', false)).toEqual({
       message: 'Tasks here are sorted by Priority. Choose Manual in Sort tasks to move them.',
       toast: true,

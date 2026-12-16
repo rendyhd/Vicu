@@ -139,9 +139,10 @@ const NO_STYLE: React.CSSProperties = {}
 // one) where the list reorders, `useDraggable` everywhere else. A row used to call both hooks on one
 // id and keep the unused one disabled, which registered every row twice.
 //
-// In a list that reorders, a row the order keeps in place (a dated task in the default order) stays
-// the sortable kind with its droppable off: it still drags out to a project or a day, and nothing
-// reorders around it. `sortable` in the data replaces the library's own object of that name, which
+// In a list whose order sorts every row (Priority, Title ...) a row stays the sortable kind with its
+// droppable off: it still drags out to a project or a day, and nothing reorders around it. Which rows
+// take which in "Due date, then manual" is decided while dragging (lib/task-drop-targets.ts).
+// `sortable` in the data replaces the library's own object of that name, which
 // AppShell would read as a row that reorders.
 function useSortableRow(task: Task, sortable: boolean): DragBehavior {
   const sortableHook = useSortable({

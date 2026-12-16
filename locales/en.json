@@ -4679,7 +4679,7 @@
     "pasteCreatedSome": "Created {{created}} of {{total}} tasks. {{reason}}",
     "pasteLabelsFailed": "Tasks were created, but some labels could not be added.",
     "sortedBy": "Tasks here are sorted by {{order}}. Choose Manual in Sort tasks to move them.",
-    "datedOrder": "Tasks with a due date stay in date order. Choose Manual in Sort tasks to move them.",
+    "otherDueDate": "Tasks with different due dates stay in date order. Choose Manual in Sort tasks to move them.",
     "alreadyFirstUndated": "“{{title}}” is already the first task without a due date",
     "alreadyFirst": "“{{title}}” is already first",
     "alreadyLast": "“{{title}}” is already last",

@@ -125,7 +125,7 @@ export default async function run(h) {
     await h.assert('the server has the task in the project', { ok: saved.project_id === h.ids.work, detail: saved.project_id })
 
     // C. Reordering still goes by where the pointer is: over the row's own place nothing moves, over
-    // the row below it takes that place.
+    // the lower edge of the row below it takes that place (its middle would make it a subtask, 24.6).
     const order = () => page.evaluate(() => [...document.querySelectorAll('[data-task-id]')].map((el) => Number(el.getAttribute('data-task-id'))))
     await h.wait(300)
     const before = await order()
@@ -135,7 +135,7 @@ export default async function run(h) {
     const iB = before.indexOf(b)
     const [upper, lower] = iA < iB ? [a, b] : [b, a]
     const lowerBox = await page.locator(rowSel(lower)).boundingBox()
-    await h.drag(rowSel(upper), { x: lowerBox.x + lowerBox.width / 2, y: lowerBox.y + lowerBox.height / 2 }, { steps: 14 })
+    await h.drag(rowSel(upper), { x: lowerBox.x + lowerBox.width / 2, y: lowerBox.y + lowerBox.height - 4 }, { steps: 14 })
     await h.wait(600)
     const reordered = await order()
     await h.assert('a row dropped on the row below takes its place', {

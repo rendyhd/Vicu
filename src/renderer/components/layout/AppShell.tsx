@@ -25,7 +25,8 @@ import type { SyncedPrefsSnapshot } from '../../../shared/synced-prefs'
 import { ProjectActionsHost } from '@/components/projects/ProjectActionsHost'
 import { commitSync } from '@/lib/sync-commit'
 import { taskDropAnimation, type DropLanding } from '@/lib/drop-animation'
-import { overlayBesidePointer, rowBandAtPointer } from '@/lib/drag-overlay'
+import { overlayBesidePointer } from '@/lib/drag-overlay'
+import { taskListCollisions } from '@/lib/task-drop-targets'
 import { motionEasing, motionMs } from '@/lib/motion'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { useConfirmDelete } from '@/hooks/use-confirm-delete'
@@ -91,7 +92,7 @@ import { reloadCompletionSound, setCompletionSoundEnabled } from '@/lib/completi
 import { useTodayOverdueCount } from '@/hooks/use-today-overdue-count'
 import { renderBadgeDataUrl } from '@/lib/render-badge-icon'
 import { anchorsFor, insertPosition as slotPosition, planMove, planSiblingMove } from '@/lib/reorder-positions'
-import { canReorderTask, type TaskOrderKey } from '../../../shared/task-order'
+import { canTradePlaces, type TaskOrderKey } from '../../../shared/task-order'
 import { usePrintStore } from '@/stores/print-store'
 import { buildPrintHtml } from '@/lib/print-template'
 import { sanitizeTaskHtml } from '@/lib/sanitize-html'
@@ -377,26 +378,7 @@ export function AppShell() {
       const planDrop = pointerCollisions.find((c) => c.data?.droppableContainer?.data?.current?.type === 'plan-drop')
       if (planDrop) return [planDrop]
 
-      // The middle of another row makes the task its subtask (cross-app semantics 24.6); the row's
-      // own droppable around it still reorders.
-      const nestDrop = pointerCollisions.find((c) => c.data?.droppableContainer?.data?.current?.type === 'task-nest')
-      if (nestDrop) return [nestDrop]
-
-      // A row, section header or section end goes by the pointer too: the overlay is drawn beside it,
-      // so its box says nothing about where the task is going.
-      const notPlan = (c: { data?: { droppableContainer?: { data?: { current?: { type?: unknown } } } } }) =>
-        c.data?.droppableContainer?.data?.current?.type !== 'plan-drop'
-      const underPointer = pointerCollisions.filter(notPlan)
-      if (underPointer.length > 0) return underPointer
-
-      // A nested row leaves its parent only where the pointer is over a place in the list: dropped
-      // among its sibling rows or beside the list, it stays where it is.
-      if (dragFromParent) return []
-
-      // Over no target (beside the list): the row's own column at the pointer's height.
-      const row = args.active.rect.current.initial
-      const collisionRect = row && args.pointerCoordinates ? rowBandAtPointer(row, args.pointerCoordinates) : args.collisionRect
-      return rectIntersection({ ...args, collisionRect }).filter(notPlan)
+      return taskListCollisions(args, dragFromParent)
     },
     [dragItem?.type, dragFromParent]
   )
@@ -561,16 +543,16 @@ export function AppShell() {
           const ctx = sectionContexts.get(sectionProjectId)
           if (ctx) {
             const otherTasks = ctx.tasks.filter((t) => t.id !== task.id)
-            // Anchor past the last task whose position means something in this order: the
-            // undated ones by default (dated-task positions are arbitrary), every one in Manual.
-            const anchors = anchorsFor(ctx.order)
-            let lastUndatedPos = 0
+            // Anchor past the last task whose position means something for this one: those with
+            // its due date by default, every one in Manual.
+            const anchors = anchorsFor(ctx.order, task)
+            let lastPosition = 0
             for (const t of otherTasks) {
               if (anchors(t)) {
-                lastUndatedPos = Math.max(lastUndatedPos, t.position ?? 0)
+                lastPosition = Math.max(lastPosition, t.position ?? 0)
               }
             }
-            const newPosition = lastUndatedPos + 2 ** 15
+            const newPosition = lastPosition + 2 ** 15
 
             if (sectionProjectId !== task.project_id) {
               landOnTarget()
@@ -593,10 +575,10 @@ export function AppShell() {
                 }
               )
             } else if (
-              // Only where the order lets this row be dragged (cross-app semantics 12.4).
-              canReorderTask(ctx.order, task) &&
+              // Only where the order lets this row go to the end (cross-app semantics 12.4).
               ctx.tasks.length > 0 &&
-              ctx.tasks[ctx.tasks.length - 1].id !== task.id
+              ctx.tasks[ctx.tasks.length - 1].id !== task.id &&
+              canTradePlaces(ctx.order, task, ctx.tasks[ctx.tasks.length - 1])
             ) {
               reorderTask.mutate({
                 taskId: task.id,
@@ -649,14 +631,14 @@ export function AppShell() {
 
           if (sourceViewId === destViewId && sourceViewId) {
             // Same context — simple reorder, where the order allows it: every row in Manual,
-            // undated rows among themselves in "Due date, then manual", none otherwise (12.4).
+            // rows with the same due date in "Due date, then manual", none otherwise (12.4).
             const oldIndex = sourceTasks.findIndex((t) => t.id === task.id)
             const newIndex = sourceTasks.findIndex((t) => t.id === targetTaskId)
             const target = sourceTasks[newIndex]
-            if (oldIndex !== -1 && newIndex !== -1 && canReorderTask(sourceOrder, task) && canReorderTask(sourceOrder, target)) {
+            if (oldIndex !== -1 && newIndex !== -1 && canTradePlaces(sourceOrder, task, target)) {
               // Usually one position. Tasks that share a position (every task moved into a
               // project starts at 0) cannot be told apart by a midpoint, so planMove then spreads them.
-              const move = planMove(sourceTasks, oldIndex, newIndex, anchorsFor(sourceOrder))
+              const move = planMove(sourceTasks, oldIndex, newIndex, anchorsFor(sourceOrder, task))
               // The new order is rendered before the drag ends: the overlay then travels into the
               // slot the row really has, and no row is drawn in its old place for a frame.
               let applied: ReturnType<typeof applyReorderToCache> | undefined
@@ -677,10 +659,10 @@ export function AppShell() {
             const others = destTasks.filter((t) => t.id !== task.id)
             const targetIndex = others.findIndex((t) => t.id === targetTaskId)
             const target = others[targetIndex]
-            if (target && canReorderTask(destOrder, task) && canReorderTask(destOrder, target)) {
+            if (target && canTradePlaces(destOrder, task, target)) {
               const pointerY = (event.activatorEvent as PointerEvent).clientY + event.delta.y
               const after = pointerY > over.rect.top + over.rect.height / 2
-              const position = slotPosition(others, targetIndex + (after ? 1 : 0), anchorsFor(destOrder)).position
+              const position = slotPosition(others, targetIndex + (after ? 1 : 0), anchorsFor(destOrder, task)).position
               reorderTask.mutate({ taskId: task.id, viewId: destViewId, position })
             }
           } else if (destViewId && destProjectId && destProjectId !== task.project_id) {
@@ -690,7 +672,7 @@ export function AppShell() {
             // render. deferInvalidation tells useUpdateTask to skip refetching
             // view-tasks/section-tasks; the trailing reorderTask owns that.
             const targetIndex = destTasks.findIndex((t) => t.id === targetTaskId)
-            const insertPosition = slotPosition(destTasks, targetIndex, anchorsFor(destOrder)).position
+            const insertPosition = slotPosition(destTasks, targetIndex, anchorsFor(destOrder, task)).position
 
             landOnTarget()
             const finalDestViewId = destViewId

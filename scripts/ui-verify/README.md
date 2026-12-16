@@ -124,6 +124,8 @@ leaving copy, then repeats with `--motion reduce` and asserts no scale, transfor
 the skeleton shimmer (it pauses the test server with `docker pause`, resumes it afterwards), rolling counts, a token travelling
 into its chip, the stuck-header hairline and Today turning into All clear. Run seed.mjs before it (it completes every Today
 task) and after it; it runs with `--motion reduce` too.
+`same-day-reorder` (id SDR) drags and steps tasks with the same due date in the default order (contract 12.4, Vicu-Mobile#143) and checks that
+a drop at a row's edge never makes a subtask, in a throwaway project.
 `calendar-sources` (id CALS) covers connected calendars: calendar links served on a local port (ETag and 304, a link
 that starts failing, a VFREEBUSY share, a Windows time zone name without VTIMEZONE) and a CalDAV account typed into the
 Add calendar dialog against a local Radicale. It needs Docker: `node scripts/ui-verify/radicale.mjs` creates or starts

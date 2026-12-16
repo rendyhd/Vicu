@@ -167,14 +167,23 @@ export function resolveTaskOrder(
 
 // --- Dragging (section 12.4) ----------------------------------------------------------------
 
+type Dated = Pick<OrderableTask, 'due_date'>
+
+/** True when the due date does not tell two tasks apart: the same instant, or none on both. */
+export function haveSameDue(a: Dated, b: Dated): boolean {
+  return instant(a.due_date) === instant(b.due_date)
+}
+
 /**
- * Whether a row can be dragged to a new place in its list: every row in `manual`, only undated rows
- * (among themselves) in `due_date_first`, none in the other orders. Move up and Move down follow it.
+ * Whether two rows of a list can trade places by hand: any two in `manual`; in `due_date_first` two
+ * with the same due date, or two without one, since only the position tells those apart; none in the
+ * other orders. The rows a task can trade places with are next to each other in the sorted list.
+ * Move up and Move down follow it.
  */
-export function canReorderTask(order: unknown, task: Pick<OrderableTask, 'due_date'>): boolean {
+export function canTradePlaces(order: unknown, a: Dated, b: Dated): boolean {
   const key = parseTaskOrder(order)
   if (key === 'manual') return true
-  if (key === 'due_date_first') return !isDatedTask(task)
+  if (key === 'due_date_first') return haveSameDue(a, b)
   return false
 }
 

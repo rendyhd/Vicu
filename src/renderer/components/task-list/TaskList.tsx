@@ -3,7 +3,7 @@ import { Plus, Inbox } from 'lucide-react'
 import { SortableContext } from '@dnd-kit/sortable'
 import { useQueryClient } from '@tanstack/react-query'
 import { cn } from '@/lib/cn'
-import { DEFAULT_TASK_ORDER, canReorderTask, type TaskOrderKey } from '../../../shared/task-order'
+import { DEFAULT_TASK_ORDER, orderAllowsReorder, type TaskOrderKey } from '../../../shared/task-order'
 import { verticalListSortingStrategyForeignSafe } from '@/lib/sortable-strategy'
 import { useCompleteTask, useUpdateTask, useDeleteTask } from '@/hooks/use-task-mutations'
 import { useDuplicateTasks } from '@/hooks/use-duplicate-tasks'
@@ -643,7 +643,7 @@ export function TaskList({
           />
         ) : sortable ? (
           <SortableContext
-            items={tasks.filter((t) => canReorderTask(taskOrder, t)).map((t) => `task-${t.id}`)}
+            items={orderAllowsReorder(taskOrder) ? tasks.map((t) => `task-${t.id}`) : []}
             strategy={verticalListSortingStrategyForeignSafe}
           >
             {tasks.length > 0 && (
@@ -656,7 +656,7 @@ export function TaskList({
                         <div className="h-[2px] flex-1 rounded-full bg-[var(--accent-blue)]" />
                       </div>
                     )}
-                    <TaskRow task={task} sortable={canReorderTask(taskOrder, task)} inSortableList />
+                    <TaskRow task={task} sortable={orderAllowsReorder(taskOrder)} inSortableList />
                   </Fragment>
                 ))}
                 {insertIndex != null && insertIndex >= tasks.length && (

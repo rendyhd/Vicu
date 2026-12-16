@@ -1,6 +1,6 @@
 // keyboard-reorder: Move up and Move down for task rows (cross-app semantics 12.4), the keyboard
-// twin of E10's drag. In the default order ("Due date, then manual") only undated rows move, among
-// themselves.
+// twin of E10's drag. In the default order ("Due date, then manual") undated rows move among
+// themselves (rows with the same due date: same-day-reorder).
 //
 //   A. Alt+Shift+Up on the second undated row of a project swaps it with the first one: the page
 //      shows the new order, the focus stays on the moved row, the move is announced, the server

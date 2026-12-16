@@ -1746,15 +1746,29 @@ Inbox project.
 
 ### 12.4 Dragging
 
-In `manual` every row can be dragged; in `due_date_first` only undated rows, among themselves; in
-the other orders none. The Move up and Move down actions follow the same rule.
+A row can only go where the order would leave it:
+
+- In `manual` every row trades places with every other.
+- In `due_date_first` a row trades places with the rows that have the same due date (the same
+  instant), and the undated rows with each other. It never passes a row with another due date: 09:00
+  and 10:00 on one day stay in time order, and a date-only task does not mix with the timed ones.
+- In the other orders no row can be dragged.
+
+The rows a row trades places with are next to each other in the list. A drop gives the moved task a
+position between its new neighbours **among those rows**; the positions of the other rows say nothing
+about where it goes. When there is no room between the two, those rows alone are spread out again.
+The Move up and Move down actions follow the same rules. A drop on a place the order does not allow
+changes nothing.
 
 ### 12.5 Vectors
 
 `taskOrder.tasks` gives tasks (`id`, `title`, `due` as a UTC instant, the null date or `null`,
 `priority`, `position` (absent: 0), `created` as a UTC instant or `null`). `taskOrder.sort` gives an
 order and the expected ids. `taskOrder.resolve` gives parents, entries and, per project, the order
-used. `taskOrder.drag` gives an order and the ids that can be dragged.
+used. `taskOrder.drag` gives an order and its `groups`: the rows that trade places with each other,
+as listed (a row with none to trade with is left out). `taskOrder.drop` gives an order, the task to
+`move`, the task whose place it takes (`over`) and the ids as listed afterwards, sorted again by the
+new positions, or `null` when the drop is refused.
 
 ### 12.6 Completed tasks in a project
 
@@ -3660,7 +3674,8 @@ this device is related once its create has reached the server.
   card's More menu; "Add existing task" under the open card's subtasks; "Remove from parent" in a
   subtask's menu in the card and in the task menu of a task that has a parent. Dragging a row onto
   the middle of another row makes it that row's subtask: the row under the pointer is outlined and
-  the dragged chip says whose subtask it becomes; the top and bottom quarter of a row still reorder.
+  the dragged chip says whose subtask it becomes; the top and bottom quarter of a row still reorder,
+  and never make a subtask, also where the order does not let the row go there (section 12.4).
   A subtask dragged out from under its parent is taken out of it as in 24.4: in the open card, a
   subtask let go outside the card (a drop inside still reorders, and a lone subtask can be dragged
   too); in a list that shows subtasks under their parent, a subtask row let go on a place in the
