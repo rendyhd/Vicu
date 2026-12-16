@@ -53,6 +53,8 @@ export function createApi(bridge: ApiBridge) {
     invoke('update-task', id, patch, options),
   deleteTask: (id: number, options?: TaskWriteOptions) =>
     invoke('delete-task', id, options),
+  deleteTasks: (tasks: ReadonlyArray<{ id: number; title?: string }>, options?: TaskWriteOptions) =>
+    invoke('delete-tasks', tasks, options),
   fetchTaskById: (id: number) =>
     invoke('fetch-task-by-id', id),
   // A routine carrier or archive part write (cross-app semantics 6.8): never queued.

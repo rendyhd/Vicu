@@ -34,6 +34,15 @@ export interface WriteQueue {
     }
   ): Promise<OfflineEnqueueResult>
   enqueueDelete(ref: number | string, meta?: Meta): Promise<OfflineEnqueueResult>
+  /**
+   * Store the delete of a task while its request is on its way, so quitting or a crash in the
+   * meantime does not lose it. It does not count as waiting and a replay leaves it alone until
+   * `releaseHeld`; `dropHeld` takes it out again once the server answered. Null when this queue keeps
+   * nothing (the web version).
+   */
+  holdDelete(taskId: number, meta?: Meta): { id: string; saved: Promise<void> } | null
+  releaseHeld(ids: readonly string[]): void
+  dropHeld(ids: readonly string[]): Promise<void>
   enqueueAddLabel(ref: number | string, label: OfflineLabelRef, meta?: Meta): Promise<OfflineEnqueueResult>
   enqueueRemoveLabel(ref: number | string, labelId: number, meta?: Meta): Promise<OfflineEnqueueResult>
   enqueueAddRelation(ref: number | string, otherRef: number | string, kind: string, meta?: Meta): Promise<OfflineEnqueueResult>

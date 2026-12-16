@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addLabelOrQueue,
   createTaskOrQueue,
-  deleteTaskOrQueue,
+  deleteTasksOrQueue,
   removeLabelOrQueue,
   sendTaskPatch,
 } from '../offline-mutations'
@@ -18,7 +18,7 @@ const queued = (extra: Record<string, unknown> = {}) => ({ success: true as cons
 
 describe('mutation helpers with the offline queue (D-SYNC-6, decision 4)', () => {
   let updateTask: ReturnType<typeof vi.fn>
-  let deleteTask: ReturnType<typeof vi.fn>
+  let deleteTasks: ReturnType<typeof vi.fn>
   let createTask: ReturnType<typeof vi.fn>
   let addLabelToTask: ReturnType<typeof vi.fn>
   let removeLabelFromTask: ReturnType<typeof vi.fn>
@@ -26,7 +26,7 @@ describe('mutation helpers with the offline queue (D-SYNC-6, decision 4)', () =>
 
   beforeEach(() => {
     updateTask = vi.fn(async () => ok({ id: 5 }))
-    deleteTask = vi.fn(async () => ok())
+    deleteTasks = vi.fn(async () => ok())
     createTask = vi.fn(async () => ok({ id: 100, title: 'Made' }))
     addLabelToTask = vi.fn(async () => ok())
     removeLabelFromTask = vi.fn(async () => ok())
@@ -37,7 +37,7 @@ describe('mutation helpers with the offline queue (D-SYNC-6, decision 4)', () =>
       enqueueRemoveLabel: vi.fn(async () => queued()),
       enqueueCreate: vi.fn(async () => ({ success: true, data: { actionId: 'c1', tempId: -4, pendingId: 'pending_c1' } })),
     }
-    vi.stubGlobal('window', { api: { updateTask, deleteTask, createTask, addLabelToTask, removeLabelFromTask, offlineQueue: queue } })
+    vi.stubGlobal('window', { api: { updateTask, deleteTasks, createTask, addLabelToTask, removeLabelFromTask, offlineQueue: queue } })
     useOfflineStore.setState({ counts: { pending: 0, failed: 0 } })
   })
 
@@ -137,28 +137,33 @@ describe('mutation helpers with the offline queue (D-SYNC-6, decision 4)', () =>
     })
   })
 
-  describe('deleteTaskOrQueue', () => {
-    it('deletes online', async () => {
-      expect(await deleteTaskOrQueue(5, 'x')).toEqual({ queued: false })
-      expect(deleteTask).toHaveBeenCalledWith(5, { queue: true, title: 'x' })
+  describe('deleteTasksOrQueue', () => {
+    it('hands a task and its subtasks over in one call', async () => {
+      expect(await deleteTasksOrQueue([{ id: 6, title: 'Sub' }, { id: 5, title: 'x' }])).toEqual({ queued: false })
+      expect(deleteTasks).toHaveBeenCalledTimes(1)
+      expect(deleteTasks).toHaveBeenCalledWith([{ id: 6, title: 'Sub' }, { id: 5, title: 'x' }], { queue: true })
       expect(queue.enqueueDelete).not.toHaveBeenCalled()
     })
 
     it('reports a delete the main process queued', async () => {
-      deleteTask.mockResolvedValueOnce(queuedReply)
-      expect(await deleteTaskOrQueue(5, 'Old task')).toEqual({ queued: true })
+      deleteTasks.mockResolvedValueOnce(queuedReply)
+      expect(await deleteTasksOrQueue([{ id: 5, title: 'Old task' }])).toEqual({ queued: true })
       expect(queue.enqueueDelete).not.toHaveBeenCalled()
     })
 
-    it('drops a pending create from the queue instead of sending a delete', async () => {
-      expect(await deleteTaskOrQueue(-4, 'Never sent')).toEqual({ queued: true })
-      expect(deleteTask).not.toHaveBeenCalled()
+    it('drops a pending create from the queue and sends only the tasks the server knows', async () => {
+      expect(await deleteTasksOrQueue([{ id: -4, title: 'Never sent' }])).toEqual({ queued: true })
+      expect(deleteTasks).not.toHaveBeenCalled()
       expect(queue.enqueueDelete).toHaveBeenCalledWith(-4, { title: 'Never sent' })
+
+      await deleteTasksOrQueue([{ id: -5 }, { id: 5 }])
+      expect(queue.enqueueDelete).toHaveBeenCalledWith(-5, {})
+      expect(deleteTasks).toHaveBeenCalledWith([{ id: 5 }], { queue: true })
     })
 
     it('throws on a refusal', async () => {
-      deleteTask.mockResolvedValueOnce(fail('Forbidden', 403))
-      await expect(deleteTaskOrQueue(5)).rejects.toBeInstanceOf(ApiError)
+      deleteTasks.mockResolvedValueOnce(fail('Forbidden', 403))
+      await expect(deleteTasksOrQueue([{ id: 5 }])).rejects.toBeInstanceOf(ApiError)
     })
   })
 

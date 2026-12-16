@@ -28,7 +28,7 @@ import { completedDueFor } from '../../shared/repeat-completion'
 import {
   addLabelOrQueue,
   createTaskOrQueue,
-  deleteTaskOrQueue,
+  deleteTasksOrQueue,
   removeLabelOrQueue,
   sendTaskPatch,
   type CreateExtras,
@@ -528,11 +528,9 @@ export function useDeleteTask() {
       const targets = deleteSubtasks
         ? [...taskDescendants(task).reverse(), task]
         : [task]
-      for (const target of targets) {
-        // A delete the server cannot take right now is queued; one for a pending create just
-        // removes the create from the queue.
-        await deleteTaskOrQueue(target.id, target.title)
-      }
+      // Handed over together. A delete the server cannot take right now is queued; one for a pending
+      // create just removes the create from the queue.
+      await deleteTasksOrQueue(targets)
     },
     onMutate: async ({ task, deleteSubtasks = true }) => {
       const ids = new Set<number>([

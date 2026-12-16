@@ -13,6 +13,9 @@ const hoisted = vi.hoisted(() => {
     counts: () => ({ pending: queue.pending, failed: 0 }),
     enqueueUpdate: vi.fn(async (..._args: unknown[]) => ({ actionId: 'a', taskId: 5, folded: false })),
     enqueueDelete: vi.fn(async (..._args: unknown[]) => ({ actionId: 'a', taskId: 5, folded: false })),
+    holdDelete: (id: number) => ({ id: `hold${id}`, saved: Promise.resolve() }),
+    releaseHeld: () => {},
+    dropHeld: async () => {},
     enqueueAddLabel: vi.fn(async (..._args: unknown[]) => ({ actionId: 'a', taskId: 5, folded: false })),
     enqueueRemoveLabel: vi.fn(async (..._args: unknown[]) => ({ actionId: 'a', taskId: 5, folded: false })),
   }
@@ -261,6 +264,28 @@ describe('task writes go through the write gate', () => {
       expect(hoisted.api.deleteTask).not.toHaveBeenCalled()
       expect(hoisted.queue.enqueueDelete).toHaveBeenCalledWith(5, { title: 'T' })
       expect(hoisted.forgetDeletedTask).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('delete-tasks', () => {
+    it('deletes the tasks in order and forgets each', async () => {
+      expect(await call('delete-tasks', [{ id: 6 }, { id: 5, title: 'T' }], { queue: true })).toEqual({ success: true, data: null })
+      expect(hoisted.api.deleteTask.mock.calls).toEqual([[6], [5]])
+      expect(hoisted.forgetDeletedTask.mock.calls).toEqual([[6], [5]])
+    })
+
+    it('without a queue (the web version) the first failure answers and the rest is not tried', async () => {
+      hoisted.api.deleteTask.mockResolvedValueOnce({ success: false, error: 'net::ERR_TIMED_OUT' })
+      expect(await call('delete-tasks', [{ id: 6 }, { id: 5 }], {})).toMatchObject({ success: false })
+      expect(hoisted.api.deleteTask).toHaveBeenCalledTimes(1)
+      expect(hoisted.forgetDeletedTask).not.toHaveBeenCalled()
+    })
+
+    it('refuses anything that is not a list of server ids', async () => {
+      for (const bad of [null, [], [5], [{ id: -1 }], [{ id: 1.5 }], [{ title: 'x' }]]) {
+        expect(await call('delete-tasks', bad, { queue: true })).toEqual({ success: false, error: 'Invalid task delete' })
+      }
+      expect(hoisted.api.deleteTask).not.toHaveBeenCalled()
     })
   })
 

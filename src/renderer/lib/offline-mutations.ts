@@ -103,13 +103,16 @@ export async function sendTaskPatch(
   return { queued: false, task: result.data }
 }
 
-/** Delete a task, or queue the delete. Deleting a pending create just removes it from the queue. */
-export async function deleteTaskOrQueue(id: number, title?: string): Promise<{ queued: boolean }> {
-  if (isTempTaskId(id)) {
-    await queueChange(() => api.offlineQueue.enqueueDelete(id, titleMeta(title)))
-    return { queued: true }
-  }
-  const result = await api.deleteTaskOrQueue(id, title)
+/**
+ * Delete tasks that belong together (subtasks before their parent), or queue the deletes. Deleting a
+ * pending create just removes it from the queue.
+ */
+export async function deleteTasksOrQueue(tasks: ReadonlyArray<{ id: number; title?: string }>): Promise<{ queued: boolean }> {
+  const pending = tasks.filter((task) => isTempTaskId(task.id))
+  for (const task of pending) await queueChange(() => api.offlineQueue.enqueueDelete(task.id, titleMeta(task.title)))
+  const real = tasks.filter((task) => !isTempTaskId(task.id)).map(({ id, title }) => ({ id, ...titleMeta(title) }))
+  if (real.length === 0) return { queued: pending.length > 0 }
+  const result = await api.deleteTasksOrQueue(real)
   if (!result.success) throw apiError(result)
   return { queued: isQueuedReply(result) }
 }

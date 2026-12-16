@@ -114,8 +114,9 @@ export const api = {
   deleteTask: (id: number) =>
     window.api.deleteTask(id) as Promise<ApiResult<void>>,
 
-  deleteTaskOrQueue: (id: number, title?: string) =>
-    window.api.deleteTask(id, queueOptions(title)) as Promise<ApiResult<void> | QueuedWriteReply>,
+  /** Tasks that belong together, in this order (subtasks before their parent). */
+  deleteTasksOrQueue: (tasks: ReadonlyArray<{ id: number; title?: string }>) =>
+    window.api.deleteTasks(tasks, queueOptions()) as Promise<ApiResult<void> | QueuedWriteReply>,
 
   fetchTaskById: (id: number) =>
     window.api.fetchTaskById(id) as Promise<ApiResult<Task>>,

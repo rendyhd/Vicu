@@ -104,6 +104,8 @@ export interface ElectronAPI {
   /** With `options.queue` the answer may be `QueuedWriteReply`: the change was queued instead of sent. */
   updateTask(id: number, task: UpdateTaskPayload, options?: TaskWriteOptions): Promise<ApiResult<Task> | QueuedWriteReply>
   deleteTask(id: number, options?: TaskWriteOptions): Promise<ApiResult<void> | QueuedWriteReply>
+  /** Deletes tasks that belong together, in this order (subtasks before their parent). */
+  deleteTasks(tasks: ReadonlyArray<{ id: number; title?: string }>, options?: TaskWriteOptions): Promise<ApiResult<void> | QueuedWriteReply>
   fetchTaskById(id: number): Promise<ApiResult<Task>>
   patchTaskJson(id: number, operations: ReadonlyArray<Record<string, unknown>>): Promise<ApiResult<Task>>
   createTaskRelation(taskId: number, otherTaskId: number, relationKind: string): Promise<ApiResult<unknown>>

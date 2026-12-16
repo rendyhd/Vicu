@@ -429,6 +429,100 @@ export function writeTask(deps: TaskWriteDeps, spec: TaskWriteSpec, options: Pic
   })
 }
 
+/** What `deleteTasks` did: `deleted` are the tasks that are gone from the server. */
+export interface TaskDeletesOutcome {
+  outcome: TaskWriteOutcome
+  deleted: number[]
+}
+
+/**
+ * Delete tasks that belong together, in the given order (a task's subtasks first, then the task).
+ *
+ * With `options.queue` every delete is in the queue file before the first request goes out, so
+ * quitting or a crash while a server that accepts the connection never answers (about 10 s) does not
+ * lose them. They only start to count as waiting when the server turns out to be unreachable, and
+ * then all at once: the rest is not tried one by one, each with its own timeout (Vicu-Mobile#140).
+ * A refusal stops there and nothing that was not sent yet stays behind.
+ */
+export async function deleteTasks(
+  deps: TaskWriteDeps,
+  api: { deleteTask(id: number): Promise<ApiResult<unknown>> },
+  targets: ReadonlyArray<{ id: number; title?: string }>,
+  options: Pick<TaskWriteOptions, 'queue'> = {}
+): Promise<TaskDeletesOutcome> {
+  const { queue } = deps
+  const held = options.queue === true ? await holdDeletes(queue, targets) : new Map<number, string>()
+  const deleted: number[] = []
+  let outcome: TaskWriteOutcome = { kind: 'sent', result: { success: true, data: null } }
+  const drop = (ids: string[]): Promise<void> =>
+    queue.dropHeld(ids).catch((err) => console.warn('[offline-queue] could not save:', err instanceof Error ? err.message : err))
+
+  for (const target of targets) {
+    const holdId = held.get(target.id)
+    if (holdId === undefined) {
+      // Nothing held: changes of this task wait already (the delete joins them), or this caller or
+      // queue keeps nothing.
+      const one = await writeTask(deps, taskWrites.delete(queue, api, target.id, target.title), options)
+      if (one.kind === 'refused') {
+        await drop([...held.values()])
+        return { outcome: one, deleted }
+      }
+      if (one.kind === 'sent') deleted.push(target.id)
+      else outcome = one
+      continue
+    }
+    const result = await runInOrder(queue, target.id, async (): Promise<ApiResult<unknown>> => {
+      try {
+        return await sendSerially(() => api.deleteTask(target.id))
+      } catch (err) {
+        return { success: false, error: err instanceof Error ? err.message : String(err) }
+      }
+    })
+    if (result.success || (result.statusCode === 404 && !result.notApiResponse)) {
+      // A 404: another device deleted it already, which is what was asked for (as in the replay).
+      held.delete(target.id)
+      await drop([holdId])
+      deleted.push(target.id)
+      continue
+    }
+    if (!isQueueableFailure(result, 'change')) {
+      await drop([...held.values()])
+      return { outcome: { kind: 'refused', result }, deleted }
+    }
+    queue.releaseHeld([...held.values()])
+    held.clear()
+    outcome = { kind: 'queued', reason: 'unreachable' }
+    // Everything held waits in the queue now; a task that had changes waiting joins them (a delete
+    // that is queued already stays as it is).
+    try {
+      for (const rest of targets.slice(targets.indexOf(target) + 1)) await queue.enqueueDelete(rest.id, titleMeta(rest.title))
+    } catch (err) {
+      return { outcome: { kind: 'refused', result: saveFailed(err) }, deleted }
+    }
+    return { outcome, deleted }
+  }
+
+  if (deleted.length > 0 && queue.counts().pending > 0) deps.requestReplay?.()
+  return { outcome, deleted }
+}
+
+/** Put the deletes in the queue file before anything is sent; none when they cannot be saved. */
+async function holdDeletes(queue: WriteQueue, targets: ReadonlyArray<{ id: number; title?: string }>): Promise<Map<number, string>> {
+  const held = new Map<number, string>()
+  const saves: Promise<void>[] = []
+  for (const target of targets) {
+    const hold = queue.holdDelete(target.id, titleMeta(target.title))
+    if (!hold) continue
+    held.set(target.id, hold.id)
+    saves.push(hold.saved)
+  }
+  const results = await Promise.allSettled(saves)
+  if (results.every((r) => r.status === 'fulfilled')) return held
+  // The disk is full, say: the deletes go out without the safety net, as any other change does.
+  await queue.dropHeld([...held.values()]).catch(() => {})
+  return new Map()
+}
+
 /** What a queue-aware IPC call answers: the server's result, the queued marker, or the refusal. */
 export function taskWriteReply(outcome: TaskWriteOutcome): ApiResult<unknown> | QueuedWriteReply {
   if (outcome.kind === 'sent') return outcome.result

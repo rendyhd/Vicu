@@ -76,7 +76,7 @@ import { ensureKnownUserId } from '../known-user'
 import { forgetDeletedTask, loadRoutineCarriers, rememberCreatedTask } from '../carrier-service'
 import { countProjectTasks, invalidateProjectCounts } from '../project-counts-service'
 import { invalidateViewerCaches } from '../quick-entry/viewer-caches'
-import { parseTaskWriteOptions, sendSerially, taskWriteReply, taskWrites, writeTask, type TaskWriteDeps } from '../offline/task-writes'
+import { deleteTasks, parseTaskWriteOptions, sendSerially, taskWriteReply, taskWrites, writeTask, type TaskWriteDeps } from '../offline/task-writes'
 import { sendTestNotification, rescheduleNotifications, refreshTaskRemindersSoon, refreshRoutineReminders } from '../notifications'
 import { notificationPermission, requestNotificationPermission } from '@host/notify'
 import type { Handle } from './types'
@@ -123,6 +123,19 @@ function isJsonPatch(value: unknown): value is Array<{ op: string; path: string;
     !!op && typeof op === 'object' && !Array.isArray(op) &&
     JSON_PATCH_OPS.has((op as { op?: unknown }).op as string) &&
     typeof (op as { path?: unknown }).path === 'string' && /^\/[a-z_]+$/.test((op as { path: string }).path))
+}
+
+/** The tasks of one delete from the renderer: 1 to 1000 server ids with their titles; null when it is not that. */
+function parseDeleteTargets(value: unknown): Array<{ id: number; title?: string }> | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 1000) return null
+  const targets: Array<{ id: number; title?: string }> = []
+  for (const entry of value as Array<{ id?: unknown; title?: unknown } | null>) {
+    const id = entry?.id
+    if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) return null
+    const title = entry?.title
+    targets.push(typeof title === 'string' && title ? { id, title } : { id })
+  }
+  return targets
 }
 
 /** The project of a task as the server returned it, or undefined (then every project is asked again). */
@@ -225,6 +238,21 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
     if (outcome.kind === 'sent') {
       notifyViewerSync()
       forgetDeletedTask(id)
+      invalidateProjectCounts()
+    }
+    return taskWriteReply(outcome)
+  })
+
+  // A task with its subtasks, subtasks first: handed over together so that an unreachable server
+  // costs one timeout and none of them is lost when the app closes meanwhile (`deleteTasks`).
+  handle('delete-tasks', async (_event, tasks: unknown, options?: unknown) => {
+    const targets = parseDeleteTargets(tasks)
+    if (!targets) return { success: false as const, error: 'Invalid task delete' }
+    const { queue } = parseTaskWriteOptions(options)
+    const { outcome, deleted } = await deleteTasks(taskWriteDeps(), { deleteTask }, targets, { queue })
+    if (deleted.length > 0) {
+      notifyViewerSync()
+      for (const id of deleted) forgetDeletedTask(id)
       invalidateProjectCounts()
     }
     return taskWriteReply(outcome)

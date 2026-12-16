@@ -117,6 +117,11 @@ export class OfflineQueue {
   private readonly getOwner: () => OfflineOwner | null
   private readonly listeners = new Set<() => void>()
   private inFlightId: string | null = null
+  /**
+   * Deletes whose request is on its way outside the replay (`holdDelete`). In memory only: after a
+   * restart they are ordinary waiting changes.
+   */
+  private readonly held = new Set<string>()
   private replaying = false
   private authProblem: { error: string; since: string } | null = null
 
@@ -188,6 +193,7 @@ export class OfflineQueue {
     for (const a of this.data.actions) if (a.type === 'create') pendingCreates.add(a.tempId)
     let pending = 0
     for (const a of this.data.actions) {
+      if (this.held.has(a.id)) continue
       const isCreateFollowUp = (a.type === 'add-label' || a.type === 'upload-attachment') && pendingCreates.has(a.taskId)
       if (!isCreateFollowUp) pending++
     }
@@ -197,7 +203,7 @@ export class OfflineQueue {
   snapshot(): OfflineQueueSnapshot {
     const titles = pendingCreateTitles(this.data.actions)
     return {
-      pending: this.data.actions.map((a): OfflineQueueItemView => {
+      pending: this.data.actions.filter((a) => !this.held.has(a.id)).map((a): OfflineQueueItemView => {
         const view: OfflineQueueItemView = {
           id: a.id,
           type: a.type,
@@ -338,6 +344,30 @@ export class OfflineQueue {
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: action.id, taskId, folded: !outcome.appended }
+  }
+
+  /** See `WriteQueue.holdDelete`. Null when the task has changes waiting: the delete then joins them. */
+  holdDelete(taskId: number, meta: Meta = {}): { id: string; saved: Promise<void> } | null {
+    if (taskId <= 0 || this.hasPendingFor(taskId)) return null
+    const action: DeleteAction = { ...this.stamp(meta), type: 'delete', taskId }
+    this.held.add(action.id)
+    return { id: action.id, saved: this.apply(mergeDelete(this.data.actions, action, this.inFlightId)) }
+  }
+
+  /** The server could not be reached: the held deletes wait like any other change from here on. */
+  releaseHeld(ids: readonly string[]): void {
+    if (ids.length === 0) return
+    for (const id of ids) this.held.delete(id)
+    this.emit()
+  }
+
+  /** The server answered: the held deletes leave the queue. */
+  async dropHeld(ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return
+    const gone = new Set(ids)
+    this.data.actions = this.data.actions.filter((a) => !gone.has(a.id))
+    for (const id of ids) this.held.delete(id)
+    await this.commit()
   }
 
   async enqueueAddLabel(ref: number | string, label: OfflineLabelRef, meta: Meta = {}): Promise<OfflineEnqueueResult> {
@@ -730,7 +760,7 @@ export class OfflineQueue {
 
   /** The action to send next, or null. The queue is replayed from the front, in order. */
   nextAction(): QueuedAction | null {
-    return this.data.actions[0] ?? null
+    return this.data.actions.find((a) => !this.held.has(a.id)) ?? null
   }
 
   /**
