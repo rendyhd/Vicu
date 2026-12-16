@@ -1,18 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildAuthorizationUrl, interpretRedirect, withOfflineAccess } from '../auth/oidc-url'
+import { buildAuthorizationUrl, interpretRedirect } from '../auth/oidc-url'
 
 const REDIRECT = 'https://tasks.example.com/auth/openid/keycloak'
-
-describe('withOfflineAccess', () => {
-  it('adds offline_access once', () => {
-    expect(withOfflineAccess('openid profile email')).toBe('openid profile email offline_access')
-    expect(withOfflineAccess('openid offline_access')).toBe('openid offline_access')
-  })
-
-  it('does not match a scope that merely contains the word', () => {
-    expect(withOfflineAccess('openid my_offline_access_x')).toBe('openid my_offline_access_x offline_access')
-  })
-})
 
 describe('buildAuthorizationUrl', () => {
   const provider = {
@@ -21,13 +10,18 @@ describe('buildAuthorizationUrl', () => {
     scope: 'openid profile email',
   }
 
-  it('builds the standard authorization request', () => {
+  it('builds the standard authorization request with the provider scope verbatim', () => {
     const url = new URL(buildAuthorizationUrl(provider, REDIRECT, 'state-1'))
     expect(url.origin + url.pathname).toBe(provider.auth_url)
     expect(url.searchParams.get('client_id')).toBe('vikunja')
     expect(url.searchParams.get('redirect_uri')).toBe(REDIRECT)
     expect(url.searchParams.get('response_type')).toBe('code')
     expect(url.searchParams.get('state')).toBe('state-1')
+    expect(url.searchParams.get('scope')).toBe('openid profile email')
+  })
+
+  it('keeps offline_access when the provider itself configures it', () => {
+    const url = new URL(buildAuthorizationUrl({ ...provider, scope: 'openid profile email offline_access' }, REDIRECT, 's'))
     expect(url.searchParams.get('scope')).toBe('openid profile email offline_access')
   })
 
@@ -58,7 +52,7 @@ describe('buildAuthorizationUrl', () => {
   })
 
   it('writes spaces as %20, as encodeURIComponent did', () => {
-    expect(buildAuthorizationUrl(provider, REDIRECT, 's')).toContain('scope=openid%20profile%20email%20offline_access')
+    expect(buildAuthorizationUrl(provider, REDIRECT, 's')).toContain('scope=openid%20profile%20email')
   })
 
   it('adds extra parameters such as prompt=none for the silent sign-in', () => {

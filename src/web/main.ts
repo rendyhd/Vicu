@@ -21,9 +21,9 @@ async function boot(): Promise<void> {
   }
   await initStorage()
   initSession()
-  await finishOidcRedirect()
+  const oidcSignedIn = await finishOidcRedirect()
   const { startHost } = await import('./host-start')
-  await startHost()
+  await startHost({ oidcSignedIn })
   // Through a glob, so the web host's typecheck does not pull the whole renderer in a second time.
   const renderer = Object.values(import.meta.glob('../renderer/main.tsx'))[0]
   if (!renderer) throw new Error('The renderer entry was not found')

@@ -50,7 +50,7 @@ export async function silentReauth(vikunjaUrl: string): Promise<string> {
   // 4. Generate state
   const state = randomUUID()
 
-  // 5. Build auth URL with prompt=none (no PKCE, offline_access added: see buildAuthorizationUrl)
+  // 5. Build auth URL with prompt=none (no PKCE, provider scope verbatim: see buildAuthorizationUrl)
   const authUrl = buildAuthorizationUrl(provider, redirectUri, state, { prompt: 'none' })
 
   // 6. Create hidden BrowserWindow with persistent session partition

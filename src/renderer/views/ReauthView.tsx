@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrowserSignIn } from '@/components/auth/BrowserSignIn'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { isWebHost } from '@/lib/capabilities'
+import type { PendingSignIn } from '@/lib/setup-resume'
 import type { OidcSignInMode } from '../../shared/oidc-browser'
 
 interface ReauthViewProps {
@@ -38,19 +39,25 @@ export function ReauthView({
   const web = isWebHost()
   // The provider a sign-in that left the page came back from (it asked for a two-factor code).
   const [pendingProvider, setPendingProvider] = useState('')
+  const pendingSignInRef = useRef<Promise<PendingSignIn | null> | null>(null)
 
-  // The web version: what the sign-in that left the page came back with, read once.
+  // The web version: what the sign-in that left the page came back with, read once (cached across
+  // React StrictMode's dev double-effect so the redirect error/TOTP state is not lost).
   useEffect(() => {
     if (!web) return
     let live = true
-    void api.pendingSignIn()
+    if (!pendingSignInRef.current) {
+      pendingSignInRef.current = api.pendingSignIn().catch(() => null)
+    }
+    void pendingSignInRef.current
       .then((pending) => {
         if (!live || !pending) return
         if (pending.totpRequired) {
           setPendingProvider(pending.providerKey)
           setNeedsOidcTotp(true)
           setTotpCode('')
-        } else if (pending.error) {
+        }
+        if (pending.error) {
           setError(pending.error)
         }
       })

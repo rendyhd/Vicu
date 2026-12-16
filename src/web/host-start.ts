@@ -11,7 +11,7 @@ import { syncProLedger } from '../main/pro-ledger-service'
 import { startSavedFilterImport } from '../main/saved-filter-service'
 import { applyWeekStart, syncSyncedPrefs } from '../main/synced-preferences'
 import { refreshKnownUser, startAccount, tokenNow } from './account'
-import { registerWebHandlers } from './handlers'
+import { reconcileOidcSignIn, registerWebHandlers } from './handlers'
 import { osPlatform } from './host/env'
 import { listen, sendToAllWindows } from './host/windows'
 import { noQueue } from './no-queue'
@@ -68,8 +68,9 @@ function startSyncs(): void {
   }, TICK_MS)
 }
 
-export async function startHost(): Promise<void> {
+export async function startHost({ oidcSignedIn = false }: { oidcSignedIn?: boolean } = {}): Promise<void> {
   startAccount()
+  if (oidcSignedIn) await reconcileOidcSignIn()
   applyWeekStart()
 
   const taskWriteDeps = (): TaskWriteDeps => ({ queue: noQueue })

@@ -24,6 +24,23 @@ map $vicu_forwarded_proto $vicu_cookie_secure {
   https   "; Secure";
 }
 
+# Normalize VIKUNJA_URL for the /api/ proxy:
+# - Strip trailing slash(es), because a variable proxy_pass ending with / drops $request_uri.
+# - Send the upstream's own host[:port] as Host (required when VIKUNJA_URL is a public HTTPS
+#   address or sits behind another reverse proxy) and its bare hostname for TLS SNI.
+map "${VIKUNJA_URL}" $vicu_vikunja_base {
+  ~*^(https?://.+?)/+$ $1;
+  default              "${VIKUNJA_URL}";
+}
+map "${VIKUNJA_URL}" $vicu_vikunja_host {
+  ~*^https?://([^/]+) $1;
+  default             $http_host;
+}
+map "${VIKUNJA_URL}" $vicu_vikunja_sni {
+  ~*^https?://([a-z0-9._-]+) $1;
+  default                    "";
+}
+
 server {
   listen 8080;
   listen [::]:8080;
@@ -56,10 +73,11 @@ server {
 
   # The Vikunja API, as the server itself answers it.
   location /api/ {
-    set $vikunja ${VIKUNJA_URL};
-    proxy_pass $vikunja;
+    proxy_pass $vicu_vikunja_base$request_uri;
     proxy_http_version 1.1;
-    proxy_set_header Host $http_host;
+    proxy_set_header Host $vicu_vikunja_host;
+    proxy_ssl_server_name on;
+    proxy_ssl_name $vicu_vikunja_sni;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $vicu_forwarded_proto;

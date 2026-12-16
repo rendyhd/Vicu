@@ -104,7 +104,7 @@ describe('loginWithOIDCInBrowser', () => {
     expect(authUrl.origin + authUrl.pathname).toBe(PROVIDER.auth_url)
     const redirectUri = authUrl.searchParams.get('redirect_uri')!
     expect(redirectUri).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/vicu\/oidc-callback$/)
-    expect(authUrl.searchParams.get('scope')).toBe('openid profile email offline_access')
+    expect(authUrl.searchParams.get('scope')).toBe('openid profile email')
     // Vikunja exchanges the code with the redirect it was issued for.
     expect(exchanges).toEqual([{ body: { code: 'the-code', scope: PROVIDER.scope, redirect_url: redirectUri } }])
     // The sign-in request names Vicu, so Vikunja's Sessions list shows which app signed in.

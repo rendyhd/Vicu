@@ -140,6 +140,38 @@ export function resolveOidcProvider<T extends { key: string }>(
   return (rememberedKey ? providers.find((candidate) => candidate.key === rememberedKey) : undefined) ?? providers[0]
 }
 
+/**
+ * Reconcile stored config and account ownership right after a successful OIDC redirect on boot.
+ *
+ * - Without persistent storage (e.g. a private window without IndexedDB), seed the in-memory
+ *   connection so Setup's project fetch uses the new session instead of looping back to sign-in.
+ * - When Setup was already finished (a re-authentication flow), AppShell enters the app directly
+ *   without mounting SetupView or ReauthView, so consume the pending sign-in and verify account
+ *   ownership here (clearing the previous user's local data if a different account signed in).
+ */
+export async function reconcileOidcSignIn(): Promise<void> {
+  const config = loadConfig()
+  if (!config?.vikunja_url) {
+    saveConfig(applyConnectionFields(config, {
+      vikunja_url: serverUrl(),
+      api_token: '',
+      auth_method: 'oidc',
+    }))
+    return
+  }
+  if (config.inbox_project_id <= 0) return
+
+  takePendingSignIn()
+  accountChanged()
+  const token = sessionTokenSync()
+  if (!token) return
+  const user = await fetchCurrentUser(serverUrl(), token).catch(() => null)
+  if (user) {
+    rememberKnownUser(serverUrl(), user.id)
+    await flushDocuments()
+  }
+}
+
 export function registerWebHandlers(handle: Handle): void {
   handle('get-config', () => loadConfig())
 
@@ -192,6 +224,8 @@ export function registerWebHandlers(handle: Handle): void {
     persistConfig(applyConnectionFields(loadConfig(), connection))
     accountChanged()
     if (connection.vikunja_url && connection.inbox_project_id) inboxChosenAtSetup(connection.vikunja_url, connection.inbox_project_id)
+    // Settings sign-out reloads or navigates to the provider's sign-out URL right after this resolves.
+    await flushDocuments()
   })
 
   handle('synced-prefs:read-for-setup', async (_event, _url: unknown, token: unknown) => {

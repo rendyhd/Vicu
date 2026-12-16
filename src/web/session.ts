@@ -279,6 +279,14 @@ export function oidcRedirectUri(providerKey: string): string {
   return `${origin()}/auth/openid/${encodeURIComponent(providerKey)}`
 }
 
+/** Random OIDC state token: works both in secure contexts and over plain HTTP on a LAN. */
+function randomOidcState(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 /**
  * Leave for the provider's sign-in page. The page unloads, so the promise never settles; the
  * sign-in continues in `finishOidcRedirect` when the browser comes back.
@@ -287,7 +295,7 @@ export function beginOidcSignIn(provider: OIDCProvider, totpPasscode?: string): 
   const pending: PendingOidc = {
     key: provider.key,
     scope: provider.scope,
-    state: crypto.randomUUID(),
+    state: randomOidcState(),
     ...(totpPasscode ? { totp: totpPasscode } : {}),
     at: Date.now(),
   }
@@ -319,10 +327,29 @@ export async function finishOidcRedirect(): Promise<boolean> {
   const pending = readPending()
   if (!window.location.pathname.startsWith('/auth/openid/')) return false
   // Whatever happens next, the answer is used once and the address goes back to the app's own.
-  sessionStorage.removeItem(PENDING_OIDC_KEY)
+  try {
+    sessionStorage.removeItem(PENDING_OIDC_KEY)
+  } catch {
+    // Storage is blocked; nothing to remove.
+  }
   const here = window.location.href
   window.history.replaceState(null, '', '/')
-  if (!pending) return false
+  if (!pending) {
+    try {
+      const parsed = new URL(here)
+      const providerKey = decodeURIComponent(parsed.pathname.slice('/auth/openid/'.length).replace(/\/+$/, ''))
+      const error = parsed.searchParams.get('error')
+      if (error) {
+        const description = parsed.searchParams.get('error_description') ?? 'unknown error'
+        returned = { providerKey, error: `Sign-in failed: ${error} — ${description}` }
+      } else if (parsed.searchParams.get('code')) {
+        returned = { providerKey, error: 'Sign-in expired or started in another tab. Please try again.' }
+      }
+    } catch {
+      // Ignore malformed URL.
+    }
+    return false
+  }
 
   const outcome = interpretRedirect(here, oidcRedirectUri(pending.key), pending.state, { errorPrefix: 'Sign-in failed' })
   if (outcome.kind === 'ignore') return false

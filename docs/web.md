@@ -75,7 +75,7 @@ docker build -f docker/web/Dockerfile -t vicu-web .
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VIKUNJA_URL` | `http://vikunja:3456` | Where the container reaches Vikunja: scheme, host and port, no path and no trailing slash. An internal address is fine; browsers never see it. |
+| `VIKUNJA_URL` | `http://vikunja:3456` | Where the container reaches Vikunja: an internal container address (preferred when on a shared Docker network) or an HTTPS URL; browsers never see it. Resolved through the container's DNS (entries that exist only in `/etc/hosts`, such as `extra_hosts`, are not consulted). |
 | `VICU_MAX_UPLOAD` | `25m` | The largest attachment the proxy lets through (nginx `client_max_body_size`). Keep it at or above Vikunja's own limit (`files.maxsize`, 20 MB by default). |
 
 The container listens on port 8080 as an unprivileged user and answers `GET /healthz` with `ok`

@@ -16,6 +16,8 @@ export interface ServerAuthInfo {
   totp_enabled: boolean
   /** Vikunja's publicly configured web URL (`frontend_url` from `/api/v2/info`), when valid. */
   frontend_url?: string
+  /** Set when `/api/v2/info` could not be read, so Setup can warn instead of silently hiding SSO. */
+  discovery_error?: string
 }
 
 interface InfoResponse {
@@ -41,13 +43,11 @@ const DISCOVERY_TIMEOUT = 10_000
  */
 export async function discoverProviders(vikunjaUrl: string): Promise<OIDCProvider[]> {
   const url = `${vikunjaUrl.replace(/\/+$/, '')}/api/v2/info`
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT)
 
   try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT)
-
     const response = await hostFetch(url, { signal: controller.signal })
-    clearTimeout(timer)
 
     if (!response.ok) return []
 
@@ -59,12 +59,16 @@ export async function discoverProviders(vikunjaUrl: string): Promise<OIDCProvide
     return oidc.providers
   } catch {
     return []
+  } finally {
+    clearTimeout(timer)
   }
 }
 
 /**
  * Discover all available auth methods from the Vikunja `/api/v2/info` endpoint.
  * Defaults local_enabled to true (Vikunja's default when not specified).
+ * When `/api/v2/info` cannot be reached or parsed, returns the fallback with
+ * `discovery_error` populated so Setup can warn the user instead of silently hiding SSO.
  */
 export async function discoverAuthMethods(vikunjaUrl: string): Promise<ServerAuthInfo> {
   const url = `${vikunjaUrl.replace(/\/+$/, '')}/api/v2/info`
@@ -76,29 +80,45 @@ export async function discoverAuthMethods(vikunjaUrl: string): Promise<ServerAut
     totp_enabled: false,
   }
 
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT)
+
   try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT)
-
     const response = await hostFetch(url, { signal: controller.signal })
-    clearTimeout(timer)
 
-    if (!response.ok) return fallback
+    if (!response.ok) {
+      return { ...fallback, discovery_error: `HTTP ${response.status} from /api/v2/info` }
+    }
 
-    const info = await response.json() as InfoResponse
+    let parsed: unknown
+    try {
+      parsed = await response.json()
+    } catch {
+      return { ...fallback, discovery_error: 'Invalid response from /api/v2/info (expected JSON)' }
+    }
 
-    const oidc = info?.auth?.openid_connect
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ...fallback, discovery_error: 'Unexpected response from /api/v2/info' }
+    }
+
+    const info = parsed as InfoResponse
+    const oidc = info.auth?.openid_connect
     const oidcEnabled = oidc?.enabled === true && Array.isArray(oidc.providers) && oidc.providers.length > 0
-    const frontendUrl = normalizeHttpBaseUrl(info?.frontend_url)
+    const frontendUrl = normalizeHttpBaseUrl(info.frontend_url)
 
     return {
-      local_enabled: info?.auth?.local?.enabled !== false,
+      local_enabled: info.auth?.local?.enabled !== false,
       oidc_enabled: oidcEnabled,
       oidc_providers: oidcEnabled ? oidc!.providers! : [],
-      totp_enabled: info?.totp_enabled === true,
+      totp_enabled: info.totp_enabled === true,
       ...(frontendUrl ? { frontend_url: frontendUrl } : {}),
     }
-  } catch {
-    return fallback
+  } catch (err) {
+    const discovery_error = err instanceof Error && err.name === 'AbortError'
+      ? 'Timed out waiting for /api/v2/info'
+      : 'Could not reach /api/v2/info'
+    return { ...fallback, discovery_error }
+  } finally {
+    clearTimeout(timer)
   }
 }

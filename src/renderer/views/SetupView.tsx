@@ -1,4 +1,4 @@
-import { resolveSetupInbox, setupResume } from '@/lib/setup-resume'
+import { resolveSetupInbox, setupResume, type PendingSignIn } from '@/lib/setup-resume'
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Button } from '@/components/shared/Button'
@@ -227,9 +227,13 @@ export function SetupView({ onComplete }: SetupViewProps) {
   }
 
   /** Ask the server how it signs people in, and go to the step that follows. */
-  const discoverServer = async (effectiveUrl: string): Promise<ServerAuthInfo> => {
+  const discoverServer = async (
+    effectiveUrl: string,
+    isLive: () => boolean = () => true,
+  ): Promise<ServerAuthInfo> => {
     setDiscovering(true)
     const authInfo = await api.discoverAuthMethods(effectiveUrl.replace(/\/+$/, ''))
+    if (!isLive()) return authInfo
     setServerAuth(authInfo)
     setOidcProviders(authInfo.oidc_providers)
     setDiscovering(false)
@@ -248,6 +252,10 @@ export function SetupView({ onComplete }: SetupViewProps) {
     await discoverServer(effectiveUrl)
   }
 
+  // Cache the one-shot pending sign-in read on mount so React StrictMode's double-effect in dev
+  // does not consume and lose the redirect outcome on the first pass.
+  const pendingSignInRef = useRef<Promise<PendingSignIn | null> | null>(null)
+
   // Without a server to choose (the web version) setup starts by asking the page's own server how it
   // signs in. On the web an SSO sign-in leaves the page and returns here: its outcome is read once,
   // and a session that already exists goes straight to choosing the Inbox.
@@ -255,7 +263,10 @@ export function SetupView({ onComplete }: SetupViewProps) {
     if (!ownServer) return
     let live = true
     const begin = async () => {
-      const pending = web ? await api.pendingSignIn().catch(() => null) : null
+      if (web && !pendingSignInRef.current) {
+        pendingSignInRef.current = api.pendingSignIn().catch(() => null)
+      }
+      const pending = pendingSignInRef.current ? await pendingSignInRef.current : null
       if (!live) return
       // A sign-in that came back and worked, or a session that is already there (a reload half way).
       if (web && setupResume(pending) === 'try-session') {
@@ -269,16 +280,19 @@ export function SetupView({ onComplete }: SetupViewProps) {
           return
         }
       }
-      const authInfo = await discoverServer(window.location.origin)
+      const authInfo = await discoverServer(window.location.origin, () => live)
       if (!live || !pending) return
       const provider = authInfo.oidc_providers.find((p) => p.key === pending.providerKey)
       if (provider) setSelectedOidcProvider(provider)
       if (pending.totpRequired && provider) {
         setOidcMode('window')
         setTotpCode('')
+        if (pending.error) setOidcError(pending.error)
         setStep('oidc-totp')
       } else if (pending.error) {
         setOidcError(pending.error)
+      } else if (pending.totpRequired) {
+        setOidcError(t('setup.loginFailed'))
       }
     }
     void begin()
@@ -418,6 +432,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
         </h1>
         <p className="mb-6 text-sm text-text-secondary">
           {step === 'url' && !ownServer && t('setup.intro.url')}
+          {step === 'url' && ownServer && t('setup.checking')}
           {step === 'auth-method' && t('setup.intro.authMethod')}
           {step === 'oidc-login' && t('setup.intro.oidcLogin')}
           {step === 'oidc-totp' && t('setup.intro.oidcTotp')}
@@ -478,6 +493,29 @@ export function SetupView({ onComplete }: SetupViewProps) {
           {/* Step 2: Auth Method Selection */}
           {step === 'auth-method' && (
             <>
+              {serverAuth?.discovery_error && (
+                <div
+                  role="alert"
+                  className="space-y-2 rounded-control border border-danger/30 bg-danger/10 p-3 text-xs text-[var(--text-primary)]"
+                >
+                  <p className="font-medium text-danger">{t('setup.discoveryFailed')}</p>
+                  <p className="text-[var(--text-secondary)]">
+                    {ownServer ? t('setup.discoveryFailedHintWeb') : t('setup.discoveryFailedHint')}
+                  </p>
+                  <p className="font-mono text-caption text-[var(--text-secondary)]">
+                    {serverAuth.discovery_error}
+                  </p>
+                  <Button
+                    variant="secondary"
+                    onClick={() => void discoverServer(ownServer ? window.location.origin : url)}
+                    disabled={discovering}
+                    className="w-full"
+                  >
+                    {discovering ? t('setup.checking') : t('setup.retry')}
+                  </Button>
+                </div>
+              )}
+
               {oidcProviders.map((provider) => (
                 <Button
                   key={provider.key}

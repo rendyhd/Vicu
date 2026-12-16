@@ -55,7 +55,7 @@ export async function loginWithOIDCInBrowser(
     signal: controller.signal,
   })
   try {
-    // Same request as the sign-in window (no PKCE, offline_access added), with the loopback redirect.
+    // Same request as the sign-in window (no PKCE, provider scope verbatim), with the loopback redirect.
     const authUrl = buildAuthorizationUrl(provider, callback.redirectUri, state)
     await shell.openExternal(authUrl)
     const code = await callback.code

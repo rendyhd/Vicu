@@ -172,7 +172,7 @@ export async function loginWithOIDC(
   // 3. Generate state. The redirect is only accepted when it carries this value back.
   const state = randomUUID()
 
-  // 4. Build authorization URL (see buildAuthorizationUrl: no PKCE, offline_access added).
+  // 4. Build authorization URL (see buildAuthorizationUrl: no PKCE, provider scope verbatim).
   const authUrl = buildAuthorizationUrl(provider, redirectUri, state)
 
   // 5. Create visible BrowserWindow for login, centered on the main window's display

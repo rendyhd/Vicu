@@ -21,7 +21,7 @@ RUN npm run build:web
 # --- Serve it -------------------------------------------------------------------------------
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 
-# Where the Vikunja server is, as this container reaches it (no path, no trailing slash).
+# Where the Vikunja server is, as this container reaches it (internal address or HTTPS URL).
 ENV VIKUNJA_URL=http://vikunja:3456 \
     VICU_MAX_UPLOAD=25m \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1

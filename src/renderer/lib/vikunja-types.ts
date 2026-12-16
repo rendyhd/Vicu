@@ -269,6 +269,7 @@ export interface ServerAuthInfo {
   oidc_providers: OIDCProvider[]
   totp_enabled: boolean
   frontend_url?: string
+  discovery_error?: string
 }
 
 export type PasswordLoginResult =

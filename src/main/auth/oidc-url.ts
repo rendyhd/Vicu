@@ -9,17 +9,16 @@ export interface AuthorizationProvider {
   scope: string
 }
 
-/** Ask the IdP for a refresh token as well, so the session outlives the access token. */
-export function withOfflineAccess(scope: string): string {
-  return scope.split(/\s+/).includes('offline_access') ? scope : `${scope} offline_access`
-}
-
 /**
  * The URL that starts the login in the sign-in window. Built with URL/URLSearchParams so a
  * `client_id` with reserved characters is encoded, and an `auth_url` that already has a query
  * (a tenant or prompt parameter) keeps it instead of getting a second `?`. The parameters Vicu
  * sets replace same-named ones from the server, so `state` and `response_type` cannot be
  * overridden by the provider list.
+ *
+ * Sends `provider.scope` as Vikunja advertises it (do not force `offline_access`: Vikunja manages
+ * session renewal with its own refresh cookie rather than an IdP refresh token, and strict IdPs
+ * such as Authelia reject unlisted scopes with `invalid_scope`).
  *
  * No PKCE: Vikunja's backend does the token exchange with the IdP using its own client secret and
  * does not forward our code_verifier, so sending a code_challenge fails with invalid_grant.
@@ -45,7 +44,7 @@ export function buildAuthorizationUrl(
   params.set('redirect_uri', redirectUri)
   params.set('response_type', 'code')
   params.set('state', state)
-  params.set('scope', withOfflineAccess(provider.scope))
+  params.set('scope', provider.scope.trim())
   for (const [name, value] of Object.entries(extraParams)) params.set(name, value)
   // URLSearchParams writes a space as "+"; %20 is what encodeURIComponent produced before and is
   // understood by every provider. A literal plus is already %2B.
