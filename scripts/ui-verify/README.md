@@ -128,6 +128,8 @@ task) and after it; it runs with `--motion reduce` too.
 a drop at a row's edge never makes a subtask, in a throwaway project.
 `gathered-reorder` (id GTR) does the same in the lists that gather tasks from projects (contract 12.7): Today, Upcoming,
 Anytime and a label show the project's order, and a drag or Alt+Shift+Up there changes it in the project.
+`repeat-patterns` (id RPT) covers repeats on set days (contract 27): the composer's "every last working day", the Repeat popover's
+quick list and Custom panel, the due date and the stored pattern on the server, completing, and a plain repeat resetting it, in a throwaway project.
 `calendar-sources` (id CALS) covers connected calendars: calendar links served on a local port (ETag and 304, a link
 that starts failing, a VFREEBUSY share, a Windows time zone name without VTIMEZONE) and a CalDAV account typed into the
 Add calendar dialog against a local Radicale. It needs Docker: `node scripts/ui-verify/radicale.mjs` creates or starts

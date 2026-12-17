@@ -10,6 +10,7 @@
 
 /** The sort keys a custom list may use, in the order the editor offers them (same as Android). */
 import type { ProLedger } from './pro/ledger'
+import type { RepeatPattern } from './repeat-pattern'
 import type { SyncedPrefsDocument } from './synced-prefs'
 import type { TodayRoutinesLimit } from './today-routines'
 import type { ImportBase } from './saved-filter-import'
@@ -379,6 +380,11 @@ export interface AppConfig {
     carrier_task_id?: number
     last_synced_at?: string
     moved?: boolean
+    /**
+     * Repeat patterns of tasks made offline, by their temporary (negative) id: they become
+     * `repeat_pattern.<id>` entries once the task is on the server (section 27.6). Never synced.
+     */
+    pending_patterns?: Record<string, RepeatPattern>
   }
   /** The Pro ledger's local copy (cross-app semantics 21.7; owned by main, `src/main/pro-ledger-service.ts`). */
   pro_ledger_sync?: {

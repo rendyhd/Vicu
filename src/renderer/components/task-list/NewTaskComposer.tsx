@@ -41,7 +41,7 @@ import { usePeople } from '@/hooks/use-people'
 import { useLocationReminders } from '@/hooks/use-location-reminders'
 import { toast } from '@/stores/toast-store'
 import { DEFAULT_LOCATION_RADIUS } from '../../../shared/synced-prefs'
-import { relativeReminders, templateDueDate, templateDueOf, withSubtaskTitles, type ListedTemplate, type TaskTemplate } from '../../../shared/task-templates'
+import { patternOfTemplate, relativeReminders, templateDueDate, templateDueOf, withSubtaskTitles, type ListedTemplate, type TaskTemplate } from '../../../shared/task-templates'
 import { useTaskTemplates } from '@/hooks/use-task-templates'
 import { useLabels } from '@/hooks/use-labels'
 import { useProjects } from '@/hooks/use-projects'
@@ -56,6 +56,8 @@ import {
 } from '@/hooks/use-task-mutations'
 import type { CreateTaskPayload, Label, Task, TaskReminder } from '@/lib/vikunja-types'
 import type { ChipData } from '@/lib/parse-chips'
+import type { RecurrenceChange } from '@/lib/recurrence'
+import type { RepeatPattern } from '../../../shared/repeat-pattern'
 import { TaskInputParser } from '@/components/task-input/TaskInputParser'
 import { TaskDescription, toPendingImage, type PendingImage } from './TaskDescription'
 import { WhenPopover } from './WhenPopover'
@@ -197,6 +199,7 @@ export function NewTaskComposer({
   const [priority, setPriority] = useState<number | null>(template ? template.priority ?? 0 : null)
   const [repeatAfter, setRepeatAfter] = useState(template?.repeat_after ?? 0)
   const [repeatMode, setRepeatMode] = useState(template?.repeat_mode ?? 0)
+  const [repeatPattern, setRepeatPattern] = useState<RepeatPattern | null>(() => patternOfTemplate(template))
   const [recurrenceTouched, setRecurrenceTouched] = useState(!!template)
   const [reminders, setReminders] = useState<TaskReminder[]>(() => (template?.reminders ?? []) as TaskReminder[])
   const [selectedLabelIds, setSelectedLabelIds] = useState<number[]>(template?.labels ?? [...(defaultLabelIds ?? [])])
@@ -226,6 +229,7 @@ export function NewTaskComposer({
     recurrenceTouched,
     repeatAfter,
     repeatMode,
+    repeatPattern,
   })
   const fields = resolveWith(parsed)
   const effectiveDueDate = fields.dueDate ?? NULL_DATE
@@ -273,10 +277,27 @@ export function NewTaskComposer({
     if (chip.type === 'date') { setDateTouched(true); setExplicitDueDate(NULL_DATE); parser.pinType('date') }
     else if (chip.type === 'priority') { setPriority(0); parser.pinType('priority') }
     else if (chip.type === 'project') { setProjectTouched(false); setSelectedProjectId(projectId) }
-    else if (chip.type === 'recurrence') { setRecurrenceTouched(true); setRepeatAfter(0); setRepeatMode(0); parser.pinType('recurrence') }
+    else if (chip.type === 'recurrence') { setRecurrenceTouched(true); setRepeatAfter(0); setRepeatMode(0); setRepeatPattern(null); parser.pinType('recurrence') }
     else if (chip.type === 'label') {
       const id = labels.find((label) => `label-chip-${label.title}` === chip.key)?.id
       if (id !== undefined) setSelectedLabelIds((ids) => ids.filter((x) => x !== id))
+    }
+  }
+
+  const applyRecurrence = (change: RecurrenceChange) => {
+    setRecurrenceTouched(true)
+    setRepeatAfter(change.repeat_after)
+    setRepeatMode(change.repeat_mode)
+    setRepeatPattern(change.pattern)
+    parser.pinType('recurrence')
+    // Set days put the due date on the first of them. The day a typed "every weekday" gave stays,
+    // although its words are no longer read.
+    const fromPhrase = fields.dueSource === 'text' && !!parsed?.recurrence && !parsed.tokens.some((token) => token.type === 'date')
+    const due = change.due_date ?? (fromPhrase ? fields.dueDate : null)
+    if (due) {
+      setDateTouched(true)
+      setExplicitDueDate(due)
+      parser.pinType('date')
     }
   }
 
@@ -294,6 +315,7 @@ export function NewTaskComposer({
     setPriority(null)
     setRepeatAfter(0)
     setRepeatMode(0)
+    setRepeatPattern(null)
     setRecurrenceTouched(false)
     setReminders([])
     setSelectedLabelIds([...(defaultLabelIds ?? [])])
@@ -413,6 +435,7 @@ export function NewTaskComposer({
         due,
         repeat_after: effectiveRepeatAfter,
         repeat_mode: effectiveRepeatMode,
+        repeat_pattern: fields.pattern ?? undefined,
         reminders: kept,
         subtasks: withSubtaskTitles(template.subtasks ?? [], subtaskTitles),
       })
@@ -501,7 +524,7 @@ export function NewTaskComposer({
         attachments,
         description: draftDescription,
       })
-      const task = await createTask.mutateAsync({ projectId: targetProjectId, task: payload, extras })
+      const task = await createTask.mutateAsync({ projectId: targetProjectId, task: payload, extras, pattern: saved.pattern })
       const namedLabelIds = labelNames.flatMap((name) => labels.find((label) => label.title.toLowerCase() === name.toLowerCase())?.id ?? [])
       void finishProCapture(queryClient, task, parsed, {
         ...promiseDraft,
@@ -753,7 +776,7 @@ export function NewTaskComposer({
           <ActionButton buttonRef={dateButtonRef} popup="dialog" expanded={openPicker === 'date'} active={effectiveDueDate !== NULL_DATE || fields.repeatSource !== null} label={t('composer.dateAndRepeat')} onClick={() => setOpenPicker(openPicker === 'date' ? null : 'date')}>
             <CalendarDays className="h-3.5 w-3.5" /> {shortDate(effectiveDueDate, dateFormat)}
           </ActionButton>
-          {openPicker === 'date' && <WhenPopover anchorRef={dateButtonRef} currentDate={effectiveDueDate} onDateChange={(value) => { setDateTouched(true); setExplicitDueDate(value); parser.pinType('date') }} repeatAfter={effectiveRepeatAfter} repeatMode={effectiveRepeatMode} onRecurrenceChange={(after, mode) => { setRecurrenceTouched(true); setRepeatAfter(after); setRepeatMode(mode); parser.pinType('recurrence') }} onClose={() => setOpenPicker(null)} />}
+          {openPicker === 'date' && <WhenPopover anchorRef={dateButtonRef} currentDate={effectiveDueDate} onDateChange={(value) => { setDateTouched(true); setExplicitDueDate(value); parser.pinType('date') }} repeatAfter={effectiveRepeatAfter} repeatMode={effectiveRepeatMode} repeatPattern={fields.pattern} onRecurrenceChange={applyRecurrence} onClose={() => setOpenPicker(null)} />}
         </div>
         <div className="relative">
           <ActionButton buttonRef={reminderButtonRef} popup="dialog" expanded={openPicker === 'reminder'} active={reminders.length > 0} label={t('composer.reminder')} onClick={() => setOpenPicker(openPicker === 'reminder' ? null : 'reminder')}>

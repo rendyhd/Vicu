@@ -1,4 +1,5 @@
 import type { OfflineFailureReason } from '../../shared/offline-queue-types'
+import { readPlainRepeat, readRepeatUndo } from './completed-repeats'
 import { parseOwner } from './owner'
 import { emptyQueueData, type FailedAction, type QueueData, type QueuedAction } from './types'
 
@@ -48,8 +49,10 @@ export function normalizeAction(raw: unknown): QueuedAction | null {
           ? { maybeSent: { projectId: raw.maybeSent.projectId, fields: raw.maybeSent.fields } }
           : {}),
       }
-    case 'update':
+    case 'update': {
       if (!isInt(raw.taskId) || !isRecord(raw.patch)) return null
+      const repeatOff = readPlainRepeat(raw.repeatOff)
+      const repeatUndo = readRepeatUndo(raw.repeatUndo)
       return {
         ...base,
         type: 'update',
@@ -59,7 +62,12 @@ export function normalizeAction(raw: unknown): QueuedAction | null {
         ...(typeof raw.completedDue === 'string' || raw.completedDue === null ? { completedDue: raw.completedDue } : {}),
         // The description a queued notes edit started from (description format, "Notes changed in two places").
         ...(typeof raw.baseDescription === 'string' ? { baseDescription: raw.baseDescription } : {}),
+        // What a completion of a repeating task, or its Undo, knows about earlier sends (21.13).
+        ...(raw.unanswered === true ? { unanswered: true } : {}),
+        ...(repeatOff ? { repeatOff } : {}),
+        ...(repeatUndo ? { repeatUndo } : {}),
       }
+    }
     case 'delete':
       if (!isInt(raw.taskId)) return null
       return { ...base, type: 'delete', taskId: raw.taskId }

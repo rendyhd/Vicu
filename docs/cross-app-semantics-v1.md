@@ -8,7 +8,7 @@ Test vectors live in `test-fixtures/` in both repos and must stay byte-identical
 
 | Fixture | Covers |
 |---|---|
-| `cross-app-semantics-v1.json` | due-date rules, smart lists, weeks, custom-list windows, rules and sorting, saved-filter import, review math, completion hold, date display, collaboration, hidden tasks, synced preferences, task order, project categories, guided organizing, routines on Today, time blocks, Events and calendars, Pro, Work and Personal, When choices, making a task a subtask, standalone lists, label order |
+| `cross-app-semantics-v1.json` | due-date rules, smart lists, weeks, custom-list windows, rules and sorting, saved-filter import, review math, completion hold, date display, collaboration, hidden tasks, synced preferences, task order, project categories, guided organizing, routines on Today, time blocks, Events and calendars, Pro, Work and Personal, When choices, making a task a subtask, standalone lists, label order, repeat patterns |
 | `nlp-corpus-v1.json` | quick-add parsing |
 | `routine-archive-v1.json` | routine merge, pruning and archive rules |
 | `ai-tools-v1.json` | the assistant (see `ai-assistant-v1.md`) and Pro's Copilot prompt (section 21.12) |
@@ -638,6 +638,28 @@ the date and recurrence rules.
   monday 10am").
 - The API mapping is unchanged (monthly is `repeat_mode` 1; `every N months` for N > 1 and
   yearly use day approximations, as today).
+- **Set days** (section 27). These phrases name a repeat pattern. They all start with `every`, and
+  `[N]` is an optional number from 1 to 99:
+
+  | Phrase | Pattern |
+  |---|---|
+  | `every weekday`, `every workday`, `every working day` | `weekly`, Monday to Friday |
+  | `every mon and thu`, `every mon, wed and fri` (two or more weekdays, full or short names, separated by `,`, `and`, `&` or `, and`) | `weekly`, those days |
+  | `every [N] week(s) on <weekday or weekdays>`, `every [N] week(s) on weekdays` | `weekly`, every N |
+  | `every first\|second\|third\|fourth\|last <weekday>` (also `1st` to `4th`), `every [N] month(s) on the first <weekday>` | `monthly-weekday` |
+  | `every first\|last working day` (also `workday`, `weekday`, `business day`), `every [N] month(s) on the last working day` | `monthly-working` |
+  | `every 15th of the month`, `every [N] month(s) on the 15th` (the `th` may be left out) | `monthly-date` |
+  | `every last day of the month`, `every [N] month(s) on the last day` | `monthly-date`, the last day |
+
+  `of the month`, `of each month` or `of every month` may follow the phrases without `month(s) on`.
+  - Without `every` nothing repeats: "Submit expenses last working day of the month" stays a title.
+  - The due date is the pattern's first day, today included, unless the text has another date. A
+    time or a named time after the phrase applies to it ("every weekday 9am"), and when that moment
+    has passed today it is the pattern's next day.
+  - A pattern Vikunja repeats by itself (section 27.2) is that plain repeat: "every 2 weeks on
+    monday" is every 2 weeks, due on a Monday, and "every month on the 15th" is monthly, due on a 15th.
+  - In the corpus `recurrence` holds `interval` and `unit` as always, and `pattern` when the phrase
+    names one that is kept.
 
 ### 5.3 Places
 
@@ -1127,6 +1149,8 @@ was offline or showed an old copy, would move it on again and skip an occurrence
   without a completed due (written by an older version) is sent as before.
 - Dates are compared as instants, never as text. `null`, an empty string and
   `0001-01-01T00:00:00Z` are all "no date".
+- A task with a repeat pattern passes the same check, and then its next dates are sent instead of
+  `{ done: true }` (section 27.4).
 
 ---
 
@@ -1636,6 +1660,7 @@ A key is added here, in both repos, in the release that starts writing it.
 | `label_kind.<labelId>` | `"person"` (section 21.5), `"group"` (section 21.16) or `"private"` (section 21.21), or `null` | a label |
 | `project_plan.<projectId>` | `{"start", "end", "group"?, "closed"?, "from"?}`, or `null`. A value without both days in order is no plan and is kept; section 21.20 | a project |
 | `repeat_rule.<taskId>` | `{"until"?, "count"?, "catch_up"?}`, or `null`; section 21.13 | no end |
+| `repeat_pattern.<taskId>` | the set days a task repeats on (`weekly`, `monthly-date`, `monthly-weekday`, `monthly-working`), or `null`; section 27 | Vikunja's own repeat |
 | `work.label` | the id of the work label, a whole number above 0, or `null`. Any other value acts as the default and is kept; section 22.1 | no work label |
 | `work.project.<projectId>` | `true` (work) or `false` (not work), or `null`. Any other value acts as the default and is kept; section 22.1 | follows the parent project, then not work (section 22.2) |
 | `standalone.project.<projectId>` | `true` (standalone list) or `false` (normal), or `null`. Any other value acts as the default and is kept; section 25.1 | follows the parent project, then normal (section 25.2) |
@@ -2173,7 +2198,7 @@ the same task.
 
 | Copied | Not copied |
 |---|---|
-| title (unchanged), description, due date, start date, end date, priority, repeat (`repeat_after`, `repeat_mode`), reminders (absolute and relative), labels | done and `done_at` (a copy is always open), comments, attachments, relations other than subtasks, a location reminder (11.7), position |
+| title (unchanged), description, due date, start date, end date, priority, repeat (`repeat_after`, `repeat_mode`, and the repeat pattern of section 27), reminders (absolute and relative), labels | done and `done_at` (a copy is always open), comments, attachments, relations other than subtasks, a location reminder (11.7), position |
 | assignees, on a project that is shared (9.1) | |
 | subtasks, duplicated the same way as open subtasks of the copy, nested ones included | |
 
@@ -2222,7 +2247,7 @@ Each action sends only the fields it changes, as a merge patch.
 | Draw on an empty time | A new task with `title`, `due_date` (that day, date-only), `start_date` and `end_date`, in the project being browsed, else the Inbox. |
 | Drop a task on a day without a time | `start_date` and `end_date` null, `due_date` that day, date-only. |
 | Remove the time | `start_date` and `end_date` null, and any reminder relative to either removed. The due date stays. |
-| Complete | `{ "done": true }` and nothing else. The server moves a repeating task's start and end with it. |
+| Complete | `{ "done": true }` and nothing else. The server moves a repeating task's start and end with it; with a repeat pattern the app does (section 27.4). |
 
 **The due rule:** if the task has no due date, or its due date is before the block's start, the due
 date becomes that day, date-only. Otherwise it stays: a later date is a deadline.
@@ -2367,6 +2392,7 @@ device that saved it.
 | `priority` | number | 0 |
 | `due` | `{"days": n, "time": "HH:mm"}`, `time` left out for a date-only due date | no due date |
 | `repeat_after`, `repeat_mode` | as on a task | no repeat |
+| `repeat_pattern` | the task's repeat pattern (section 27), when it applies; the task made from the template gets it, due on its first day from the template's due day | no pattern |
 | `reminders` | `[{"relative_period": s, "relative_to": "due_date"}]` | none |
 | `subtasks` | templates of the same shape, in order, without `created_ms` and `project_id` | none |
 
@@ -3210,6 +3236,8 @@ shows open flagged tasks; Vikunja's own Favorites pseudo-project (-1) is not use
   patch; not past `until`.
 - A device without Pro keeps repeating past the end; the next Pro device that completes it applies
   the rule.
+- With a repeat pattern (section 27) the next due day and each catching-up step are the pattern's,
+  and at the end the pattern is removed with the rule.
 
 ### 21.14 Focus
 
@@ -3905,3 +3933,109 @@ UTC instant, the null date, unreadable or `null`). `sort` gives an `order`, opti
 and the expected ids. `readOrder` and `readManual` test reading stored preference values. `writable`
 tests which key/value pairs may be written. `drag` gives an order and whether label rows can be
 dragged.
+
+---
+
+## 27. Repeat patterns
+
+Vikunja repeats a task by a number of seconds or by a month. A **repeat pattern** adds the days
+people name: every weekday, Monday and Thursday, the first Monday, the last working day, the 31st.
+It is free (not part of Pro) and belongs to the person who set it.
+
+### 27.1 The pattern
+
+`repeat_pattern.<taskId>` in the synced preferences (section 11.3). An object with a `kind` and
+`every`, a whole number from 1 to 99 (left out, it reads as 1). Weekdays are numbered 0 (Sunday) to
+6 (Saturday), as in section 20.4.
+
+| `kind` | Other fields | Days |
+|---|---|---|
+| `weekly` | `days`: one or more weekdays | those weekdays, in every `every`th week. Weeks start on Monday, whatever the week start of section 2.1 |
+| `monthly-date` | `date`: 1 to 31, or -1 | that date, or with -1 the last day, in every `every`th month. **A month without the date uses its last day**, unlike an Event (section 20.4) |
+| `monthly-weekday` | `week`: 1 to 4, or -1; `weekday` | the `week`th such weekday of the month, or with -1 the last one, in every `every`th month |
+| `monthly-working` | `day`: 1 or -1 | the month's first or last day from Monday to Friday, in every `every`th month. Public holidays are not known |
+
+Written with every field of its kind, `every` included, `days` sorted and each once. A value of
+another kind or outside these values is no pattern: it is not used and is kept as it is.
+
+### 27.2 Vikunja's own repeat beside it
+
+The task's `repeat_after` and `repeat_mode` always hold a plain repeat, so the task still reopens
+when it is completed by something that does not know the pattern:
+
+| Pattern | `repeat_after` | `repeat_mode` |
+|---|---|---|
+| `weekly` on one day | `every` weeks | 0 |
+| `weekly` on more days, every week | a day | 0 |
+| `weekly` on more days, every `every` weeks | `every` weeks | 0 |
+| any monthly kind, every month | 0 | 1 |
+| any monthly kind, every `every` months | `every` x 30 days | 0 |
+
+- `weekly` on one day, and `monthly-date` 1 to 28 every month, are what Vikunja does by itself: no
+  pattern is written for them (`plain` in the vectors), only the plain repeat, and the due date is
+  put on the day. Monthly on the 29th to the 31st is written, because Vikunja runs over into the
+  next month where a month is shorter.
+- **A pattern applies only while the task holds exactly the plain repeat of this table.** A repeat
+  changed or removed elsewhere (Vikunja's web app, an older Vicu) therefore wins, and the pattern
+  is left unused. Setting a repeat without a pattern, or removing the repeat, writes `null` when an
+  entry is there.
+
+### 27.3 Its days
+
+- **First day** from a day: the earliest day of the pattern on or after it, `every` left out of
+  account. Picking a pattern moves the due date to the first day from the due day (today for a task
+  without one) at the same time of day, when the due day is not one of its days.
+- **Next day** after a day: the earliest later day of the pattern in a week or month that is a
+  multiple of `every` from that day's own week or month. From a due date put off to 4 January,
+  "last working day" gives 29 January.
+
+### 27.4 Completing
+
+When a pattern applies and the task has a due date, completing sends the next dates in one patch
+instead of `{ "done": true }`:
+
+- The **next due** is the next day after the due day, at the same wall-clock time. For `weekly` it
+  is moved on until its moment is after now, as Vikunja does with its own daily and weekly repeats;
+  the monthly kinds take one step, as Vikunja's monthly does (Pro's catching up, section 21.13,
+  moves them on).
+- `start_date`, `end_date` and reminders without `relative_to` move by the same number of days, at
+  the same wall-clock time. `reminders` is sent, whole, only when the task has such a reminder; the
+  server moves the relative ones.
+- The task is read first and the rule of section 7.5 decides whether this occurrence is still to be
+  completed. The dates are counted from the task as just read, with the fields of the patch over it
+  (a due date changed offline together with the completion counts). A queued completion is queued as
+  `{ "done": true }` and gets its dates when it is sent.
+- A task without a due date, and one that does not repeat any more, is completed as always.
+- Undo puts the dates back, as for any repeating task.
+
+Someone who completes the task in Vikunja's web app, or another member of a shared project, gets the
+plain repeat. The pattern takes over again at the next completion in Vicu by the person who set it.
+
+### 27.5 Words
+
+The plain English of a pattern, for the assistant and the vectors (`text`): `every weekday`,
+`every week on Monday and Thursday`, `every week on Mon, Wed and Fri` (more than two days), `every 2
+weeks on weekdays`, `every month on the 31st`, `every month on the last day`, `every month on the
+first Monday`, `every 2 months on the last working day`. Days are named Monday first, Sunday last.
+The apps show their own catalog's words.
+
+The short name on a chip or a row: "Weekdays"; "Mon, Thu"; "First Monday"; "Last working day";
+"Last day of the month"; "Monthly" for a date every month. With a longer interval the sentence:
+"Every 2 months on the 15th".
+
+### 27.6 Picking
+
+- The quick list: Daily, Every weekday, Weekly, Monthly, Last working day, Yearly, Custom.
+- Custom: a week has its days (one at least, and a Weekdays shortcut), a month has Date, Day of week
+  and Working day. A line says what it comes to, with the first three dates, and says so when the due
+  date moves.
+- Repeating from the completion is not offered for months and for more than one weekday.
+- A pattern picked on a task made offline waits on the device and is written once the task has its
+  id.
+
+### 27.7 Vectors
+
+`repeatPatterns` in `cross-app-semantics-v1.json`, run in three time zones: `read` (a stored value
+and the pattern, or `null`), `repeat` (a pattern's plain repeat and `plain`), `applies`, `first`,
+`next`, `complete` (a task in local times, `now` and the patch, or `null` for an ordinary
+completion), `rule` and `catchUp` (with Pro's rule of section 21.13) and `text`.

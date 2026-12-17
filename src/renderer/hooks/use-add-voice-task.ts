@@ -63,7 +63,7 @@ export function useAddVoiceTask(): (text: string, list?: VoiceListDefaults | nul
     })
     let task
     try {
-      task = await createTask.mutateAsync({ projectId: draft.projectId, task: draft.payload, extras })
+      task = await createTask.mutateAsync({ projectId: draft.projectId, task: draft.payload, extras, pattern: draft.parsed?.recurrence?.pattern })
     } catch {
       return false
     }

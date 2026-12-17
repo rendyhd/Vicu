@@ -1,3 +1,4 @@
+import { LAST_WORKING_DAY_PATTERN, WEEKDAYS_PATTERN, type RepeatPattern } from '../../../shared/repeat-pattern'
 import { describe, expect, it } from 'vitest'
 import { duplicateMessage, duplicatePayload, duplicateTask, duplicationRoots, type DuplicateDeps } from '../duplicate-task'
 import { NULL_DATE } from '../constants'
@@ -35,21 +36,22 @@ const task = (over: Partial<Task>): Task => ({
   ...over,
 })
 
-function rig(options: { shared?: boolean; offline?: boolean; children?: Record<number, Task[]> } = {}) {
+function rig(options: { patterns?: Record<number, RepeatPattern>; shared?: boolean; offline?: boolean; children?: Record<number, Task[]> } = {}) {
   let next = 100
-  const created: Array<{ projectId: number; payload: CreateTaskPayload; labels: Label[] }> = []
+  const created: Array<{ projectId: number; payload: CreateTaskPayload; labels: Label[]; pattern?: RepeatPattern }> = []
   const labelled: Array<[number, number]> = []
   const assigned: Array<[number, number]> = []
   const relations: Array<[number, number]> = []
   const deps: DuplicateDeps = {
-    createTask: async (projectId, payload, labels) => {
-      created.push({ projectId, payload, labels })
+    createTask: async (projectId, payload, labels, pattern) => {
+      created.push({ projectId, payload, labels, ...(pattern ? { pattern } : {}) })
       return task({ id: options.offline ? -(next++) : next++, title: payload.title, project_id: projectId })
     },
     addLabel: async (copy, label) => { labelled.push([copy.id, label.id]) },
     assign: async (copy, person) => { assigned.push([copy.id, person.id]) },
     createSubtaskRelation: async (parent, child) => { relations.push([parent, child]) },
     subtasksOf: async (original) => options.children?.[original.id] ?? [],
+    patternOf: (original) => options.patterns?.[original.id] ?? null,
     isShared: () => options.shared === true,
   }
   return { deps, created, labelled, assigned, relations }
@@ -68,6 +70,13 @@ describe('duplicate a task', () => {
     })
     expect(payload).not.toHaveProperty('done')
     expect(payload).not.toHaveProperty('start_date')
+  })
+
+  it('gives each copy the set days of its original (section 27)', async () => {
+    const child = task({ id: 8, title: 'Sub' })
+    const r = rig({ patterns: { 7: WEEKDAYS_PATTERN, 8: LAST_WORKING_DAY_PATTERN }, children: { 7: [child] } })
+    await duplicateTask(task({ id: 7 }), r.deps)
+    expect(r.created.map((c) => c.pattern)).toEqual([WEEKDAYS_PATTERN, LAST_WORKING_DAY_PATTERN])
   })
 
   it('adds the labels, and the assignees only on a shared project', async () => {

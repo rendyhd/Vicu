@@ -59,6 +59,7 @@ import {
   setSyncedPreferences,
   syncSyncedPrefs,
 } from '../synced-preferences'
+import { repeatServices } from '../repeat-rule-store'
 import type { CustomListWire } from '../custom-list-protocol'
 import {
   applySavedFilterImport,
@@ -192,7 +193,7 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
     const deps = taskWriteDeps()
     // A completion of a repeating task (cross-app semantics 7.5) and a notes edit with its base
     // (description format, "Notes changed in two places") read the task first.
-    const spec = taskWrites.update(deps.queue, { updateTask, fetchTaskById }, id, patch, title, {
+    const spec = taskWrites.update(deps.queue, { updateTask, fetchTaskById, ...repeatServices }, id, patch, title, {
       ...(completedDue !== undefined ? { completedDue } : {}),
       ...(baseDescription !== undefined ? { baseDescription } : {}),
     })

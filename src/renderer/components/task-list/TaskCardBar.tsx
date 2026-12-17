@@ -5,11 +5,12 @@ import { cn } from '@/lib/cn'
 import { isNullDate } from '@/lib/date-utils'
 import { labelChipSolidStyle } from '@/lib/label-style'
 import { checklistLabel } from '@/lib/row-anatomy'
-import { formatRecurrenceChipLabel } from '@/lib/recurrence'
+import { formatRecurrenceChipLabel, type RecurrenceChange } from '@/lib/recurrence'
 import { formatDueDate } from '@/lib/date-utils'
 import { useAvailability } from '@/hooks/use-availability'
 import { useDateFormat } from '@/hooks/use-date-format'
 import { useProPrefs } from '@/hooks/use-pro-prefs'
+import { useSyncedPrefs } from '@/hooks/use-synced-prefs'
 import { subtaskProgress } from '@/lib/task-hierarchy'
 import { useIsDark } from '@/hooks/use-is-dark'
 import { useProjects } from '@/hooks/use-projects'
@@ -20,6 +21,7 @@ import { assignChipLabel, nameList, orderPeople } from '@/lib/collaboration'
 import type { ProjectAccess } from '@/hooks/use-project-access'
 import { commentsButtonId } from '@/stores/comments-pane-store'
 import type { PersonRef, Task, TaskReminder } from '@/lib/vikunja-types'
+import { patternOfTask } from '../../../shared/repeat-pattern'
 import { priorityMark } from '../../../shared/priority-mark-svg'
 import { locationReminderLabel } from '../../../shared/synced-prefs'
 import { PriorityMark } from '../shared/PriorityMark'
@@ -70,7 +72,7 @@ interface TaskCardBarProps {
   /** Other buttons that toggle the attachment popover (the paperclip in the card header). */
   attachmentInvokers: RefObject<HTMLElement | null>[]
   onDateChange: (isoDate: string) => void
-  onRecurrenceChange: (repeatAfter: number, repeatMode: number) => void
+  onRecurrenceChange: (change: RecurrenceChange) => void
   onPriorityChange: (priority: number) => void
   onReminderChange: (reminders: TaskReminder[]) => void
   onProjectChange: (projectId: number) => void
@@ -173,6 +175,7 @@ export function TaskCardBar({
   const isDark = useIsDark()
   const { on: availabilityOn } = useAvailability()
   const proPrefs = useProPrefs()
+  const { snapshot: syncedPrefs } = useSyncedPrefs()
   const dateFormat = useDateFormat()
   const { data: projects } = useProjects()
   const { reminderFor } = useLocationReminders()
@@ -204,6 +207,7 @@ export function TaskCardBar({
   const project = projects?.flat.find((p) => p.id === task.project_id)
   const dueText = hasDate ? (formatDueDate(task.due_date, new Date(), dateFormat, 'chip') ?? '') : ''
   const proRepeatRule = availabilityOn && task.id > 0 ? proPrefs.repeatRule(task.id) : null
+  const repeatPattern = patternOfTask(syncedPrefs.values, task)
   const repeatText = formatRecurrenceChipLabel(
     task.repeat_after ?? 0,
     task.repeat_mode ?? 0,
@@ -211,6 +215,8 @@ export function TaskCardBar({
     availabilityOn && task.id > 0,
     t,
     dateFormat.locale || i18n.language || 'en-US',
+    undefined,
+    repeatPattern,
   )
   // A location reminder alone reads as its place ("Arrive: Home"), as on the phone.
   const reminderText = placeReminder && reminderCount === 1
@@ -253,6 +259,7 @@ export function TaskCardBar({
           onClose={onClose}
           repeatAfter={task.repeat_after ?? 0}
           repeatMode={task.repeat_mode ?? 0}
+          repeatPattern={repeatPattern}
           onRecurrenceChange={onRecurrenceChange}
           taskId={task.id}
         />
@@ -307,6 +314,7 @@ export function TaskCardBar({
           anchorRef={repeatRef}
           repeatAfter={task.repeat_after ?? 0}
           repeatMode={task.repeat_mode ?? 0}
+          pattern={repeatPattern}
           onRecurrenceChange={onRecurrenceChange}
           onClose={onClose}
           dueDate={task.due_date}

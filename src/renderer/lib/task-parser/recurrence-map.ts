@@ -1,3 +1,4 @@
+import { patternRepeat } from '../../../shared/repeat-pattern'
 import type { ParsedRecurrence } from './types'
 
 const DAY = 86400
@@ -12,6 +13,11 @@ export function recurrenceToVikunja(r: ParsedRecurrence): {
   repeat_after: number
   repeat_mode: number
 } {
+  if (r.pattern) {
+    // The plain repeat that stands beside the pattern (section 27.2).
+    const { repeat_after, repeat_mode } = patternRepeat(r.pattern)
+    return { repeat_after, repeat_mode }
+  }
   switch (r.unit) {
     case 'day':
       return { repeat_after: r.interval * DAY, repeat_mode: 0 }

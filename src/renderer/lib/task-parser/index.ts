@@ -4,14 +4,15 @@ import { extractLabels } from './extract-labels'
 import { extractProject } from './extract-projects'
 import { extractPriority } from './extract-priority'
 import { extractRecurrence } from './extract-recurrence'
-import type { WeekdayAnchor } from './extract-recurrence'
+import type { PatternPhrase, WeekdayAnchor } from './extract-recurrence'
 import { extractDate, extractBangToday } from './extract-dates'
 import { findForPhrases } from './extract-length'
 import { matchPlacePhrase, type PlaceRef } from './place-phrases'
 import { isTimeBlock } from '../../../shared/time-blocks'
 import type { Person } from '../../../shared/pro/people'
 import { extractDollarPerson, extractEstimate, extractFlag, extractOwnerAndRequester, extractPersonPrefix, extractRequest, findCheckOnWords, findStartsWords } from './extract-pro'
-import { toLocalDate } from '../../../shared/due-dates'
+import { addLocalDays, toLocalDate } from '../../../shared/due-dates'
+import { firstPatternDay, onLocalDay } from '../../../shared/repeat-pattern'
 
 export type { ParseResult, ParserConfig, ParsedToken, ParsedRecurrence, SyntaxMode, TokenType, SyntaxPrefixes } from './types'
 export { DEFAULT_PARSER_CONFIG, getPrefixes } from './types'
@@ -161,12 +162,14 @@ export function parse(
 
   // 4. Recurrence
   let weekday: WeekdayAnchor | undefined
+  let phrase: PatternPhrase | undefined
   let recurrenceToken: ParsedToken | undefined
   if (!suppress.has('recurrence')) {
     const extracted = extractRecurrence(rawInput, consumed)
     result.recurrence = extracted.recurrence
     result.tokens.push(...extracted.tokens)
     weekday = extracted.weekday
+    phrase = extracted.phrase
     recurrenceToken = extracted.tokens[0]
   }
 
@@ -220,6 +223,10 @@ export function parse(
         }
       }
     }
+    if (phrase) {
+      const other = extractDate(rawInput, consumed, { ...dateOptions, skipTimeOnly: true })
+      found = other.dueDate ? other : patternDate(rawInput, phrase, consumed, dateOptions)
+    }
     if (!found) found = extractDate(rawInput, consumed, { ...dateOptions, prefer: weekday })
     result.dueDate = found.dueDate
     result.dueHasTime = found.hasTime
@@ -267,6 +274,41 @@ export function parse(
   }
 
   return result
+}
+
+/**
+ * The due date of a phrase that names set days: the pattern's first day, today included, at the
+ * time of day the text names. That time is read as if the phrase said "today" ("every weekday 9am"),
+ * and when it has passed today the next day counts. The date token is only the words of the time.
+ */
+function patternDate(
+  input: string,
+  phrase: PatternPhrase,
+  consumed: Array<{ start: number; end: number }>,
+  options: NonNullable<Parameters<typeof extractDate>[2]> & { reference: Date },
+): ReturnType<typeof extractDate> {
+  const { reference } = options
+  const day = { start: phrase.end - 'today'.length, end: phrase.end }
+  const text = `${input.slice(0, day.start)}today${input.slice(day.end)}`
+  const others = consumed.map((c) => (c.start === phrase.start && c.end === phrase.end ? { start: c.start, end: day.start } : c))
+  const read = extractDate(text, others, { ...options, prefer: day })
+  const today = toLocalDate(reference)
+  let dueDate = onLocalDay(read.hasTime && read.dueDate ? read.dueDate : reference, firstPatternDay(phrase.pattern, today))
+  if (!read.hasTime) return { dueDate, hasTime: false, tokens: [] }
+  if (dueDate <= reference) dueDate = onLocalDay(dueDate, firstPatternDay(phrase.pattern, addLocalDays(today, 1)))
+
+  const tokens: ParsedToken[] = []
+  for (const token of read.tokens) {
+    for (const [from, to] of [[token.start, Math.min(token.end, phrase.start)], [Math.max(token.start, phrase.end), token.end]]) {
+      const raw = input.slice(from, Math.max(from, to))
+      const start = from + raw.length - raw.trimStart().length
+      const end = start + raw.trim().length
+      if (end <= start) continue
+      consumed.push({ start, end })
+      tokens.push({ type: 'date', start, end, value: dueDate, raw: input.slice(start, end) })
+    }
+  }
+  return { dueDate, hasTime: true, tokens }
 }
 
 /** A parsed block as the fields of a task, or null when the text made none. */

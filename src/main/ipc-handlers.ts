@@ -37,6 +37,8 @@ import {
 import { directoryFromSelectedFile, resolveDialogDefaultPath } from './dialog-path'
 import { syncCustomLists } from './custom-list-service'
 import { getSyncedPrefs, inboxChosenAtSetup, readSetupPreferences, setSyncedPreference } from './synced-preferences'
+import { repeatServices } from './repeat-rule-store'
+import { readRepeatPattern, repeatPatternKey } from '../shared/repeat-pattern'
 import { ANYTIME_EXCLUDE_DATED_KEY, locationReminderKey, readAnytimeExcludeDated, readLocationReminderPref, readSyncedPlaces } from '../shared/synced-prefs'
 import { quickEntryLocationReminder } from './quick-entry/location-reminder'
 
@@ -135,7 +137,7 @@ function requestReplay(): void {
 function quickActionDeps(): QuickActionDeps {
   return {
     queue: getOfflineQueue(),
-    api: { createTask, updateTask, fetchTaskById },
+    api: { createTask, updateTask, fetchTaskById, ...repeatServices },
     notifyMainWindow: () => {
       // Every Quick Entry create and Quick View completion or reopening ends here on success, and
       // each one moves a project's counts; the project is not known at this level.
@@ -460,7 +462,7 @@ export function registerIpcHandlers(): void {
   })
 
   // --- Quick Entry IPC ---
-  handleTrusted('qe:save-task', async (_event, title: string, description: string | null, dueDate: string | null, projectId: number | null, priority?: number, repeatAfter?: number, repeatMode?: number, extras?: { labels?: unknown; images?: unknown; location?: unknown; block?: { start_date: string; end_date: string } | null }) => {
+  handleTrusted('qe:save-task', async (_event, title: string, description: string | null, dueDate: string | null, projectId: number | null, priority?: number, repeatAfter?: number, repeatMode?: number, extras?: { labels?: unknown; images?: unknown; location?: unknown; pattern?: unknown; block?: { start_date: string; end_date: string } | null }) => {
     const config = loadConfig()
     if (!config) return { success: false, error: 'Configuration not loaded' }
 
@@ -489,6 +491,10 @@ export function registerIpcHandlers(): void {
     const created = await createFromQuickEntry(quickActionDeps(), targetProjectId, taskPayload, queuedExtras)
     // The window applies the label after an online create, with the labels it typed.
     const result = workLabel !== null ? { ...created, workLabel } : created
+    // "every last working day" (contract 27): kept under the server id, or the temporary one offline.
+    const pattern = readRepeatPattern(extras?.pattern)
+    const createdId = 'tempId' in created ? created.tempId : 'data' in created ? (created.data as { id?: unknown } | null)?.id : undefined
+    if (created.success && pattern && typeof createdId === 'number') setSyncedPreference(repeatPatternKey(createdId), pattern)
     if (result.success && !('cached' in result)) {
       notifyViewerSync()
       // "When I get home" for a saved place: the reminder goes on the server id (contract 5.3).

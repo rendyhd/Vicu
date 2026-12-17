@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { X, Repeat } from 'lucide-react'
 import { NULL_DATE } from '@/lib/constants'
-import { detectRecurrencePreset, formatRecurrenceChipLabel } from '@/lib/recurrence'
+import { detectRecurrencePreset, formatRecurrenceChipLabel, type RecurrenceChange } from '@/lib/recurrence'
 import { dueOfWhenValue, whenValueOfDue, type WhenValue } from '@/lib/when-logic'
 import { useAvailability } from '@/hooks/use-availability'
 import { useDateFormat } from '@/hooks/use-date-format'
@@ -11,6 +11,7 @@ import { Popover, type PopoverCloseReason } from '../overlay/Popover'
 import { RecurrencePickerPopover } from './RecurrencePickerPopover'
 import { WhenPanel } from './WhenPanel'
 import { useTranslation } from 'react-i18next'
+import type { RepeatPattern } from '../../../shared/repeat-pattern'
 
 interface WhenPopoverProps {
   anchorRef: RefObject<HTMLElement | null>
@@ -22,7 +23,9 @@ interface WhenPopoverProps {
   onClose: (reason?: PopoverCloseReason) => void
   repeatAfter?: number
   repeatMode?: number
-  onRecurrenceChange?: (repeatAfter: number, repeatMode: number) => void
+  /** The set days beside the repeat (cross-app semantics section 27), or null. */
+  repeatPattern?: RepeatPattern | null
+  onRecurrenceChange?: (change: RecurrenceChange) => void
   /** The task id, forwarded to the nested repeat popover so Pro repeat rules stay available here too. */
   taskId?: number
   /**
@@ -47,6 +50,7 @@ export function WhenPopover({
   onClose,
   repeatAfter = 0,
   repeatMode = 0,
+  repeatPattern = null,
   onRecurrenceChange,
   taskId,
   allowClear = false,
@@ -72,6 +76,8 @@ export function WhenPopover({
     proAvailable,
     t,
     dateFormat.locale || i18n.language || 'en-US',
+    undefined,
+    repeatPattern,
   )
 
   const change = (next: WhenValue, { commit }: { commit: boolean }) => {
@@ -124,7 +130,12 @@ export function WhenPopover({
               anchorRef={repeatButtonRef}
               repeatAfter={repeatAfter}
               repeatMode={repeatMode}
-              onRecurrenceChange={onRecurrenceChange}
+              pattern={repeatPattern}
+              onRecurrenceChange={(change) => {
+                // Set days can move the due date; the calendar above follows.
+                if (change.due_date) setValue(whenValueOfDue(change.due_date))
+                onRecurrenceChange(change)
+              }}
               onClose={() => setShowRecurrence(false)}
               dueDate={effectiveDueDate}
               taskId={taskId}

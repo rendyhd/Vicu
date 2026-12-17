@@ -62,7 +62,8 @@ export function overlayPendingActions(cachedTasks: unknown[], actions: readonly 
 
     const target = placeholders.get(action.taskId) ?? rows.get(action.taskId)
     if (!target) continue
-    const next = { ...target, ...rowFields(action.patch) }
+    // A queued Undo of a repeating task's completion puts the dates and the repeat back.
+    const next = { ...target, ...rowFields({ ...action.repeatUndo?.before, ...action.patch }) }
     if (placeholders.has(action.taskId)) placeholders.set(action.taskId, next)
     else rows.set(action.taskId, next)
   }

@@ -5,7 +5,8 @@
  *
  * Only imports its siblings, so every tsconfig can include it.
  */
-import { addLocalDays, dateOnlyDue, diffLocalDays, isDateOnly, isNoDueDate, localDateOf, type LocalDate } from './due-dates'
+import { addLocalDays, dateOnlyDue, diffLocalDays, isDateOnly, isNoDueDate, localDateOf, toLocalDate, type LocalDate } from './due-dates'
+import { firstPatternDay, onLocalDay, patternApplies, readRepeatPattern, type RepeatPattern } from './repeat-pattern'
 
 export const TEMPLATE_KEY_PREFIX = 'template.'
 /** Section 18.1: the carrier is one description. */
@@ -32,6 +33,8 @@ export interface TaskTemplate {
   due?: TemplateDue
   repeat_after?: number
   repeat_mode?: number
+  /** The set days beside the repeat (section 27). */
+  repeat_pattern?: RepeatPattern
   reminders?: TemplateReminder[]
   subtasks?: TaskTemplate[]
   created_ms?: number
@@ -50,6 +53,8 @@ export interface TemplateSource {
   due_date?: string | null
   repeat_after?: number
   repeat_mode?: number
+  /** The task's repeat pattern, when it applies. */
+  repeat_pattern?: RepeatPattern | null
   reminders?: Array<{ relative_period?: number; relative_to?: string }> | null
   subtasks?: TemplateSource[]
 }
@@ -124,6 +129,7 @@ function captureNode(source: TemplateSource, today: LocalDate): TaskTemplate {
     due,
     repeat_after: source.repeat_after ?? 0,
     repeat_mode: source.repeat_mode ?? 0,
+    repeat_pattern: source.repeat_pattern ?? undefined,
     reminders: due ? relativeReminders(source.reminders) : [],
     subtasks: (source.subtasks ?? []).map((child) => captureNode(child, today)),
   }
@@ -134,7 +140,22 @@ export function captureTemplate(source: TemplateSource, today: LocalDate): TaskT
   return encodeTemplate({ ...captureNode(source, today), project_id: source.project_id })
 }
 
-/** The due date a task made today gets, or null. */
+/** The template's repeat pattern, when it goes with the template's repeat. */
+export function patternOfTemplate(template: TaskTemplate | null | undefined): RepeatPattern | null {
+  const pattern = readRepeatPattern(template?.repeat_pattern)
+  return patternApplies(pattern, template) ? pattern : null
+}
+
+/** The due date a task made today gets, or null; with set days, on the first of them from that day. */
+export function templateTaskDue(template: TaskTemplate, today: LocalDate): string | null {
+  const due = templateDueDate(template.due, today)
+  const pattern = patternOfTemplate(template)
+  if (!due || !pattern) return due
+  const at = new Date(due)
+  return onLocalDay(at, firstPatternDay(pattern, toLocalDate(at))).toISOString()
+}
+
+/** The template's due date counted from today, or null. */
 export function templateDueDate(due: TemplateDue | undefined, today: LocalDate): string | null {
   if (!due) return null
   const date = addLocalDays(today, Math.max(0, due.days))

@@ -1,4 +1,6 @@
 import { remapProLedgerTask } from './pro-ledger-service'
+import { adoptPendingPattern } from './synced-preferences'
+import { completedRepeats, repeatServices } from './repeat-rule-store'
 import { loadConfig } from './config'
 import {
   fetchTasks,
@@ -74,6 +76,8 @@ const api: ReplayApi = {
     return { success: true, data: findQueuedComment(page.data.items, html, since, me) }
   },
   connectionState: () => connectionState(),
+  ...repeatServices,
+  taskCreated: adoptPendingPattern,
 }
 
 // After a replay stopped on a server or network problem, try again soon instead of waiting for the
@@ -97,6 +101,7 @@ export function accountChanged(): void {
   forgetKnownUser()
   userLookupAt = 0
   invalidateViewerCaches()
+  completedRepeats.clear()
 }
 
 /**

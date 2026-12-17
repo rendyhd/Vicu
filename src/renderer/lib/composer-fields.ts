@@ -5,6 +5,8 @@ import { formatDateChip } from './date-utils'
 import { detectRecurrencePreset, formatRecurrenceLabel } from './recurrence'
 import { blockFields, recurrenceToVikunja, type ParseResult } from './task-parser'
 import { formatBlockRange, type DateFormat } from './date-display'
+import { patternLabel } from './pattern-words'
+import type { RepeatPattern } from '../../shared/repeat-pattern'
 import { placeChipName, priorityChipName, proParseChips, recurrenceChipName, type ChipData, type ChipSource } from './parse-chips'
 
 // One source of truth for the new-task composer (card 3.5). A field shows, and saves, what the
@@ -30,6 +32,8 @@ export interface ComposerInput {
   recurrenceTouched: boolean
   repeatAfter: number
   repeatMode: number
+  /** The set days picked with the repeat (section 27). */
+  repeatPattern?: RepeatPattern | null
 }
 
 export type FieldSource = 'chip' | 'text' | 'default'
@@ -50,6 +54,8 @@ export interface ComposerFields {
   /** What to save for repeating, or null to leave it out. */
   repeat: { repeat_after: number; repeat_mode: number } | null
   repeatSource: FieldSource | null
+  /** The set days beside the repeat (section 27), or null. */
+  pattern: RepeatPattern | null
 }
 
 export function resolveComposerFields(input: ComposerInput): ComposerFields {
@@ -97,16 +103,19 @@ export function resolveComposerFields(input: ComposerInput): ComposerFields {
 
   let repeat: ComposerFields['repeat'] = null
   let repeatSource: FieldSource | null = null
+  let pattern: RepeatPattern | null = null
   if (input.recurrenceTouched) {
     repeat = { repeat_after: input.repeatAfter, repeat_mode: input.repeatMode }
     repeatSource = detectRecurrencePreset(input.repeatAfter, input.repeatMode) !== 'none' ? 'chip' : null
+    pattern = input.repeatPattern ?? null
   } else if (parsed?.recurrence) {
     const mapped = recurrenceToVikunja(parsed.recurrence)
     repeat = { repeat_after: mapped.repeat_after, repeat_mode: mapped.repeat_mode }
     repeatSource = 'text'
+    pattern = parsed.recurrence.pattern ?? null
   }
 
-  return { dueDate, dueSource, block, priority, prioritySource, projectId, projectSource, projectNotFound, repeat, repeatSource }
+  return { dueDate, dueSource, block, priority, prioritySource, projectId, projectSource, projectNotFound, repeat, repeatSource, pattern }
 }
 
 /** True while the caret is still in the project word ("+Pe" at the end of the text): the name may be unfinished. */
@@ -174,10 +183,11 @@ export function composerChips({ fields, parsed, chipLabels, projectTitle, fmt, n
   }
   if (fields.repeat && fields.repeatSource) {
     const text = parsed?.recurrence
-    const label =
-      fields.repeatSource === 'chip' || !text
+    const label = fields.pattern
+      ? patternLabel(fields.pattern, t, fmt.locale)
+      : fields.repeatSource === 'chip' || !text
         ? formatRecurrenceLabel(fields.repeat.repeat_after, fields.repeat.repeat_mode)
-        : recurrenceChipName(text.interval, text.unit)
+        : recurrenceChipName(text, fmt.locale)
     if (label) chips.push({ type: 'recurrence', key: 'recurrence', source: source(fields.repeatSource), label })
   }
   if (parsed?.place) {

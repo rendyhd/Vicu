@@ -4,6 +4,8 @@ import { formatBlockRange, type DateFormat } from './date-display'
 import { getDateFormat } from './date-format'
 import { locationReminderLabel, type LocationTrigger } from '../../shared/synced-prefs'
 import { t, type TranslationKey } from '../../shared/i18n'
+import type { RepeatPattern } from '../../shared/repeat-pattern'
+import { patternLabel } from './pattern-words'
 
 // The chips under a quick-add input: one builder for the composer, the title editor and Quick
 // Entry, so the same parse gives the same words everywhere. Pure: no React, no DOM.
@@ -28,8 +30,9 @@ export function priorityChipName(priority: number): string {
   return key ? t(key) : `P${priority}`
 }
 
-/** The word on a repeat chip read from text: "Every week", "Every 2 months". */
-export function recurrenceChipName(interval: number, unit: string): string {
+/** The word on a repeat chip read from text: "Every week", "Every 2 months", "Last working day". */
+export function recurrenceChipName({ interval, unit, pattern }: { interval: number; unit: string; pattern?: RepeatPattern | null }, locale = getDateFormat().locale): string {
+  if (pattern) return patternLabel(pattern, t, locale)
   if (interval === 1) {
     return unit === 'day' ? t('composer.chip.everyDay') : unit === 'week' ? t('composer.chip.everyWeek') : unit === 'month' ? t('composer.chip.everyMonth') : t('composer.chip.everyYear')
   }
@@ -60,7 +63,7 @@ export function parseChips(result: ParseResult, fmt: DateFormat = getDateFormat(
     chips.push({ type: 'project', label: result.project, key: 'project', source: 'text' })
   }
   if (result.recurrence) {
-    chips.push({ type: 'recurrence', label: recurrenceChipName(result.recurrence.interval, result.recurrence.unit), key: 'recurrence', source: 'text' })
+    chips.push({ type: 'recurrence', label: recurrenceChipName(result.recurrence, fmt.locale), key: 'recurrence', source: 'text' })
   }
   if (result.place) {
     chips.push({ type: 'place', label: placeChipName(result.place.trigger, result.place.place.name), key: 'place', source: 'text' })

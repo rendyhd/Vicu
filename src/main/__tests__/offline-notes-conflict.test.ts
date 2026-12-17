@@ -33,7 +33,7 @@ function fakeReplayApi(script: Partial<Record<keyof ReplayApi, (...args: any[]) 
   const calls: Array<{ op: string; args: unknown[] }> = []
   const handler: ProxyHandler<object> = {
     get(_target, prop: string) {
-      if (prop === 'connectionState' && !script.connectionState) return undefined
+      if (['connectionState', 'repeatPattern', 'repeatRules', 'completedRepeats', 'taskCreated'].includes(prop) && !(prop in script)) return undefined
       return async (...args: unknown[]) => {
         calls.push({ op: prop, args })
         const custom = (script as Record<string, (...a: unknown[]) => unknown>)[prop]
@@ -111,7 +111,7 @@ describe('planTaskUpdate (the notes step)', () => {
   it('reads once when a patch needs both steps', async () => {
     const read = vi.fn(async () => ok(task(THEIRS, DUE)))
     const plan = await planTaskUpdate({ done: true, description: MINE }, { completedDue: DUE, baseDescription: BASE }, read)
-    expect(plan).toEqual({ kind: 'send', patch: { done: true, description: MERGED }, notesMerged: true })
+    expect(plan).toMatchObject({ kind: 'send', patch: { done: true, description: MERGED }, notesMerged: true })
     expect(read).toHaveBeenCalledTimes(1)
   })
 

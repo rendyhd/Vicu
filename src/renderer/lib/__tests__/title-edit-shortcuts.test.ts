@@ -33,6 +33,16 @@ describe('applyTitleEditShortcuts', () => {
     })
   })
 
+  it('names the set days of a repeat, null for a plain one and nothing without one (section 27)', () => {
+    const task = { title: 'Expenses', start_date: '', end_date: '' }
+    const apply = (text: string) => applyTitleEditShortcuts({ task, parsed: parse(text, PRO_CONFIG, NOW, [], PEOPLE), projects: PROJECTS, pro: true })!
+    const working = apply('Expenses every last working day')
+    expect(working.pattern).toEqual({ kind: 'monthly-working', every: 1, day: -1 })
+    expect(working.changes).toEqual({ due_date: dateOnlyDue('2026-11-30'), repeat_after: 0, repeat_mode: 1 })
+    expect(apply('Expenses every week').pattern).toBeNull()
+    expect(apply('Expenses report')).not.toHaveProperty('pattern')
+  })
+
   it('keeps an explicit time on "starts [date] [time]"', () => {
     const task = { title: 'Write report', start_date: '', end_date: '' }
     const parsed = parse('Write report starts monday 9am', PRO_CONFIG, NOW, [], PEOPLE)

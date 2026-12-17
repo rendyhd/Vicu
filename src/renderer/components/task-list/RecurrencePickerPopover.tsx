@@ -2,16 +2,26 @@ import { useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Ban, Check, ChevronLeft, ChevronRight, Minus, Plus, SlidersHorizontal } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { formatWeekdayDate } from '@/lib/date-display'
+import { weekdayName } from '@/lib/pattern-words'
 import {
+  QUICK_PRESETS,
+  completionAllowed,
   detectPickerPreset,
   detectRecurrencePreset,
+  draftAnchor,
   draftFromRecurrence,
+  draftNextDays,
   dueLocalDateOf,
   formatDraftSummary,
   formatPresetHints,
   formatRecurrenceChipLabel,
-  getPresetValues,
+  maxDraftInterval,
+  presetChange,
   recurrenceFromDraft,
+  type MonthDayKind,
+  type QuickPreset,
+  type RecurrenceChange,
   type RecurrenceDraft,
   type RecurrenceEndKind,
   type RecurrenceUnit,
@@ -19,15 +29,22 @@ import {
 import { useAvailability } from '@/hooks/use-availability'
 import { useDateFormat } from '@/hooks/use-date-format'
 import { useProPrefs } from '@/hooks/use-pro-prefs'
+import { useWeekStart } from '@/hooks/use-week-start'
 import { Checkbox } from '../shared/Checkbox'
 import { Popover, type PopoverCloseReason } from '../overlay/Popover'
+import type { LocalDate } from '../../../shared/due-dates'
 import type { TranslationKey } from '../../../shared/i18n'
+import { isWorkingWeek, type RepeatPattern } from '../../../shared/repeat-pattern'
+import type { WeekStart } from '../../../shared/week-start'
 
 interface RecurrencePickerPopoverProps {
   anchorRef: RefObject<HTMLElement | null>
   repeatAfter: number
   repeatMode: number
-  onRecurrenceChange: (repeatAfter: number, repeatMode: number) => void
+  /** The set days beside the repeat (cross-app semantics section 27), or null. */
+  pattern?: RepeatPattern | null
+  /** The repeat picked, with its set days and the due date when that moves. */
+  onRecurrenceChange: (change: RecurrenceChange) => void
   onClose: (reason?: PopoverCloseReason) => void
   /** Task's current due date, for contextual preset hints and summary. */
   dueDate?: string | null
@@ -35,14 +52,72 @@ interface RecurrencePickerPopoverProps {
   taskId?: number
 }
 
-type PresetKey = 'daily' | 'weekly' | 'monthly' | 'yearly'
+const PRESET_LABELS: Record<QuickPreset, TranslationKey> = {
+  daily: 'task.recurrence.daily',
+  weekdays: 'task.recurrence.everyWeekday',
+  weekly: 'task.recurrence.weekly',
+  monthly: 'task.recurrence.monthly',
+  lastWorking: 'task.recurrence.lastWorkingDay',
+  yearly: 'task.recurrence.yearly',
+}
 
-const PRESETS: { key: PresetKey; label: TranslationKey }[] = [
-  { key: 'daily', label: 'task.recurrence.daily' },
-  { key: 'weekly', label: 'task.recurrence.weekly' },
-  { key: 'monthly', label: 'task.recurrence.monthly' },
-  { key: 'yearly', label: 'task.recurrence.yearly' },
+const MONTH_KINDS: { key: MonthDayKind; label: TranslationKey }[] = [
+  { key: 'date', label: 'task.recurrence.kindDate' },
+  { key: 'weekday', label: 'task.recurrence.kindWeekday' },
+  { key: 'working', label: 'task.recurrence.kindWorking' },
 ]
+
+const WEEKS_OF_MONTH: { key: number; label: TranslationKey }[] = [
+  { key: 1, label: 'task.recurrence.first' },
+  { key: 2, label: 'task.recurrence.second' },
+  { key: 3, label: 'task.recurrence.third' },
+  { key: 4, label: 'task.recurrence.fourth' },
+  { key: -1, label: 'task.recurrence.last' },
+]
+
+const WORKING_DAYS_OF_MONTH: { key: number; label: TranslationKey }[] = [
+  { key: 1, label: 'task.recurrence.firstWorkingDay' },
+  { key: -1, label: 'task.recurrence.lastWorkingDay' },
+]
+
+const FIRST_WEEKDAY: Record<WeekStart, number> = { sunday: 0, monday: 1, saturday: 6 }
+
+/** One of a row of choices that is filled when picked: a weekday, a date. */
+function DayButton({ picked, label, name, className, onClick }: { picked: boolean; label: string; name?: string; className?: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={picked}
+      aria-label={name}
+      onClick={onClick}
+      className={cn(
+        'rounded-control border text-meta transition-colors duration-fade-fast',
+        picked ? 'border-accent-fill bg-accent-fill text-on-accent' : 'border-border bg-bg-page text-text hover:bg-bg-hover',
+        className,
+      )}
+    >
+      {label}
+    </button>
+  )
+}
+
+/** One of a few named choices, outlined when picked: "First", "Last working day". */
+function ChoiceButton({ picked, label, className, onClick }: { picked: boolean; label: string; className?: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={picked}
+      onClick={onClick}
+      className={cn(
+        'rounded-control border text-meta transition-colors duration-fade-fast',
+        picked ? 'border-accent-blue bg-bg-selected text-accent-blue' : 'border-border bg-bg-page text-text hover:bg-bg-hover',
+        className,
+      )}
+    >
+      {label}
+    </button>
+  )
+}
 
 const END_CHOICES: { key: RecurrenceEndKind; label: TranslationKey }[] = [
   { key: 'never', label: 'pro.repeat.never' },
@@ -54,6 +129,7 @@ export function RecurrencePickerPopover({
   anchorRef,
   repeatAfter,
   repeatMode,
+  pattern = null,
   onRecurrenceChange,
   onClose,
   dueDate,
@@ -68,29 +144,30 @@ export function RecurrencePickerPopover({
   const proAvailable = availabilityOn && taskId !== undefined && taskId > 0
   const currentRule = proAvailable ? prefs.repeatRule(taskId) : null
   const hasRecurrence = detectRecurrencePreset(repeatAfter, repeatMode) !== 'none'
-  const activePreset = detectPickerPreset(repeatAfter, repeatMode, currentRule, proAvailable)
+  const activePreset = detectPickerPreset(repeatAfter, repeatMode, currentRule, proAvailable, pattern)
 
   const [view, setView] = useState<'quick' | 'custom'>('quick')
   const [draft, setDraft] = useState<RecurrenceDraft>(() =>
-    draftFromRecurrence(repeatAfter, repeatMode, currentRule),
+    draftFromRecurrence(repeatAfter, repeatMode, currentRule, undefined, pattern, dueDate),
   )
+  const firstWeekday = FIRST_WEEKDAY[useWeekStart()]
+  const weekdays = [0, 1, 2, 3, 4, 5, 6].map((n) => (firstWeekday + n) % 7)
 
-  const hints = formatPresetHints(dueDate, t, locale)
-  const chipLabel = formatRecurrenceChipLabel(repeatAfter, repeatMode, currentRule, proAvailable, t, locale)
+  const hints = formatPresetHints(dueDate, t, locale, pattern)
+  const chipLabel = formatRecurrenceChipLabel(repeatAfter, repeatMode, currentRule, proAvailable, t, locale, undefined, pattern)
 
   const openCustom = () => {
-    setDraft(draftFromRecurrence(repeatAfter, repeatMode, currentRule))
+    setDraft(draftFromRecurrence(repeatAfter, repeatMode, currentRule, undefined, pattern, dueDate))
     setView('custom')
   }
 
-  const applyPreset = (preset: PresetKey) => {
-    const values = getPresetValues(preset)
-    onRecurrenceChange(values.repeat_after, values.repeat_mode)
+  const applyPreset = (preset: QuickPreset) => {
+    onRecurrenceChange(presetChange(preset, dueDate, pattern))
     onClose()
   }
 
   const clearRecurrence = () => {
-    onRecurrenceChange(0, 0)
+    onRecurrenceChange({ repeat_after: 0, repeat_mode: 0, pattern: null })
     if (proAvailable && currentRule) {
       void prefs.setRepeatRule(taskId, null)
     }
@@ -98,10 +175,10 @@ export function RecurrencePickerPopover({
   }
 
   const saveCustom = () => {
-    const result = recurrenceFromDraft(draft, proAvailable, currentRule)
-    onRecurrenceChange(result.repeat_after, result.repeat_mode)
+    const { rule, ...change } = recurrenceFromDraft(draft, proAvailable, currentRule, dueDate)
+    onRecurrenceChange(change)
     if (proAvailable) {
-      void prefs.setRepeatRule(taskId, result.rule)
+      void prefs.setRepeatRule(taskId, rule)
     }
     onClose()
   }
@@ -113,7 +190,7 @@ export function RecurrencePickerPopover({
   const stepInterval = (delta: number) => {
     setDraft((prev) => ({
       ...prev,
-      interval: Math.max(1, Math.min(365, Math.round(prev.interval) + delta)),
+      interval: Math.max(1, Math.min(maxDraftInterval(prev), Math.min(maxDraftInterval(prev), Math.round(prev.interval)) + delta)),
     }))
   }
 
@@ -124,15 +201,30 @@ export function RecurrencePickerPopover({
     }))
   }
 
-  const isMonthly = draft.unit === 'months'
-  const effInterval = isMonthly ? 1 : Math.max(1, Math.min(365, Math.round(draft.interval) || 1))
-  const effAnchor = isMonthly ? 'due' : draft.anchor
-  const hasDueDate = dueLocalDateOf(dueDate) !== null
+  const toggleDay = (day: number) => {
+    setDraft((prev) => {
+      const days = prev.days.includes(day) ? prev.days.filter((d) => d !== day) : [...prev.days, day]
+      return days.length > 0 ? { ...prev, days } : prev
+    })
+  }
+
+  const effInterval = Math.max(1, Math.min(maxDraftInterval(draft), Math.round(draft.interval) || 1))
+  const canComplete = completionAllowed(draft)
+  const effAnchor = draftAnchor(draft)
+  const due = dueLocalDateOf(dueDate)
+  const next = draftNextDays(draft, dueDate)
+  const dayText = (day: LocalDate) => {
+    const [year, month, date] = day.split('-').map(Number)
+    const at = new Date(year, month - 1, date)
+    // The next dates are months apart at most, so only a yearly repeat needs the year.
+    return formatWeekdayDate(at, draft.unit === 'years' ? new Date() : at, dateFormat)
+  }
+  const workingWeek = isWorkingWeek(draft.days)
 
   const units: { key: RecurrenceUnit; label: string }[] = [
     { key: 'days', label: t('task.recurrence.unitDay', { count: effInterval }) },
     { key: 'weeks', label: t('task.recurrence.unitWeek', { count: effInterval }) },
-    { key: 'months', label: t('task.recurrence.unitMonth') },
+    { key: 'months', label: t('task.recurrence.unitMonth', { count: effInterval }) },
     { key: 'years', label: t('task.recurrence.unitYear', { count: effInterval }) },
   ]
 
@@ -156,7 +248,7 @@ export function RecurrencePickerPopover({
           </div>
 
           <div role="listbox" aria-label={t('task.recurrence.title')} className="flex flex-col gap-0.5 py-1">
-            {PRESETS.map(({ key, label }) => {
+            {QUICK_PRESETS.map((key) => {
               const selected = activePreset === key
               return (
                 <button
@@ -177,7 +269,7 @@ export function RecurrencePickerPopover({
                     <span className="flex w-4 items-center justify-center text-accent-blue" aria-hidden="true">
                       {selected && <Check className="h-3.5 w-3.5" />}
                     </span>
-                    <span>{t(label)}</span>
+                    <span>{t(PRESET_LABELS[key])}</span>
                   </span>
                   <span
                     className={cn(
@@ -230,8 +322,8 @@ export function RecurrencePickerPopover({
                 {activePreset === 'custom'
                   ? chipLabel
                   : proAvailable
-                    ? t('task.recurrence.customHint')
-                    : t('task.recurrence.customHintBasic')}
+                    ? t('task.recurrence.hintCustom')
+                    : t('task.recurrence.hintCustomBasic')}
               </span>
               <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </span>
@@ -275,32 +367,30 @@ export function RecurrencePickerPopover({
             data-recurrence-summary
           >
             <div>{formatDraftSummary(draft, dueDate, proAvailable, t, locale)}</div>
-            {!hasDueDate && effAnchor === 'due' && (
-              <div className="mt-0.5 text-caption opacity-90">{t('task.recurrence.noDueDateHint')}</div>
+            {next.length > 0 && (
+              <div className="mt-0.5 text-caption" data-recurrence-next>
+                {t('task.recurrence.next', { dates: next.map(dayText).join(' · ') })}
+              </div>
+            )}
+            {next.length > 0 && next[0] !== due && (
+              <div className="mt-0.5 text-caption" data-recurrence-moves>
+                {t(due ? 'task.recurrence.dueMoves' : 'task.recurrence.dueBecomes', { date: dayText(next[0]) })}
+              </div>
+            )}
+            {!due && next.length === 0 && effAnchor === 'due' && (
+              <div className="mt-0.5 text-caption">{t('task.recurrence.noDueDateHint')}</div>
             )}
           </div>
 
-          {/* 1. Frequency row (zero-jump: fixed-width stepper disables in place on Month) */}
+          {/* 1. Frequency row */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-caption uppercase tracking-wider text-text-secondary">
-                {t('task.recurrence.repeatEvery')}
-              </span>
-              <span className="text-caption text-text-secondary">
-                {isMonthly ? t('task.recurrence.fixedMonthly') : ''}
-              </span>
-            </div>
+            <span className="block text-caption uppercase tracking-wider text-text-secondary">
+              {t('task.recurrence.repeatEvery')}
+            </span>
             <div className="flex items-center gap-2">
-              <div
-                aria-disabled={isMonthly}
-                className={cn(
-                  'inline-flex w-[86px] shrink-0 items-center justify-between overflow-hidden rounded-control border border-border bg-bg-page transition-opacity duration-fade-fast',
-                  isMonthly && 'pointer-events-none opacity-40',
-                )}
-              >
+              <div className="inline-flex w-[86px] shrink-0 items-center justify-between overflow-hidden rounded-control border border-border bg-bg-page">
                 <button
                   type="button"
-                  disabled={isMonthly}
                   aria-label={t('task.recurrence.decreaseInterval')}
                   onClick={() => stepInterval(-1)}
                   className="px-2 py-1.5 text-text transition-colors duration-fade-fast hover:bg-bg-hover"
@@ -309,20 +399,18 @@ export function RecurrencePickerPopover({
                 </button>
                 <input
                   type="number"
-                  disabled={isMonthly}
                   aria-label={t('task.recurrence.intervalCount')}
                   min={1}
-                  max={365}
+                  max={maxDraftInterval(draft)}
                   value={effInterval}
                   onChange={(e) => {
                     const parsed = Number(e.target.value)
-                    if (!Number.isNaN(parsed)) updateDraft({ interval: Math.max(1, Math.min(365, Math.round(parsed))) })
+                    if (!Number.isNaN(parsed)) updateDraft({ interval: Math.max(1, Math.min(maxDraftInterval(draft), Math.round(parsed))) })
                   }}
                   className="w-8 bg-transparent py-1 text-center text-meta text-text outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 <button
                   type="button"
-                  disabled={isMonthly}
                   aria-label={t('task.recurrence.increaseInterval')}
                   onClick={() => stepInterval(1)}
                   className="px-2 py-1.5 text-text transition-colors duration-fade-fast hover:bg-bg-hover"
@@ -360,7 +448,117 @@ export function RecurrencePickerPopover({
             </div>
           </div>
 
-          {/* 2. Repeat from (zero-jump: Completion disables in place on Month) */}
+          {/* 2. The set days of a week or a month */}
+          {draft.unit === 'weeks' && (
+            <div className="space-y-2 border-t border-border pt-2.5" data-recurrence-days>
+              <div className="flex items-center justify-between">
+                <span className="text-caption uppercase tracking-wider text-text-secondary">{t('task.recurrence.on')}</span>
+                <ChoiceButton
+                  picked={workingWeek}
+                  label={t('task.recurrence.weekdays')}
+                  onClick={() => updateDraft({ days: [1, 2, 3, 4, 5] })}
+                  className="rounded-full px-2.5 py-0.5 text-caption"
+                />
+              </div>
+              <div
+                role="group"
+                aria-label={t('task.recurrence.on')}
+                className={cn('grid grid-cols-7 gap-1 transition-opacity duration-fade-fast', effAnchor === 'completion' && 'opacity-40')}
+              >
+                {weekdays.map((day) => (
+                  <DayButton
+                    key={day}
+                    picked={draft.days.includes(day)}
+                    label={weekdayName(day, locale, 'short').slice(0, 2)}
+                    name={weekdayName(day, locale)}
+                    onClick={() => toggleDay(day)}
+                    className="h-7"
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {draft.unit === 'months' && (
+            <div className="space-y-2 border-t border-border pt-2.5" data-recurrence-month>
+              <div className="flex items-center gap-3">
+                <span className="text-caption uppercase tracking-wider text-text-secondary">{t('task.recurrence.on')}</span>
+                <div
+                  role="radiogroup"
+                  aria-label={t('task.recurrence.monthDay')}
+                  className="grid flex-1 grid-cols-3 rounded-control border border-border bg-bg-hover p-0.5"
+                >
+                  {MONTH_KINDS.map(({ key, label }) => {
+                    const active = draft.monthKind === key
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => updateDraft({ monthKind: key })}
+                        className={cn(
+                          'whitespace-nowrap rounded-control py-1 text-caption transition-colors duration-fade-fast',
+                          active ? 'bg-bg-card text-accent-blue shadow-sm' : 'text-text-secondary hover:text-text',
+                        )}
+                      >
+                        {t(label)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {draft.monthKind === 'date' && (
+                <>
+                  <div role="group" aria-label={t('task.recurrence.monthDay')} className="grid grid-cols-7 gap-1">
+                    {Array.from({ length: 31 }, (_, n) => n + 1).map((date) => (
+                      <DayButton key={date} picked={draft.monthDate === date} label={String(date)} onClick={() => updateDraft({ monthDate: date })} className="h-[26px]" />
+                    ))}
+                    <DayButton picked={draft.monthDate === -1} label={t('task.recurrence.lastDay')} onClick={() => updateDraft({ monthDate: -1 })} className="col-span-4 h-[26px]" />
+                  </div>
+                  {draft.monthDate > 28 && (
+                    <p className="text-caption text-text-secondary">{t('task.recurrence.shorterMonth')}</p>
+                  )}
+                </>
+              )}
+
+              {draft.monthKind === 'weekday' && (
+                <>
+                  <div className="grid grid-cols-5 gap-1">
+                    {WEEKS_OF_MONTH.map(({ key, label }) => (
+                      <ChoiceButton key={key} picked={draft.monthWeek === key} label={t(label)} onClick={() => updateDraft({ monthWeek: key })} className="h-7" />
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1">
+                    {weekdays.map((day) => (
+                      <DayButton
+                        key={day}
+                        picked={draft.monthWeekday === day}
+                        label={weekdayName(day, locale, 'short').slice(0, 2)}
+                        name={weekdayName(day, locale)}
+                        onClick={() => updateDraft({ monthWeekday: day })}
+                        className="h-7"
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {draft.monthKind === 'working' && (
+                <>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {WORKING_DAYS_OF_MONTH.map(({ key, label }) => (
+                      <ChoiceButton key={key} picked={draft.monthWorking === key} label={t(label)} onClick={() => updateDraft({ monthWorking: key })} className="h-8" />
+                    ))}
+                  </div>
+                  <p className="text-caption text-text-secondary">{t('task.recurrence.workingDayNote')}</p>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* 3. Repeat from: Completion waits in place while there are set days */}
           <div className="space-y-2 border-t border-border pt-2.5">
             <span className="block text-caption uppercase tracking-wider text-text-secondary">
               {t('task.recurrence.repeatFrom')}
@@ -382,29 +580,29 @@ export function RecurrencePickerPopover({
                   {t('task.recurrence.dueDate')}
                 </div>
                 <div className="mt-0.5 text-caption text-text-secondary">
-                  {isMonthly ? t('task.recurrence.sameCalendarDay') : t('task.recurrence.fixedSchedule')}
+                  {t('task.recurrence.fixedSchedule')}
                 </div>
               </button>
 
               <button
                 type="button"
                 role="radio"
-                disabled={isMonthly}
+                disabled={!canComplete}
                 aria-checked={effAnchor === 'completion'}
-                onClick={() => !isMonthly && updateDraft({ anchor: 'completion' })}
+                onClick={() => updateDraft({ anchor: 'completion' })}
                 className={cn(
                   'rounded-control border p-2 text-left transition-colors duration-fade-fast',
                   effAnchor === 'completion'
                     ? 'border-accent-blue bg-bg-selected'
                     : 'border-border bg-bg-page hover:bg-bg-hover',
-                  isMonthly && 'cursor-not-allowed opacity-40 hover:bg-bg-page',
+                  !canComplete && 'cursor-not-allowed opacity-40 hover:bg-bg-page',
                 )}
               >
                 <div className={cn('text-meta', effAnchor === 'completion' ? 'text-accent-blue' : 'text-text')}>
                   {t('task.recurrence.completion')}
                 </div>
                 <div className="mt-0.5 text-caption text-text-secondary">
-                  {isMonthly ? t('task.recurrence.notForMonthly') : t('task.recurrence.afterFinish')}
+                  {canComplete ? t('task.recurrence.afterFinish') : t('task.recurrence.notWithSetDays')}
                 </div>
               </button>
             </div>
@@ -435,7 +633,7 @@ export function RecurrencePickerPopover({
             )}
           </div>
 
-          {/* 3. Pro Ends */}
+          {/* 4. Pro Ends */}
           {proAvailable && (
             <div className="space-y-2 border-t border-border pt-2.5" data-pro-repeat-rule>
               <div className="flex items-center justify-between">

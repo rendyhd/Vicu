@@ -1,12 +1,32 @@
 import type { RepeatRule } from '../../shared/pro/prefs'
-import { isNoDueDate, toLocalDate, type LocalDate } from '../../shared/due-dates'
+import { dateOnlyDue, isNoDueDate, toLocalDate, type LocalDate } from '../../shared/due-dates'
+import {
+  LAST_WORKING_DAY_PATTERN,
+  MAX_PATTERN_EVERY,
+  WEEKDAYS_PATTERN,
+  firstPatternDay,
+  onLocalDay,
+  patternDays,
+  patternRepeat,
+  samePattern,
+  storedPattern,
+  weekdayOf,
+  type RepeatPattern,
+} from '../../shared/repeat-pattern'
+import { ordinalDay, patternLabel, patternSentence } from './pattern-words'
 import { t as defaultT, type TranslationKey } from '../../shared/i18n'
 
 export const RECURRENCE_DAY = 86_400
 export const RECURRENCE_WEEK = 7 * RECURRENCE_DAY
 export const RECURRENCE_YEAR = 365 * RECURRENCE_DAY
 
+export { ordinalDay }
+
 export type RecurrencePreset = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom' | 'none'
+/** The rows of the quick list, in its order (cross-app semantics 27.6). */
+export const QUICK_PRESETS = ['daily', 'weekdays', 'weekly', 'monthly', 'lastWorking', 'yearly'] as const
+export type QuickPreset = (typeof QUICK_PRESETS)[number]
+export type MonthDayKind = 'date' | 'weekday' | 'working'
 export type RecurrenceUnit = 'days' | 'weeks' | 'months' | 'years'
 export type RecurrenceAnchor = 'due' | 'completion'
 export type RecurrenceEndKind = 'never' | 'until' | 'count'
@@ -16,12 +36,30 @@ export interface RecurrenceValues {
   repeat_mode: number
 }
 
+/** What a picker hands back: the plain repeat, the pattern beside it, and the due date when it moves. */
+export interface RecurrenceChange extends RecurrenceValues {
+  /** The set days to store (section 27), or null when the plain repeat says it all. */
+  pattern: RepeatPattern | null
+  /** The due date on the first of the set days, when the task's own is not one of them. */
+  due_date?: string
+}
+
 export interface RecurrenceDraft {
-  /** 1..365; preserved even while `unit === 'months'` so switching back restores it. */
   interval: number
   unit: RecurrenceUnit
-  /** Preserved even while `unit === 'months'` so switching back restores it. */
+  /** Kept while the set days rule "completion" out (see `draftAnchor`), so switching back restores it. */
   anchor: RecurrenceAnchor
+  /** The weekdays of a week repeat, 0 Sunday to 6 Saturday; never empty. */
+  days: number[]
+  /** Which of the three ways a month repeat names its day, and the choice in each. */
+  monthKind: MonthDayKind
+  /** 1..31, or -1 for the last day. */
+  monthDate: number
+  /** 1..4, or -1 for the last one. */
+  monthWeek: number
+  monthWeekday: number
+  /** 1 first, -1 last. */
+  monthWorking: number
   ends: RecurrenceEndKind
   /** Local `YYYY-MM-DD`. */
   until: string
@@ -66,11 +104,59 @@ export function detectPickerPreset(
   repeatMode: number,
   rule: RepeatRule | null | undefined = null,
   proOn = false,
-): RecurrencePreset {
+  pattern: RepeatPattern | null = null,
+): RecurrencePreset | QuickPreset {
   const base = detectRecurrencePreset(repeatAfter, repeatMode)
   if (base === 'none') return 'none'
   if (proOn && hasActiveProRepeatRule(rule)) return 'custom'
-  return base
+  if (!pattern) return base
+  if (samePattern(pattern, WEEKDAYS_PATTERN)) return 'weekdays'
+  if (samePattern(pattern, LAST_WORKING_DAY_PATTERN)) return 'lastWorking'
+  return isMonthlyOnDate(pattern) ? 'monthly' : 'custom'
+}
+
+/** Every month on the 29th, 30th or 31st: the Monthly row, with a pattern for the shorter months. */
+function isMonthlyOnDate(pattern: RepeatPattern | null): pattern is Extract<RepeatPattern, { kind: 'monthly-date' }> {
+  return pattern?.kind === 'monthly-date' && pattern.every === 1 && pattern.date > 0
+}
+
+/** The change a row of the quick list makes for a task due on `dueDate`. */
+export function presetChange(
+  preset: QuickPreset,
+  dueDate: string | null | undefined,
+  current: RepeatPattern | null = null,
+  now: Date = new Date(),
+): RecurrenceChange {
+  switch (preset) {
+    case 'weekdays':
+      return patternChange(WEEKDAYS_PATTERN, dueDate, now)
+    case 'lastWorking':
+      return patternChange(LAST_WORKING_DAY_PATTERN, dueDate, now)
+    case 'monthly': {
+      // "Monthly" on the 31st stays on the 31st while February holds the task on the 28th.
+      if (isMonthlyOnDate(current)) return { ...getPresetValues('monthly'), pattern: current }
+      const due = dueLocalDateOf(dueDate)
+      return due
+        ? patternChange({ kind: 'monthly-date', every: 1, date: Number(due.slice(8)) }, dueDate, now)
+        : { ...getPresetValues('monthly'), pattern: null }
+    }
+    default:
+      return { ...getPresetValues(preset), pattern: null }
+  }
+}
+
+/** Picking `pattern`: its plain repeat, and the due date on its first day when it is not on one (section 27.3). */
+function patternChange(pattern: RepeatPattern, dueDate: string | null | undefined, now: Date): RecurrenceChange {
+  const { repeat_after, repeat_mode } = patternRepeat(pattern)
+  const due_date = movedDue(pattern, dueDate, now)
+  return { repeat_after, repeat_mode, pattern: storedPattern(pattern), ...(due_date ? { due_date } : {}) }
+}
+
+function movedDue(pattern: RepeatPattern, dueDate: string | null | undefined, now: Date): string | null {
+  const due = dueLocalDateOf(dueDate)
+  const first = firstPatternDay(pattern, due ?? toLocalDate(now))
+  if (!due) return dateOnlyDue(first)
+  return first === due ? null : onLocalDay(new Date(dueDate as string), first).toISOString()
 }
 
 export function formatRecurrenceLabel(repeatAfter: number, repeatMode: number): string {
@@ -93,11 +179,14 @@ export function formatRecurrenceChipLabel(
   translate: TranslateFn = defaultT,
   locale = 'en-US',
   todayLocalDate: LocalDate = toLocalDate(new Date()),
+  pattern: RepeatPattern | null = null,
 ): string {
   if (repeatAfter === 0 && repeatMode === 0) return ''
 
   let base: string
-  if (repeatMode === 1) {
+  if (pattern) {
+    base = patternLabel(pattern, translate, locale)
+  } else if (repeatMode === 1) {
     base = translate('task.recurrence.monthly')
   } else if (repeatAfter === RECURRENCE_DAY) {
     base = translate('task.recurrence.daily')
@@ -157,85 +246,122 @@ export function defaultUntilDate(todayLocalDate: LocalDate = toLocalDate(new Dat
   return `${String(targetYear).padStart(4, '0')}-${String(targetMonthIndex + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`
 }
 
+/** The draft of the Custom screen. The set days start on the due day (today without one). */
 export function draftFromRecurrence(
   repeatAfter: number,
   repeatMode: number,
   rule: RepeatRule | null | undefined = null,
   todayLocalDate: LocalDate = toLocalDate(new Date()),
+  pattern: RepeatPattern | null = null,
+  dueDate: string | null | undefined = null,
 ): RecurrenceDraft {
-  const ends: RecurrenceEndKind = rule?.until ? 'until' : rule?.count ? 'count' : 'never'
-  const until = rule?.until ?? defaultUntilDate(todayLocalDate)
-  const count = rule?.count ?? 5
-  const catchUp = rule?.catch_up === true
+  const day = dueLocalDateOf(dueDate) ?? todayLocalDate
+  const date = Number(day.slice(8))
+  const draft: RecurrenceDraft = {
+    interval: 1,
+    unit: 'weeks',
+    anchor: repeatMode === 2 ? 'completion' : 'due',
+    days: [weekdayOf(day)],
+    monthKind: 'date',
+    monthDate: date,
+    monthWeek: date > 28 ? -1 : Math.ceil(date / 7),
+    monthWeekday: weekdayOf(day),
+    monthWorking: -1,
+    ends: rule?.until ? 'until' : rule?.count ? 'count' : 'never',
+    until: rule?.until ?? defaultUntilDate(todayLocalDate),
+    count: rule?.count ?? 5,
+    catchUp: rule?.catch_up === true,
+  }
+  switch (pattern?.kind) {
+    case 'weekly':
+      return { ...draft, unit: 'weeks', interval: pattern.every, days: pattern.days }
+    case 'monthly-date':
+      return { ...draft, unit: 'months', interval: pattern.every, monthKind: 'date', monthDate: pattern.date }
+    case 'monthly-weekday':
+      return { ...draft, unit: 'months', interval: pattern.every, monthKind: 'weekday', monthWeek: pattern.week, monthWeekday: pattern.weekday }
+    case 'monthly-working':
+      return { ...draft, unit: 'months', interval: pattern.every, monthKind: 'working', monthWorking: pattern.day }
+  }
+  if (repeatMode === 1) return { ...draft, unit: 'months' }
+  if (repeatAfter <= 0) return draft
+  for (const [unit, seconds] of [['years', RECURRENCE_YEAR], ['weeks', RECURRENCE_WEEK]] as const) {
+    if (repeatAfter % seconds === 0) return { ...draft, unit, interval: clamp(repeatAfter / seconds, 1, 365) }
+  }
+  return { ...draft, unit: 'days', interval: clamp(Math.round(repeatAfter / RECURRENCE_DAY), 1, 365) }
+}
 
-  if (repeatMode === 1) {
-    return { interval: 1, unit: 'months', anchor: 'due', ends, until, count, catchUp }
-  }
-  if (repeatAfter <= 0) {
-    return { interval: 1, unit: 'weeks', anchor: 'due', ends, until, count, catchUp }
-  }
+/** The longest interval the draft can have: a pattern holds up to 99, a plain repeat up to 365. */
+export function maxDraftInterval(draft: Pick<RecurrenceDraft, 'unit' | 'days'>): number {
+  return draft.unit === 'months' || (draft.unit === 'weeks' && draft.days.length > 1) ? MAX_PATTERN_EVERY : 365
+}
 
-  const anchor: RecurrenceAnchor = repeatMode === 2 ? 'completion' : 'due'
-  if (repeatAfter >= RECURRENCE_YEAR && repeatAfter % RECURRENCE_YEAR === 0) {
-    return {
-      interval: clamp(repeatAfter / RECURRENCE_YEAR, 1, 365),
-      unit: 'years',
-      anchor,
-      ends,
-      until,
-      count,
-      catchUp,
-    }
+const draftInterval = (draft: RecurrenceDraft): number => clamp(Math.round(draft.interval), 1, maxDraftInterval(draft))
+
+/** Repeating from the completion has no set days: not for months, nor for more than one weekday (27.6). */
+export function completionAllowed(draft: Pick<RecurrenceDraft, 'unit' | 'days'>): boolean {
+  return draft.unit !== 'months' && !(draft.unit === 'weeks' && draft.days.length > 1)
+}
+
+/** Where the draft repeats from, with a kept "completion" left out while it is not offered. */
+export function draftAnchor(draft: RecurrenceDraft): RecurrenceAnchor {
+  return completionAllowed(draft) ? draft.anchor : 'due'
+}
+
+/** The set days of a week or month draft, or null (days, years, from the completion). */
+export function draftPattern(draft: RecurrenceDraft): RepeatPattern | null {
+  if (draftAnchor(draft) === 'completion') return null
+  const every = draftInterval(draft)
+  if (draft.unit === 'weeks') return { kind: 'weekly', every, days: [...draft.days].sort((a, b) => a - b) }
+  if (draft.unit !== 'months') return null
+  switch (draft.monthKind) {
+    case 'date':
+      return { kind: 'monthly-date', every, date: draft.monthDate }
+    case 'weekday':
+      return { kind: 'monthly-weekday', every, week: draft.monthWeek, weekday: draft.monthWeekday }
+    case 'working':
+      return { kind: 'monthly-working', every, day: draft.monthWorking }
   }
-  if (repeatAfter >= RECURRENCE_WEEK && repeatAfter % RECURRENCE_WEEK === 0) {
-    return {
-      interval: clamp(repeatAfter / RECURRENCE_WEEK, 1, 365),
-      unit: 'weeks',
-      anchor,
-      ends,
-      until,
-      count,
-      catchUp,
-    }
-  }
-  return {
-    interval: clamp(Math.round(repeatAfter / RECURRENCE_DAY), 1, 365),
-    unit: 'days',
-    anchor,
-    ends,
-    until,
-    count,
-    catchUp,
-  }
+}
+
+/** The first three days a draft comes to (its first day included); none from the completion or without a day to count from. */
+export function draftNextDays(draft: RecurrenceDraft, dueDate: string | null | undefined, todayLocalDate: LocalDate = toLocalDate(new Date())): LocalDate[] {
+  const due = dueLocalDateOf(dueDate)
+  const pattern = draftPattern(draft)
+  if (pattern) return patternDays(pattern, due ?? todayLocalDate, 3)
+  if (!due || draftAnchor(draft) === 'completion') return []
+  const step = draftInterval(draft) * (draft.unit === 'years' ? 365 : 1)
+  const [year, month, day] = due.split('-').map(Number)
+  return [0, 1, 2].map((n) => toLocalDate(new Date(year, month - 1, day + n * step)))
 }
 
 export function recurrenceFromDraft(
   draft: RecurrenceDraft,
   proOn: boolean,
   existingRule?: RepeatRule | null,
-): RecurrenceValues & { rule: RepeatRule | null } {
-  const isMonthly = draft.unit === 'months'
-  const effInterval = isMonthly ? 1 : clamp(Math.round(draft.interval), 1, 365)
-  const effAnchor: RecurrenceAnchor = isMonthly ? 'due' : draft.anchor
-
-  const repeat_after = isMonthly
-    ? 0
-    : effInterval *
-      (draft.unit === 'years' ? RECURRENCE_YEAR : draft.unit === 'weeks' ? RECURRENCE_WEEK : RECURRENCE_DAY)
-  const repeat_mode = isMonthly ? 1 : effAnchor === 'completion' ? 2 : 0
-
-  if (!proOn) return { repeat_after, repeat_mode, rule: existingRule ?? null }
+  dueDate: string | null | undefined = null,
+  now: Date = new Date(),
+): RecurrenceChange & { rule: RepeatRule | null } {
+  const anchor = draftAnchor(draft)
+  const pattern = draftPattern(draft)
+  const change: RecurrenceChange = pattern
+    ? patternChange(pattern, dueDate, now)
+    : {
+        repeat_after: draftInterval(draft) * (draft.unit === 'years' ? RECURRENCE_YEAR : draft.unit === 'weeks' ? RECURRENCE_WEEK : RECURRENCE_DAY),
+        repeat_mode: anchor === 'completion' ? 2 : 0,
+        pattern: null,
+      }
+  if (!proOn) return { ...change, rule: existingRule ?? null }
 
   const rule = buildCleanRepeatRule(
     {
       ends: draft.ends,
       until: draft.until,
       count: draft.count,
-      catchUp: effAnchor === 'due' && draft.catchUp,
+      catchUp: anchor === 'due' && draft.catchUp,
     },
     existingRule,
   )
-  return { repeat_after, repeat_mode, rule }
+  return { ...change, rule }
 }
 
 /** Builds a clean synced Pro RepeatRule, preserving unknown fields if present, or returns null when empty. */
@@ -278,22 +404,6 @@ function localNoon(localDate: LocalDate): Date | null {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0, 0)
 }
 
-export function ordinalDay(day: number, locale = 'en-US'): string {
-  if (!locale.toLowerCase().startsWith('en')) return String(day)
-  const mod100 = day % 100
-  if (mod100 >= 11 && mod100 <= 13) return `${day}th`
-  switch (day % 10) {
-    case 1:
-      return `${day}st`
-    case 2:
-      return `${day}nd`
-    case 3:
-      return `${day}rd`
-    default:
-      return `${day}th`
-  }
-}
-
 export function formatLocalMonthDay(
   localDate: LocalDate,
   locale = 'en-US',
@@ -305,34 +415,35 @@ export function formatLocalMonthDay(
   return new Intl.DateTimeFormat(locale, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }).format(date)
 }
 
-export interface PresetHints {
-  daily: string
-  weekly: string
-  monthly: string
-  yearly: string
-}
+export type PresetHints = Record<QuickPreset, string>
 
 export function formatPresetHints(
   dueDate: string | null | undefined,
   translate: TranslateFn = defaultT,
   locale = 'en-US',
+  pattern: RepeatPattern | null = null,
 ): PresetHints {
   const local = dueLocalDateOf(dueDate)
   const noon = local ? localNoon(local) : null
+  const fixed = {
+    daily: translate('task.recurrence.hintDaily'),
+    weekdays: translate('task.recurrence.hintWeekdays'),
+    lastWorking: translate('task.recurrence.hintEveryMonth'),
+  }
   if (!noon) {
     return {
-      daily: translate('task.recurrence.hintDaily'),
+      ...fixed,
       weekly: translate('task.recurrence.hintWeekly'),
       monthly: translate('task.recurrence.hintMonthly'),
       yearly: translate('task.recurrence.hintYearly'),
     }
   }
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(noon)
-  const monthDay = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(noon)
+  const monthDay = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }).format(noon)
   return {
-    daily: translate('task.recurrence.hintDaily'),
+    ...fixed,
     weekly: translate('task.recurrence.hintWeeklyDay', { weekday }),
-    monthly: translate('task.recurrence.hintMonthlyDay', { day: ordinalDay(noon.getDate(), locale) }),
+    monthly: translate('task.recurrence.hintMonthlyDay', { day: ordinalDay(isMonthlyOnDate(pattern) ? pattern.date : noon.getDate(), locale) }),
     yearly: monthDay,
   }
 }
@@ -345,9 +456,9 @@ export function formatDraftSummary(
   locale = 'en-US',
   todayLocalDate: LocalDate = toLocalDate(new Date()),
 ): string {
-  const isMonthly = draft.unit === 'months'
-  const effInterval = isMonthly ? 1 : clamp(Math.round(draft.interval), 1, 365)
-  const effAnchor: RecurrenceAnchor = isMonthly ? 'due' : draft.anchor
+  const effInterval = draftInterval(draft)
+  const effAnchor = draftAnchor(draft)
+  const pattern = draftPattern(draft)
   const local = dueLocalDateOf(dueDate)
   const noon = local ? localNoon(local) : null
 
@@ -362,28 +473,15 @@ export function formatDraftSummary(
     sentence = translate('task.recurrence.summaryFromCompletion', { interval })
   } else {
     let frequency: string
-    if (isMonthly) {
-      frequency = noon
-        ? translate('task.recurrence.summaryEveryMonthOn', { day: ordinalDay(noon.getDate(), locale) })
-        : translate('task.recurrence.summaryEveryMonth')
+    if (pattern) {
+      frequency = patternSentence(pattern, translate, locale)
     } else if (draft.unit === 'days') {
       frequency = effInterval === 1
         ? translate('task.recurrence.summaryEveryDay')
         : translate('task.recurrence.summaryEveryDays', { count: effInterval })
-    } else if (draft.unit === 'weeks') {
-      if (noon) {
-        const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(noon)
-        frequency = effInterval === 1
-          ? translate('task.recurrence.summaryEveryWeekOn', { weekday })
-          : translate('task.recurrence.summaryEveryWeeksOn', { count: effInterval, weekday })
-      } else {
-        frequency = effInterval === 1
-          ? translate('task.recurrence.summaryEveryWeek')
-          : translate('task.recurrence.summaryEveryWeeks', { count: effInterval })
-      }
     } else {
       if (noon && effInterval === 1) {
-        const monthDay = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(noon)
+        const monthDay = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }).format(noon)
         frequency = translate('task.recurrence.summaryEveryYearOn', { date: monthDay })
       } else {
         frequency = effInterval === 1
@@ -409,7 +507,7 @@ export function formatDraftSummary(
     }
   }
 
-  return `${sentence}.`
+  return sentence
 }
 
 function clamp(value: number, min: number, max: number): number {

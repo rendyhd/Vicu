@@ -6,10 +6,12 @@ import {
   encodeTemplate,
   isTemplateTooLarge,
   MAX_TEMPLATE_BYTES,
+  patternOfTemplate,
   readTemplate,
   readTemplates,
   relativeReminders,
   templateDueDate,
+  templateTaskDue,
   templateKey,
   templateProject,
   withSubtaskTitles,
@@ -101,6 +103,17 @@ describe('taskTemplates (contract section 18)', () => {
   it('an edit keeps the subtasks it kept by title', () => {
     const kept = { title: 'Pack', subtasks: [{ title: 'Socks' }] }
     expect(withSubtaskTitles([{ title: 'Book' }, kept], ['Pack', 'New'])).toEqual([kept, { title: 'New' }])
+  })
+
+  it('keeps the set days of a repeat and makes the task due on one of them (section 27)', () => {
+    const repeat_pattern = { kind: 'monthly-working' as const, every: 1, day: -1 }
+    const due_date = new Date(2026, 11, 31, 23, 59, 59).toISOString()
+    const template = captureTemplate({ title: 'Expenses', due_date, repeat_mode: 1, repeat_pattern }, '2026-12-28')
+    expect(template).toEqual({ title: 'Expenses', due: { days: 3 }, repeat_mode: 1, repeat_pattern })
+    expect(patternOfTemplate(template)).toEqual(repeat_pattern)
+    expect(templateTaskDue(template, '2027-01-11')).toBe(new Date(2027, 0, 29, 23, 59, 59).toISOString())
+    // A repeat changed since is what counts.
+    expect(patternOfTemplate({ ...template, repeat_mode: 0, repeat_after: 86400 })).toBeNull()
   })
 
   it('refuses a template that is too large', () => {

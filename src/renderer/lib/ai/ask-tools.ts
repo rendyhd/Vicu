@@ -17,6 +17,7 @@ import { combineLogbookClauses, standaloneProjectIds, standaloneProjectKey } fro
 import { topLevelCategoryLookup } from '../../../shared/project-categories'
 import { resolveTaskOrder, sortTasksByOrder, type TaskOrderKey } from '../../../shared/task-order'
 import { ANYTIME_EXCLUDE_DATED_KEY, locationReminderKey, readAnytimeExcludeDated, readLocationReminderPref } from '../../../shared/synced-prefs'
+import { patternOfTask, patternText, type RepeatPattern } from '../../../shared/repeat-pattern'
 import { parseReviewFooter, computeStatus } from '../review-metadata'
 import type { Task, TaskQueryParams } from '../vikunja-types'
 import { isVisibleTask, notesPlainText, summariseTask, type TaskSummary } from './task-summary'
@@ -302,7 +303,8 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
 const DAY = 86400
 const WEEK = 7 * DAY
 
-export function repeatText(task: Pick<Task, 'repeat_after' | 'repeat_mode'>): string | null {
+export function repeatText(task: Pick<Task, 'repeat_after' | 'repeat_mode'>, pattern: RepeatPattern | null = null): string | null {
+  if (pattern) return patternText(pattern)
   if (task.repeat_mode === 1) return 'every month'
   const after = task.repeat_after ?? 0
   if (after <= 0) return null
@@ -329,7 +331,7 @@ export async function getTask(args: Args, ctx: ToolContext): Promise<unknown> {
       .map((reminder) => reminder.reminder)
       .filter((value) => value && !Number.isNaN(Date.parse(value)))
       .map((value) => localDateTimeOf(new Date(value)).slice(0, 16)),
-    repeat: repeatText(task),
+    repeat: repeatText(task, patternOfTask(ctx.syncedValues, task)),
   }
 }
 

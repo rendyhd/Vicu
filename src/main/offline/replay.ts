@@ -9,10 +9,11 @@ import { isQueueableFailure } from '../../shared/error-classify'
 import { classifyReplayFailure, refusedWhileSignedIn, type ReplayDecision } from './classify'
 import { planTaskUpdate } from './notes-save-step'
 import { createFields, type OfflineQueue } from './queue'
-import { hasTaskId, type QueuedAction } from './types'
+import { sendTaskUpdate, type RepeatServices, type SendAttempt } from './task-update-send'
+import { hasTaskId, type QueuedAction, type UpdateAction } from './types'
 
 /** The slice of the Vikunja client the replay needs. Tests pass fakes. */
-export interface ReplayApi {
+export interface ReplayApi extends RepeatServices {
   createTask(projectId: number, payload: Record<string, unknown>): Promise<ApiResult<unknown>>
   updateTask(id: number, patch: Record<string, unknown>): Promise<ApiResult<unknown>>
   deleteTask(id: number): Promise<ApiResult<unknown>>
@@ -45,6 +46,8 @@ export interface ReplayApi {
    * answered 403: `works` means only that change was refused (C-2). Without it a 403 stops the replay.
    */
   connectionState?(): Promise<'works' | 'refused' | 'unknown'>
+  /** A task made offline has its real id, before anything else queued for it is sent. */
+  taskCreated?(tempId: number, realId: number): void
 }
 
 /** Replays that stop on the same action with an error that is neither network nor auth, before it is moved to the failed log. */
@@ -129,7 +132,10 @@ export async function replayQueue(queue: OfflineQueue, api: ReplayApi): Promise<
 
         if (step.kind === 'ok') {
           await queue.completeAction(action.id, { realId: step.realId, adopted: step.adopted })
-          if (action.type === 'create' && step.realId !== undefined) idMap[String(action.tempId)] = step.realId
+          if (action.type === 'create' && step.realId !== undefined) {
+            idMap[String(action.tempId)] = step.realId
+            api.taskCreated?.(action.tempId, step.realId)
+          }
           if (step.notesMerged !== undefined && !notesMerged.includes(step.notesMerged)) notesMerged.push(step.notesMerged)
           applied++
           queue.setAuthProblem(null)
@@ -144,6 +150,7 @@ export async function replayQueue(queue: OfflineQueue, api: ReplayApi): Promise<
             applied++
           } else if (decision.kind === 'drop') {
             console.warn(`[offline-queue] ${action.type} ${action.id} rejected: ${step.failure.error}`)
+            await turnRepeatOn(queue, api, action.id)
             await queue.failAction(action.id, { ...step.failure, reason: decision.reason })
           } else {
             if (decision.why === 'auth') queue.setAuthProblem(step.failure.error)
@@ -161,6 +168,7 @@ export async function replayQueue(queue: OfflineQueue, api: ReplayApi): Promise<
               // replays, then surface it instead of blocking the queue for ever.
               const attempts = await queue.recordAttempt(action.id)
               if (attempts >= MAX_UNKNOWN_ATTEMPTS) {
+                await turnRepeatOn(queue, api, action.id)
                 await queue.failAction(action.id, { ...step.failure, reason: 'gave-up' })
                 continue
               }
@@ -239,26 +247,8 @@ async function sendAction(queue: OfflineQueue, api: ReplayApi, action: QueuedAct
   }
 
   switch (action.type) {
-    case 'update': {
-      // A queued completion of a repeating task goes out only while the server still holds the
-      // occurrence it completed (cross-app semantics 7.5); a queued notes edit keeps both versions
-      // when the server's notes changed since its base (description format, "Notes changed in two
-      // places"). A read that fails on the network waits like the change.
-      const plan = await planTaskUpdate(
-        action.patch,
-        {
-          ...(action.completedDue !== undefined ? { completedDue: action.completedDue } : {}),
-          ...(action.baseDescription !== undefined ? { baseDescription: action.baseDescription } : {}),
-        },
-        () => api.fetchTaskById(taskId)
-      )
-      if (plan.kind === 'failed') return fail(plan.failure)
-      if (plan.kind === 'answer') return { kind: 'ok' }
-      if (!queue.isQueued(action.id)) return { kind: 'cancelled' }
-      const result = await api.updateTask(taskId, plan.patch)
-      if (!result.success) return fail(result)
-      return plan.notesMerged ? { kind: 'ok', notesMerged: taskId } : { kind: 'ok' }
-    }
+    case 'update':
+      return sendUpdate(queue, api, action, taskId)
     case 'delete': {
       const result = await api.deleteTask(taskId)
       return result.success ? { kind: 'ok' } : fail(result)
@@ -324,6 +314,56 @@ async function sendAction(queue: OfflineQueue, api: ReplayApi, action: QueuedAct
       return result.success ? { kind: 'ok' } : fail(result)
     }
   }
+}
+
+/**
+ * A queued completion of a repeating task goes out only while the server still holds the occurrence
+ * it completed (cross-app semantics 7.5), follows its set days (27.4) and Pro's repeat rule (21.13),
+ * and a queued Undo of one puts back what it changed; a queued notes edit keeps both versions when
+ * the server's notes changed since its base (description format, "Notes changed in two places"). A
+ * read that fails on the network waits like the change.
+ */
+async function sendUpdate(queue: OfflineQueue, api: ReplayApi, action: UpdateAction, taskId: number): Promise<Step> {
+  const { patch, completedDue, baseDescription, unanswered, repeatOff } = action
+  const plan = await planTaskUpdate(
+    patch,
+    {
+      ...(completedDue !== undefined ? { completedDue } : {}),
+      ...(baseDescription !== undefined ? { baseDescription } : {}),
+      ...(patch.done === true ? { pattern: api.repeatPattern?.(taskId), rule: api.repeatRules?.of(taskId), unanswered, repeatOff } : {}),
+      // Without one of its own it was queued behind the completion it undoes, which was just sent.
+      ...(patch.done === false ? { undo: action.repeatUndo ?? api.completedRepeats?.of(taskId) } : {}),
+    },
+    () => api.fetchTaskById(taskId)
+  )
+  if (plan.kind === 'failed') return fail(plan.failure)
+  if (plan.kind === 'answer' && !plan.completion && !plan.undo) return { kind: 'ok' }
+  if (!queue.isQueued(action.id)) return { kind: 'cancelled' }
+
+  const attempt: SendAttempt = { unanswered, repeatOff }
+  const sent = await sendTaskUpdate(api, taskId, plan, attempt)
+  if (!sent.result.success) {
+    // The next run has to know that the repeat is off, or that the completion may have arrived.
+    if (attempt.unanswered !== unanswered || attempt.repeatOff !== repeatOff) {
+      await queue.patchAction(action.id, { unanswered: attempt.unanswered, repeatOff: attempt.repeatOff })
+    }
+    return fail(sent.result)
+  }
+  if (sent.unsent) {
+    // The completion is on the server and only the move to a day that is not past waits: it takes
+    // the completion's place, ahead of whatever was queued for the task since.
+    await queue.patchAction(action.id, { patch: sent.unsent, completedDue: undefined, baseDescription: undefined, unanswered: undefined, repeatOff: undefined })
+    return fail(sent.unsentFailure)
+  }
+  return plan.kind === 'send' && plan.notesMerged ? { kind: 'ok', notesMerged: taskId } : { kind: 'ok' }
+}
+
+/** A completion that will not go out after all had turned the repeat off: the task stays as it was. */
+async function turnRepeatOn(queue: OfflineQueue, api: ReplayApi, actionId: string): Promise<void> {
+  const action = queue.getAction(actionId)
+  if (action?.type !== 'update' || !action.repeatOff) return
+  const result = await api.updateTask(action.taskId, { ...action.repeatOff })
+  if (result.success) await queue.patchAction(actionId, { repeatOff: undefined })
 }
 
 /** Find a label by title (case-insensitive), creating it when it does not exist yet. */

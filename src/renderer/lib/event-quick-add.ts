@@ -2,6 +2,7 @@ import { parse, type ParsedRecurrence, type ParserConfig } from './task-parser'
 import { findForPhrases } from './task-parser/extract-length'
 import { toLocalDate, type LocalDate } from '../../shared/due-dates'
 import { MAX_EVENT_MINUTES, type EventRepeat, type Weekday } from '../../shared/plan-events'
+import type { RepeatPattern } from '../../shared/repeat-pattern'
 import { minutesOfDay } from '../../shared/time-blocks'
 
 // Quick-add text for a new Event (calendar plan, phase 1): "Manager call every Tue 10:00 for 30m"
@@ -50,13 +51,21 @@ function weekdayOf(day: LocalDate): Weekday {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay() as Weekday
 }
 
+/** Set days (cross-app semantics section 27) as an Event's rule; null for a working day and the last day, which Events do not have. */
+function eventRepeatOf(pattern: RepeatPattern): EventRepeat | null {
+  if (pattern.kind === 'monthly-working' || (pattern.kind === 'monthly-date' && pattern.date === -1)) return null
+  return pattern as EventRepeat
+}
+
 /**
  * The parser's repeat as an Event's rule on its first day `day`: every n days, weeks (on the day's
- * weekday), months (on the day's date) or years. Null when the interval is outside 1 to 99.
+ * weekday), months (on the day's date) or years, or the set days the text names. Null when the
+ * interval is outside 1 to 99, and for days an Event cannot repeat on.
  */
 export function repeatFromParsed(recurrence: ParsedRecurrence, day: LocalDate): EventRepeat | null {
   const every = recurrence.interval
   if (!Number.isInteger(every) || every < 1 || every > 99) return null
+  if (recurrence.pattern) return eventRepeatOf(recurrence.pattern)
   switch (recurrence.unit) {
     case 'day':
       return { kind: 'daily', every }
@@ -84,7 +93,12 @@ export function readEventText(text: string, options: { day: LocalDate; reference
     return before
   })
 
-  const result = parse(input, { ...EVENT_PARSER, locale: options.locale }, options.reference)
+  const config = { ...EVENT_PARSER, locale: options.locale }
+  let result = parse(input, config, options.reference)
+  // Days an Event cannot repeat on are not read, so the words stay in the title.
+  if (result.recurrence?.pattern && !eventRepeatOf(result.recurrence.pattern)) {
+    result = parse(input, { ...config, suppressTypes: [...(config.suppressTypes ?? []), 'recurrence'] }, options.reference)
+  }
   let title = result.title
   const start = result.block?.start ?? (result.dueHasTime ? result.dueDate : null)
   const day = result.block ? toLocalDate(result.block.start) : result.dueDate ? toLocalDate(result.dueDate) : null

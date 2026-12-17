@@ -80,6 +80,15 @@ A lone `!` at the start or end makes a task due today: `Buy milk !` or `! buy mi
 | `every 3 days`, `every 2 weeks` | Every N days, weeks, months or years |
 | `biweekly`, `fortnightly` | Every 2 weeks |
 | `every monday` | Every week, and the due date is the next Monday. A time after it applies: `every monday 10am`. `every mon` works too. |
+| `every weekday` | Monday to Friday |
+| `every mon and thu` | Every week on those days |
+| `every 2 weeks on friday`, `every 2 weeks on weekdays` | Every N weeks on those days |
+| `every first monday`, `every last friday` | That weekday of every month. `first` to `fourth`, or `last`. |
+| `every last working day`, `every first working day` | The last (or first) day of every month from Monday to Friday. Public holidays are not skipped. |
+| `every 15th of the month`, `every last day of the month` | That day of every month |
+| `every 2 months on the 15th`, `every 3 months on the last working day` | Every N months on that day |
+
+A repeat on set days also gives the due date: the first such day, today included. Completing the task in Vicu moves it to the next one.
 
 `daily`, `weekly` and the other one-word forms count only as the last word. "Water plants daily" repeats. "Weekly standup" and "Daily review tomorrow" do not, because the word describes the task.
 

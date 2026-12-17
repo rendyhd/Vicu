@@ -13,6 +13,7 @@ import { canonicalJson, isOwnTask } from '../shared/hidden-tasks'
 import { TEMPLATE_KEY_PREFIX, readTemplate } from '../shared/task-templates'
 import { DEFAULT_WEEK_START, WEEK_START_KEY, readWeekStart, setWeekStart } from '../shared/week-start'
 import { EVENT_KEY_PREFIX, readPlanEvent } from '../shared/plan-events'
+import { readRepeatPattern, repeatPatternKey, taskIdOfPatternKey, type RepeatPattern } from '../shared/repeat-pattern'
 import { readSubtaskDone } from '../shared/subtask-order'
 import { PRO_AREA_KEY, readProArea } from '../shared/pro/settings'
 import { WORK_LABEL_KEY, isWorkProArea, isWritableWorkValue, workProjectIdOfKey } from '../shared/work-scope'
@@ -95,6 +96,7 @@ function ensureState(config: AppConfig): PrefsState {
     document: emptySyncedPrefs(),
     dirty: false,
     ...(current?.moved ? { moved: true } : {}),
+    ...(current?.pending_patterns ? { pending_patterns: current.pending_patterns } : {}),
   }
   return config.synced_prefs_sync
 }
@@ -117,7 +119,10 @@ function sendToWindows(channel: string, payload: unknown): void {
 }
 
 function snapshotOf(config: AppConfig): SyncedPrefsSnapshot {
-  const values = syncedPrefValues(ensureState(config).document)
+  const state = ensureState(config)
+  const values = syncedPrefValues(state.document)
+  // The patterns of tasks that are not on the server yet read like any other (section 27.6).
+  for (const [tempId, pattern] of Object.entries(state.pending_patterns ?? {})) values[repeatPatternKey(Number(tempId))] = pattern
   // The week helpers of this process follow the setting (section 2.1): the Quick View's lists.
   setWeekStart(readWeekStart(values[WEEK_START_KEY]))
   return {
@@ -313,7 +318,53 @@ export function isWritablePref(key: unknown, value: unknown): key is string {
   // A 90-day plan (contract 21.20): its two days, in order; other fields are kept as they are.
   if (idOfProKey(key, PROJECT_PLAN_KEY_PREFIX) !== null) return value === null || readPlan(value) !== null
   if (idOfProKey(key, REPEAT_RULE_KEY_PREFIX) !== null) return value === null || readRepeatRule(value) !== null
+  // A task's repeat pattern (section 27); a temporary id is kept on this device (`setPendingPatterns`).
+  if (taskIdOfPatternKey(key) !== null) return value === null || canonicalJson(readRepeatPattern(value)) === canonicalJson(value)
   return false
+}
+
+// --- Repeat patterns (section 27) ----------------------------------------------------------------
+
+/** The pattern of a task that only has a temporary id. */
+function isPendingPatternKey(key: string): boolean {
+  const taskId = taskIdOfPatternKey(key)
+  return taskId !== null && taskId < 0
+}
+
+/** Keeps patterns of tasks made offline on this device (`null` forgets one) and tells the windows. */
+function setPendingPatterns(values: Record<string, unknown>): SyncedPrefsSnapshot {
+  const config = loadConfig()
+  if (!config) throw new Error('Configuration not loaded')
+  rememberBaseline(config)
+  const state = ensureState(config)
+  const pending = { ...state.pending_patterns }
+  for (const [key, value] of Object.entries(values)) {
+    const pattern = readRepeatPattern(value)
+    const tempId = String(taskIdOfPatternKey(key))
+    if (pattern) pending[tempId] = pattern
+    else delete pending[tempId]
+  }
+  if (Object.keys(pending).length > 0) state.pending_patterns = pending
+  else delete state.pending_patterns
+  saveConfig(config)
+  broadcast(config)
+  return snapshotOf(config)
+}
+
+/** A task made offline reached the server: its pattern becomes a synced entry under the real id. */
+export function adoptPendingPattern(tempId: number, realId: number): void {
+  const config = loadConfig()
+  const pattern = config ? ensureState(config).pending_patterns?.[String(tempId)] : undefined
+  if (!pattern) return
+  setSyncedPreference(repeatPatternKey(realId), pattern)
+  setPendingPatterns({ [repeatPatternKey(tempId)]: null })
+}
+
+/** The pattern stored for a task, to be held against the task as the server has it. */
+export function storedRepeatPattern(taskId: number): RepeatPattern | null {
+  const config = loadConfig()
+  if (!config) return null
+  return readRepeatPattern(ensureState(config).document.entries[repeatPatternKey(taskId)]?.value)
 }
 
 /**
@@ -322,6 +373,7 @@ export function isWritablePref(key: unknown, value: unknown): key is string {
  */
 export function setSyncedPreference(key: string, value: unknown): SyncedPrefsSnapshot {
   if (!isWritablePref(key, value)) throw new Error(`Invalid synced preference ${String(key)}`)
+  if (isPendingPatternKey(key)) return setPendingPatterns({ [key]: value })
   const current = loadConfig()
   if (!current) throw new Error('Configuration not loaded')
   const entry = ensureState(current).document.entries[key]
@@ -336,10 +388,12 @@ export function setSyncedPreference(key: string, value: unknown): SyncedPrefsSna
  * key may hold its value; values equal to the entry's are left alone. Returns the new snapshot.
  */
 export function setSyncedPreferences(values: Record<string, unknown>): SyncedPrefsSnapshot {
-  const entries = Object.entries(values)
-  for (const [key, value] of entries) {
+  for (const [key, value] of Object.entries(values)) {
     if (!isWritablePref(key, value)) throw new Error(`Invalid synced preference ${String(key)}`)
   }
+  const pending = Object.entries(values).filter(([key]) => isPendingPatternKey(key))
+  if (pending.length > 0) setPendingPatterns(Object.fromEntries(pending))
+  const entries = Object.entries(values).filter(([key]) => !isPendingPatternKey(key))
   const current = loadConfig()
   if (!current) throw new Error('Configuration not loaded')
   const existing = ensureState(current).document.entries

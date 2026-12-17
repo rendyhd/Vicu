@@ -1,5 +1,6 @@
 import type { ParsedToken, ParsedRecurrence } from './types'
 import { WEEKDAY_WORDS } from './extract-dates'
+import { WEEKDAYS_PATTERN, readRepeatPattern, storedPattern, type RepeatPattern } from '../../../shared/repeat-pattern'
 
 type RecurrenceUnit = ParsedRecurrence['unit']
 
@@ -35,9 +36,81 @@ export interface WeekdayAnchor {
   end: number
 }
 
+/** A phrase that names set days ("every last working day"), all of it consumed; the caller finds the due date. */
+export interface PatternPhrase {
+  pattern: RepeatPattern
+  start: number
+  end: number
+}
+
+// --- Set days (section 5.2 and section 27) ---
+
+const EVERY = '(?:^|(?<=\\s))every\\s+'
+const END = '(?=\\s|$)'
+const OF_MONTH = '\\s+of\\s+(?:the|each|every)\\s+month'
+/** `of the month` may follow; any other `of` ("every first monday of advent") makes it no repeat. */
+const MAYBE_OF_MONTH = `(?:${OF_MONTH})?(?!\\s+of\\s)`
+const ORDINAL = 'first|1st|second|2nd|third|3rd|fourth|4th|last'
+const WORKING_DAY = 'working\\s+day|workday|weekday|business\\s+day'
+const DAY_LIST = `(?:${WEEKDAY_WORDS})(?:(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+|\\s*&\\s*)(?:${WEEKDAY_WORDS}))*`
+
+const WEEKS: Record<string, number> = { first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4, last: -1 }
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+const weekdayOfWord = (word: string): number => WEEKDAYS.indexOf(word.slice(0, 3).toLowerCase())
+const weekdaysIn = (list: string): number[] => [...list.matchAll(new RegExp(`\\b(?:${WEEKDAY_WORDS})\\b`, 'gi'))].map((m) => weekdayOfWord(m[0]))
+const everyOf = (digits: string | undefined): number => (digits ? Number(digits) : 1)
+
+/** "first monday", "last working day", or null ("second working day" is nothing). */
+function nthDay(ordinal: string, day: string, every: number): unknown {
+  const week = WEEKS[ordinal.toLowerCase()]
+  const weekday = weekdayOfWord(day)
+  if (!new RegExp(`^(?:${WORKING_DAY})$`, 'i').test(day)) return { kind: 'monthly-weekday', every, week, weekday }
+  return week === 1 || week === -1 ? { kind: 'monthly-working', every, day: week } : null
+}
+
+const PATTERN_PHRASES: Array<{ re: RegExp; read: (m: RegExpExecArray) => unknown }> = [
+  {
+    re: new RegExp(`${EVERY}(?:(\\d{1,2})\\s+)?weeks?\\s+on\\s+(weekdays|${DAY_LIST})${END}`, 'gi'),
+    read: (m) => ({ kind: 'weekly', every: everyOf(m[1]), days: /^weekdays$/i.test(m[2]) ? [1, 2, 3, 4, 5] : weekdaysIn(m[2]) }),
+  },
+  {
+    re: new RegExp(`${EVERY}(?:(\\d{1,2})\\s+)?months?\\s+on\\s+the\\s+(?:(last\\s+day)|(${ORDINAL})\\s+(${WEEKDAY_WORDS}|${WORKING_DAY})|(\\d{1,2})(?:st|nd|rd|th)?)${END}`, 'gi'),
+    read: (m) =>
+      m[3] !== undefined ? nthDay(m[3], m[4], everyOf(m[1])) : { kind: 'monthly-date', every: everyOf(m[1]), date: m[2] ? -1 : Number(m[5]) },
+  },
+  { re: new RegExp(`${EVERY}(?:weekday|workday|working\\s+day)${END}`, 'gi'), read: () => WEEKDAYS_PATTERN },
+  {
+    re: new RegExp(`${EVERY}(${DAY_LIST})${END}`, 'gi'),
+    read: (m) => {
+      const days = weekdaysIn(m[1])
+      return new Set(days).size > 1 ? { kind: 'weekly', every: 1, days } : null
+    },
+  },
+  { re: new RegExp(`${EVERY}(${ORDINAL})\\s+(${WEEKDAY_WORDS}|${WORKING_DAY})${MAYBE_OF_MONTH}${END}`, 'gi'), read: (m) => nthDay(m[1], m[2], 1) },
+  {
+    re: new RegExp(`${EVERY}(?:(last\\s+day)|(\\d{1,2})(?:st|nd|rd|th))${OF_MONTH}${END}`, 'gi'),
+    read: (m) => ({ kind: 'monthly-date', every: 1, date: m[1] ? -1 : Number(m[2]) }),
+  },
+]
+
+function findPatternPhrase(input: string, consumed: ReadonlyArray<{ start: number; end: number }>): PatternPhrase | null {
+  for (const { re, read } of PATTERN_PHRASES) {
+    for (const match of input.matchAll(re)) {
+      const start = match.index!
+      const end = start + match[0].length
+      if (consumed.some((c) => start < c.end && end > c.start)) continue
+      const pattern = readRepeatPattern(read(match as RegExpExecArray))
+      if (pattern) return { pattern, start, end }
+    }
+  }
+  return null
+}
+
 /**
  * Extract recurrence from input text (docs/cross-app-semantics-v1.md section 5.2).
  * Patterns:
+ * - set days: "every weekday", "every mon and thu", "every last working day", "every 2 months on the
+ *   15th" (section 27); all of the phrase is consumed and returned as `phrase`
  * - "every N unit", "every unit"
  * - "every <weekday>" (full or short name): weekly; the weekday is returned as `weekday` so the caller can
  *   use it as the due date
@@ -48,8 +121,23 @@ export interface WeekdayAnchor {
 export function extractRecurrence(
   input: string,
   consumed: Array<{ start: number; end: number }>,
-): { recurrence: ParsedRecurrence | null; tokens: ParsedToken[]; weekday?: WeekdayAnchor } {
+): { recurrence: ParsedRecurrence | null; tokens: ParsedToken[]; weekday?: WeekdayAnchor; phrase?: PatternPhrase } {
   const tokens: ParsedToken[] = []
+
+  // The set days first: "every month on the 15th" is more than "every month".
+  const phrase = findPatternPhrase(input, consumed)
+  if (phrase) {
+    const { pattern, start, end } = phrase
+    const stored = storedPattern(pattern)
+    const recurrence: ParsedRecurrence = {
+      interval: pattern.every,
+      unit: pattern.kind === 'weekly' ? 'week' : 'month',
+      ...(stored ? { pattern: stored } : {}),
+    }
+    consumed.push({ start, end })
+    tokens.push({ type: 'recurrence', start, end, value: recurrence, raw: input.slice(start, end) })
+    return { recurrence, tokens, phrase }
+  }
 
   // "every N unit" or "every unit"
   const everyRe = /(?:^|(?<=\s))every\s+(\d+\s+)?(days?|weeks?|months?|years?)(?=\s|$)/gi

@@ -96,6 +96,19 @@ function withCompletedDue(action: UpdateAction, completedDue: string | null | un
 }
 
 /**
+ * An update with what an earlier attempt of its completion left (cross-app semantics 21.13): kept
+ * only while the patch still completes the task. A repeat that attempt turned off goes on again when
+ * the completion is taken back, unless the patch sets another.
+ */
+function withAttempt(action: UpdateAction, from: UpdateAction): UpdateAction {
+  const { unanswered: _unanswered, repeatOff: _repeatOff, ...next } = action
+  if (next.patch.done === true) {
+    return { ...next, ...(from.unanswered ? { unanswered: true } : {}), ...(from.repeatOff ? { repeatOff: from.repeatOff } : {}) }
+  }
+  return from.repeatOff ? { ...next, patch: { ...from.repeatOff, ...next.patch } } : next
+}
+
+/**
  * An update with the description a notes edit started from (description format, "Notes changed in
  * two places"): kept only while the patch still holds `description`.
  */
@@ -111,7 +124,9 @@ function withBaseDescription(action: UpdateAction, baseDescription: string | und
  *
  * - Pending create: fold into it (update + create = create with merged fields; a completion
  *   becomes `done` on the create).
- * - Queued update for the same task: merge the patches, newest values win.
+ * - Queued update for the same task (the last one): merge the patches, newest values win.
+ * - The Undo of a repeating task's completion, and a completion after such an Undo: an action of its
+ *   own, because each is decided on the task as the one before it left it (section 21.13).
  * - A delete is already queued: the change is moot.
  * - Otherwise: append.
  */
@@ -126,16 +141,21 @@ export function mergeUpdate(actions: QueuedAction[], next: UpdateAction, inFligh
 
   if (actions.some((a) => a.type === 'delete' && a.taskId === next.taskId)) return outcome(actions, {})
 
-  const existingIndex = actions.findIndex((a) => a.type === 'update' && a.taskId === next.taskId && a.id !== inFlightId)
-  if (existingIndex !== -1) {
-    const existing = actions[existingIndex] as UpdateAction
+  const existingIndex = actions.map((a) => a.type === 'update' && a.taskId === next.taskId && a.id !== inFlightId).lastIndexOf(true)
+  const existing = actions[existingIndex] as UpdateAction | undefined
+  const staysApart = existing?.repeatUndo ? next.patch.done === true : next.repeatUndo !== undefined
+  if (existing && !staysApart) {
     // The completed due belongs to the newest `done` in the patch (cross-app semantics 7.5).
     const completedDue = 'done' in next.patch ? next.completedDue : existing.completedDue
     // Edits of the notes that fold into one change keep the base of the first (description format,
     // "Notes changed in two places"); a first edit without a base keeps none.
     const baseDescription = 'description' in existing.patch ? existing.baseDescription : next.baseDescription
     const merged: UpdateAction = withBaseDescription(
-      withCompletedDue({ ...existing, patch: { ...existing.patch, ...next.patch } }, completedDue),
+      withAttempt(withCompletedDue({ ...existing, patch: { ...existing.patch, ...next.patch } }, completedDue), {
+        ...next,
+        unanswered: next.unanswered || existing.unanswered,
+        repeatOff: next.repeatOff ?? existing.repeatOff,
+      }),
       baseDescription
     )
     if (next.title !== undefined) merged.title = next.title
@@ -303,7 +323,8 @@ export interface CancelOutcome {
 
 /**
  * Take a change back out of the queue (the undo of a queued completion, say). Removes `keys` from
- * the pending create or the queued update of the task, and drops an update that ends up empty.
+ * the pending create or the queued update of the task, and drops an update that ends up empty. The
+ * queued Undo of a repeating task's completion is not a completion to take back, so it stays.
  */
 export function cancelPatchKeys(
   actions: QueuedAction[],
@@ -332,6 +353,10 @@ export function cancelPatchKeys(
     }
 
     if (action.type === 'update') {
+      if (action.repeatUndo && keys.includes('done')) {
+        next.push(action)
+        continue
+      }
       const patch = { ...action.patch }
       let touched = false
       for (const key of keys) {
@@ -345,8 +370,9 @@ export function cancelPatchKeys(
         continue
       }
       cancelled = true
-      if (Object.keys(patch).length === 0) removed.push(action)
-      else next.push(withBaseDescription(withCompletedDue({ ...action, patch }, 'done' in patch ? action.completedDue : undefined), action.baseDescription))
+      const rest = withAttempt(withCompletedDue({ ...action, patch }, 'done' in patch ? action.completedDue : undefined), action)
+      if (Object.keys(rest.patch).length === 0) removed.push(action)
+      else next.push(withBaseDescription(rest, action.baseDescription))
     } else if (action.type === 'create') {
       const fields = { ...action.fields }
       let touched = false

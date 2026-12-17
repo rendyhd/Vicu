@@ -78,6 +78,15 @@ On a phone, the notification has **Mark Complete** and **Snooze 15 min**. On the
 
 Choose the repeat chip, or type `every friday`, `every 3 days` or `daily` in quick add. Any interval works. Completing a repeating task moves its dates to the next time. **Undo** puts the dates back.
 
+The list has the common repeats, such as **Every weekday** and **Last working day** of the month. **Custom** has the rest:
+
+- **Weeks**: pick one or more days, such as Monday and Thursday.
+- **Months**: pick a date or the last day, a day of the week such as the first Monday, or the first or last working day.
+
+The panel shows the next three dates. If the task is not due on one of those days, its due date moves to the first one. Working days are Monday to Friday; Vicu does not know public holidays.
+
+> Vikunja itself cannot repeat on set days. The days you pick are yours: when the task is completed in Vikunja's web app, or by someone you share the project with, it moves by a plain day, week or month instead.
+
 ## Priority
 
 Choose the priority chip. Priority shows as marks: one, two or three bars for low, medium and high, and a filled square with an exclamation mark for urgent. The name shows on hover and to screen readers.

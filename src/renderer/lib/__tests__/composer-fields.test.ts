@@ -119,6 +119,16 @@ describe('a control wins over the text', () => {
     expect(resolveComposerFields(input('Call +Personal', { projectTouched: true, selectedProjectId: 3 }))).toMatchObject({ projectId: 3, projectSource: 'chip' })
   })
 
+  it('set days go beside the plain repeat, from the text or the picker', () => {
+    const typed = resolveComposerFields(input('Submit expenses every last working day'))
+    expect(typed.repeat).toEqual({ repeat_after: 0, repeat_mode: 1 })
+    expect(typed.pattern).toEqual({ kind: 'monthly-working', every: 1, day: -1 })
+    expect(typed.dueSource).toBe('text')
+    const picked = resolveComposerFields(input('Submit expenses every last working day', { recurrenceTouched: true, repeatAfter: 86400, repeatMode: 0, repeatPattern: { kind: 'weekly', every: 1, days: [1, 4] } }))
+    expect(picked.pattern).toEqual({ kind: 'weekly', every: 1, days: [1, 4] })
+    expect(resolveComposerFields(input('Water plants every day')).pattern).toBeNull()
+  })
+
   it('the picked repeat wins, and a monthly repeat counts as a chip', () => {
     const fields = resolveComposerFields(input('Water plants every day', { recurrenceTouched: true, repeatAfter: 0, repeatMode: 1 }))
     expect(fields.repeat).toEqual({ repeat_after: 0, repeat_mode: 1 })

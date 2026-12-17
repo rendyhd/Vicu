@@ -40,7 +40,6 @@ import { useWhenChoices } from '@/hooks/use-when-choices'
 import { useWeekStart } from '@/hooks/use-week-start'
 import { useProLedgerEvents } from '@/hooks/use-pro-ledger'
 import { useProShortcuts } from '@/hooks/use-pro-shortcuts'
-import { useRepeatRuleBridge } from '@/hooks/use-repeat-rules'
 import { gatheredListOf, useReorderStore } from '@/stores/reorder-store'
 import { api } from '@/lib/api'
 import { can } from '@/lib/capabilities'
@@ -219,7 +218,6 @@ export function AppShell() {
   useWhenChoices()
   useProLedgerEvents()
   useProShortcuts()
-  useRepeatRuleBridge()
   const reducedMotion = useReducedMotion()
   // The drop travels into the slot over fade.base with the enter curve; reduced motion has none. A
   // task sent somewhere else lands there instead: handleDragEnd says where, before the animation runs.

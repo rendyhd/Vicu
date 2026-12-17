@@ -2,7 +2,7 @@
 
 This document defines the exact parser behavior that BOTH Vicu (desktop) and Vicu Android must implement identically. Both apps must produce the same `ParseResult` for the same input string and the same `ParserConfig`.
 
-The date and recurrence rules are the contract in `docs/cross-app-semantics-v1.md` section 5, and the test is the shared corpus `test-fixtures/nlp-corpus-v1.json` (269 cases, reference time Tue 2026-10-06 10:00 local; both apps run the same file). If this document and the corpus disagree, the corpus wins. The desktop implementation is `src/renderer/lib/task-parser/`: there is one parser (the main window, the task title editor and Quick Entry all call it), and the date work is done by chrono-node plus the rules below.
+The date and recurrence rules are the contract in `docs/cross-app-semantics-v1.md` section 5, and the test is the shared corpus `test-fixtures/nlp-corpus-v1.json` (301 cases, reference time Tue 2026-10-06 10:00 local; both apps run the same file). If this document and the corpus disagree, the corpus wins. The desktop implementation is `src/renderer/lib/task-parser/`: there is one parser (the main window, the task title editor and Quick Entry all call it), and the date work is done by chrono-node plus the rules below.
 
 ---
 
@@ -347,7 +347,9 @@ Contract: `docs/cross-app-semantics-v1.md` section 5.2.
 | `every 3 days` | 3 | day |
 | `every N {unit}` | N | unit |
 | `every <weekday>` (full or short name) | 1 | week |
+| `every weekday`, `every mon and thu`, `every first monday`, `every last working day`, `every 2 months on the 15th` and the other set days of contract section 5.2 | `pattern.every` | week or month, with `pattern` (section 27) |
 
+- **Set days** consume the whole phrase as the recurrence token. Without another date the due date is the pattern's first day, today included; a time or a named time in the text applies to it and is the only date token.
 - **Shorthand** (`daily`, `weekly`, `monthly`, `yearly`, `annually`, `biweekly`, `fortnightly`) counts when it is the whole remaining input or its **last word**, after labels, projects and priority were removed: "Water plants daily" and "Water plants daily @home" are recurring; "weekly standup" and "Daily review tomorrow" are not (other words follow, so it describes them).
 - **`every <weekday>`** (full or short name) is weekly, and the due date is the next occurrence of that weekday (today included) unless the input has another date ("every friday starting oct 20" keeps oct 20). A time after the weekday applies ("every monday 10am" is Monday 10:00); a time on its own is not another date. Desktop leaves the weekday to the date extractor: the recurrence token covers `every` (or `every <weekday>` when another date is used).
 

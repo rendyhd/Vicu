@@ -10,6 +10,7 @@ import {
   readAnytimeExcludeDated,
   type SyncedPrefsSnapshot,
 } from '../../shared/synced-prefs'
+import { repeatPatternKey, storedPattern, type RepeatPattern } from '../../shared/repeat-pattern'
 import { t } from '../../shared/i18n'
 
 /**
@@ -67,6 +68,17 @@ export async function writeSyncedPrefs(queryClient: QueryClient, values: Record<
     toast.error(reason ? t('sync.prefs.saveFailedReason', { reason }) : t('sync.prefs.saveFailed'))
     return false
   }
+}
+
+/**
+ * Keeps the set days a task repeats on (cross-app semantics section 27), or takes them off with
+ * null, which is only written where there were any. A temporary id waits in main for the real one.
+ */
+export async function writeRepeatPattern(queryClient: QueryClient, taskId: number, pattern: RepeatPattern | null): Promise<void> {
+  const key = repeatPatternKey(taskId)
+  const value = pattern && storedPattern(pattern)
+  const before = queryClient.getQueryData<SyncedPrefsSnapshot>(SYNCED_PREFS_QUERY_KEY)?.values[key] ?? null
+  if (value || before) await writeSyncedPrefs(queryClient, { [key]: value })
 }
 
 /**

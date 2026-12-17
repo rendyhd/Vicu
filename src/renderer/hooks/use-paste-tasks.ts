@@ -118,7 +118,7 @@ export function usePasteTasks({ projectId, defaultDueDate }: UsePasteTasksOption
             attachments: [],
             description: '',
           })
-          const task = await current.createTask.mutateAsync({ projectId: plan.projectId, task: plan.payload, extras })
+          const task = await current.createTask.mutateAsync({ projectId: plan.projectId, task: plan.payload, extras, pattern: plan.parsed?.recurrence?.pattern })
           if (!isTempTaskId(task.id) && personLabelId !== null) {
             const personTitle = explicitLabels[0]?.title.toLowerCase()
             const alreadyInNames = personTitle !== undefined && plan.labelNames.some((n) => n.toLowerCase() === personTitle)

@@ -63,6 +63,11 @@ export interface PatchOutcome {
    * changed in two places").
    */
   notesMerged?: boolean
+  /**
+   * `{ done: false }` undid the completion of a repeating task that had moved on: it was open
+   * already and got its dates back, unless they were changed since.
+   */
+  repeatRestored?: boolean
 }
 
 /** Tell the user that a notes edit kept another device's change too. */
@@ -100,6 +105,7 @@ export async function sendTaskPatch(
     sayNotesMerged()
     return { queued: false, task: result.data, notesMerged: true }
   }
+  if ((result as { repeatRestored?: unknown }).repeatRestored === true) return { queued: false, task: result.data, repeatRestored: true }
   return { queued: false, task: result.data }
 }
 

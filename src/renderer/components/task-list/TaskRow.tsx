@@ -64,6 +64,8 @@ import { estimateOf, finalVerdictOf } from '../../../shared/pro/ledger'
 import { currentLedger, useProLedger, writeLedger } from '@/hooks/use-pro-ledger'
 import { formatLength } from '@/lib/planner-timeline'
 import { useDateFormat } from '@/hooks/use-date-format'
+import { writeRepeatPattern } from '@/hooks/use-synced-prefs'
+import type { RecurrenceChange } from '@/lib/recurrence'
 import { formatWeekdayDate } from '../../../shared/date-display'
 import { startDateOf } from '../../../shared/pro/start-dates'
 import {
@@ -289,6 +291,7 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
         changes = applied.changes
         parsedLabels = applied.labelNames
         personLabelId = applied.personLabelId
+        if (applied.pattern !== undefined) void writeRepeatPattern(queryClient, task.id, applied.pattern)
         if (parser.parserConfig.pro === true) proParsed = parser.parseResult
       } else if (parser.parserConfig.bangToday) {
         const bang = extractBangToday(nextTitle)
@@ -505,6 +508,7 @@ function TaskRowInner({
   const selectOnly = useSelectionStore((s) => s.selectOnly)
   const setSelectedRange = useSelectionStore((s) => s.setSelectedRange)
   const clearSelection = useSelectionStore((s) => s.clearSelection)
+  const queryClient = useQueryClient()
   const updateTask = useUpdateTask()
   const completeTask = useCompleteTask()
   const deleteTask = useDeleteTask()
@@ -699,10 +703,11 @@ function TaskRowInner({
   )
 
   const handleRecurrenceChange = useCallback(
-    (repeat_after: number, repeat_mode: number) => {
-      updateTask.mutate({ id: task.id, changes: { repeat_after, repeat_mode }, original: task })
+    ({ pattern, ...changes }: RecurrenceChange) => {
+      void writeRepeatPattern(queryClient, task.id, pattern)
+      updateTask.mutate({ id: task.id, changes, original: task })
     },
-    [task, updateTask]
+    [task, updateTask, queryClient]
   )
 
   const handlePriorityChange = useCallback(

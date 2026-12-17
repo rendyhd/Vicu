@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { OfflineImageInput, OfflineLabelRef } from '../shared/offline-queue-types'
+import type { RepeatPattern } from '../shared/repeat-pattern'
 
 /** What the offline queue keeps alongside a create that could not reach the server (D-QE-1). */
 interface QueuedCreateExtras {
@@ -9,6 +10,8 @@ interface QueuedCreateExtras {
   location?: { place: string; trigger: 'arrive' | 'leave' }
   /** The time block `for 30m` made; part of the create. */
   block?: { start_date: string; end_date: string } | null
+  /** The set days it repeats on (contract 27), kept under the task's id. */
+  pattern?: RepeatPattern
 }
 
 // Page callbacks only ever receive the payload. The IpcRendererEvent carries

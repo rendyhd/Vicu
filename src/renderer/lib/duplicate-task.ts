@@ -7,10 +7,13 @@
  */
 import { isNullDate } from './date-utils'
 import { isTempTaskId } from './pending-cache'
+import type { RepeatPattern } from '../../shared/repeat-pattern'
 import type { CreateTaskPayload, Label, PersonRef, Task } from './vikunja-types'
 
 export interface DuplicateDeps {
-  createTask(projectId: number, payload: CreateTaskPayload, labels: Label[]): Promise<Task>
+  createTask(projectId: number, payload: CreateTaskPayload, labels: Label[], pattern: RepeatPattern | null): Promise<Task>
+  /** The set days a task repeats on (section 27), or null. */
+  patternOf(task: Task): RepeatPattern | null
   addLabel(task: Task, label: Label): Promise<void>
   assign(task: Task, person: PersonRef): Promise<void>
   createSubtaskRelation(parentId: number, childId: number): Promise<void>
@@ -48,7 +51,7 @@ export async function duplicateTask(task: Task, deps: DuplicateDeps): Promise<Du
 
   const copyOf = async (original: Task): Promise<Task> => {
     const labels = original.labels ?? []
-    const copy = await deps.createTask(original.project_id, duplicatePayload(original), labels)
+    const copy = await deps.createTask(original.project_id, duplicatePayload(original), labels, deps.patternOf(original))
     made.push(copy)
     // A queued create carries its labels; a created one gets them now.
     if (!isTempTaskId(copy.id)) {

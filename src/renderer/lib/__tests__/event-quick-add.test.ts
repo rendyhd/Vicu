@@ -45,6 +45,14 @@ describe('quick-add text for an Event', () => {
     expect(plain.title).toBe('Review')
   })
 
+  it('set days become the rule where an Event has them, and stay words where it does not', () => {
+    expect(read('Training every mon and thu 18:00').repeat).toEqual({ kind: 'weekly', every: 1, days: [1, 4] })
+    expect(read('All hands every first monday 10:00').repeat).toEqual({ kind: 'monthly-weekday', every: 1, week: 1, weekday: 1 })
+    expect(read('Rent every 2 months on the 15th').repeat).toEqual({ kind: 'monthly-date', every: 2, date: 15 })
+    const working = read('Submit expenses every last working day')
+    expect(working).toMatchObject({ title: 'Submit expenses every last working day', repeat: null })
+  })
+
   it('a length without a time is still the length', () => {
     expect(read('Gym for 1h')).toEqual({ title: 'Gym', day: null, startMinute: null, minutes: 60, repeat: null })
   })

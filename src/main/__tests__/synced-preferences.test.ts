@@ -181,6 +181,72 @@ describe('synced preferences', () => {
     await vi.waitFor(() => expect(documentOf(7).entries.task_order.value).toBeNull())
   })
 
+  it('writes a repeat pattern, and keeps one of a task made offline here until it has its id', async () => {
+    writeConfig({ inbox_project_id: 0 })
+    putCarrier(7, { version: 1, entries: {} })
+    const service = await loadService()
+    await service.syncSyncedPrefs()
+    const pattern = { kind: 'monthly-working', every: 1, day: -1 }
+
+    service.setSyncedPreference('repeat_pattern.42', pattern)
+    await vi.waitFor(() => expect(documentOf(7).entries['repeat_pattern.42']?.value).toEqual(pattern))
+    expect(service.storedRepeatPattern(42)).toEqual(pattern)
+    expect(() => service.setSyncedPreference('repeat_pattern.42', { kind: 'monthly-working', every: 1, day: 3 })).toThrow()
+
+    state.sent.length = 0
+    expect(service.setSyncedPreferences({ 'repeat_pattern.-3': pattern, task_order: 'manual' }).values['repeat_pattern.-3']).toEqual(pattern)
+    expect(state.sent.some((entry) => entry.channel === 'synced-prefs-changed')).toBe(true)
+    await vi.waitFor(() => expect(documentOf(7).entries.task_order?.value).toBe('manual'))
+    expect(Object.keys(documentOf(7).entries)).not.toContain('repeat_pattern.-3')
+
+    service.adoptPendingPattern(-3, 43)
+    await vi.waitFor(() => expect(documentOf(7).entries['repeat_pattern.43']?.value).toEqual(pattern))
+    expect(service.getSyncedPrefs().values).not.toHaveProperty('repeat_pattern.-3')
+    service.adoptPendingPattern(-4, 44)
+    expect(service.storedRepeatPattern(44)).toBeNull()
+  })
+
+  it('keeps a repeat rule with its completions: only with Pro, gone with the set days at the end, and back on Undo', async () => {
+    const pattern = { kind: 'monthly-working', every: 1, day: -1 }
+    writeConfig({ inbox_project_id: 0, pro_enabled: true })
+    putCarrier(7, { version: 1, entries: { 'repeat_rule.42': entry({ count: 1 }), 'repeat_pattern.42': entry(pattern) } })
+    const service = await loadService()
+    await service.syncSyncedPrefs()
+    const { repeatRules } = await import('../repeat-rule-store')
+    const values = () => service.getSyncedPrefs().values
+
+    expect(repeatRules.of(42)).toEqual({ count: 1 })
+    expect(repeatRules.of(43)).toBeNull()
+    const undo = repeatRules.apply(42, { count: 1 }, null)
+    expect(undo).toEqual({ before: { count: 1 }, after: null, pattern })
+    expect(repeatRules.of(42)).toBeNull()
+    expect(service.storedRepeatPattern(42)).toBeNull()
+
+    repeatRules.restore(42, undo)
+    expect(values()['repeat_rule.42']).toEqual({ count: 1 })
+    expect(service.storedRepeatPattern(42)).toEqual(pattern)
+
+    // A rule chosen since the completion stays.
+    const lowered = repeatRules.apply(42, { count: 5 }, { count: 4 })
+    expect(service.storedRepeatPattern(42)).toEqual(pattern)
+    service.setSyncedPreference('repeat_rule.42', { count: 9 })
+    repeatRules.restore(42, lowered)
+    expect(repeatRules.of(42)).toEqual({ count: 9 })
+    await vi.waitFor(() => expect(documentOf(7).entries['repeat_rule.42']?.value).toEqual({ count: 9 }))
+  })
+
+  it('follows no repeat rule while Pro or its availability layer is off', async () => {
+    for (const extra of [{}, { pro_enabled: true, pro_layers: { availability: false } }]) {
+      writeConfig({ inbox_project_id: 0, ...extra })
+      putCarrier(7, { version: 1, entries: { 'repeat_rule.42': entry({ count: 1 }) } })
+      const service = await loadService()
+      await service.syncSyncedPrefs()
+      const { repeatRules } = await import('../repeat-rule-store')
+      expect(service.getSyncedPrefs().values['repeat_rule.42']).toEqual({ count: 1 })
+      expect(repeatRules.of(42)).toBeNull()
+    }
+  })
+
   it('writes a location reminder at a saved place and never a place', async () => {
     writeConfig({ inbox_project_id: 0 })
     putCarrier(7, { version: 1, entries: { 'place.home': entry({ name: 'Home' }) } })

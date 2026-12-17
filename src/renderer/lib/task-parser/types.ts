@@ -1,4 +1,5 @@
 import type { WeekStart } from '../../../shared/week-start'
+import type { RepeatPattern } from '../../../shared/repeat-pattern'
 import type { PlaceMatch } from './place-phrases'
 
 export type SyntaxMode = 'todoist' | 'vikunja'
@@ -35,6 +36,8 @@ export interface ParsedToken {
 export interface ParsedRecurrence {
   interval: number
   unit: 'day' | 'week' | 'month' | 'year'
+  /** The set days a phrase names ("every last working day"), when Vikunja cannot repeat that by itself (section 27). */
+  pattern?: RepeatPattern
 }
 
 /** A known person (`id`), or a new one a `$` phrase names (`id` null, made when the task is saved). */

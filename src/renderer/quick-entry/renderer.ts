@@ -18,6 +18,8 @@ declare global {
           location?: { place: string; trigger: 'arrive' | 'leave' }
           // The time block `for 30m` made; part of the create.
           block?: { start_date: string; end_date: string } | null
+          // The set days it repeats on (contract 27), kept under the task's id.
+          pattern?: RepeatPattern
         },
       ): Promise<{ success: boolean; cached?: boolean; error?: string; mayExist?: boolean; data?: { id: number }; workLabel?: number }>
       uploadAttachment(taskId: number, fileData: Uint8Array, fileName: string, mimeType: string): Promise<{ success: boolean; error?: string; statusCode?: number }>
@@ -99,6 +101,7 @@ import { initLanguage, subscribeLanguageInfo } from '../lib/language'
 import { t } from '../../shared/i18n'
 import type { ParseResult, ParserConfig, ParsedToken, TokenType } from '../lib/task-parser'
 import type { Person } from '../../shared/pro/people'
+import type { RepeatPattern } from '../../shared/repeat-pattern'
 import { getClipboardImages, getTitlePasteImages, fileToUint8Array, type ClipboardImage } from '../lib/clipboard-images'
 import { AutocompleteDropdown } from './autocomplete'
 import { cache } from './vikunja-cache'
@@ -782,7 +785,7 @@ async function saveTask(): Promise<void> {
   // The promise's person rides along as a label (21.6), so devices without Pro see who it is about.
   if (person && !labelRefs.some((ref) => ref.id === person!.id)) labelRefs.push({ id: person.id, title: person.title })
   const imageInputs = pendingImages.map((img) => ({ name: img.name, mime: img.mime, bytes: img.bytes }))
-  const result = await window.quickEntryApi.saveTask(title, description || null, dueDate, projectId, priority, repeatAfter, repeatMode, { labels: labelRefs, images: imageInputs, location, block: parserConfig.enabled ? blockFields(lastParseResult) : null })
+  const result = await window.quickEntryApi.saveTask(title, description || null, dueDate, projectId, priority, repeatAfter, repeatMode, { labels: labelRefs, images: imageInputs, location, block: parserConfig.enabled ? blockFields(lastParseResult) : null, pattern: repeatAfter !== undefined ? lastParseResult?.recurrence?.pattern : undefined })
 
   if (result.success) {
     const createdTask = result.data as (Record<string, unknown> & { id?: number }) | undefined

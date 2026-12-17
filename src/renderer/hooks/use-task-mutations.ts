@@ -22,8 +22,6 @@ import {
 import { removeFromTaskDetail, restoreTaskDetail, updateTaskDetailDone, updateTaskDetailFields } from '@/lib/task-detail-cache'
 import { projectPatch, taskPatch } from '@/lib/merge-patches'
 import { NULL_DATE } from '@/lib/constants'
-import { rememberRepeatCompletion, repeatUndoPatch, takeRepeatSnapshot } from '@/lib/repeat-undo'
-import { afterRepeatCompletion, repeatCompletionFor } from '@/lib/pro/repeat-completion'
 import { completedDueFor } from '../../shared/repeat-completion'
 import {
   addLabelOrQueue,
@@ -66,7 +64,8 @@ import {
   type ListPositions,
 } from '@/lib/list-positions'
 import { useOpenTask } from './use-open-task'
-import { SYNCED_PREFS_QUERY_KEY, writeSyncedPrefs } from './use-synced-prefs'
+import { SYNCED_PREFS_QUERY_KEY, writeRepeatPattern, writeSyncedPrefs } from './use-synced-prefs'
+import type { RepeatPattern } from '../../shared/repeat-pattern'
 import { placeSubtaskAtEnd } from './use-subtask-positions'
 import type { SyncedPrefsSnapshot } from '../../shared/synced-prefs'
 import { WORK_LABEL_KEY, readWorkLabel, readWorkProjectEntry, workProjectKey } from '../../shared/work-scope'
@@ -278,6 +277,7 @@ export function useCreateTask(options?: MutationHookOptions) {
       task,
       extras,
       workLabel,
+      pattern,
     }: {
       projectId: number
       task: CreateTaskPayload
@@ -289,6 +289,8 @@ export function useCreateTask(options?: MutationHookOptions) {
        * be work gets the work label, the way a label they picked would be added.
        */
       workLabel?: false
+      /** The set days it repeats on (cross-app semantics section 27), kept once the task has an id. */
+      pattern?: RepeatPattern | null
     }) => {
       const knownLabels = qc.getQueryData<Label[]>(['labels'])
       const work = planNewTaskWork({
@@ -312,6 +314,7 @@ export function useCreateTask(options?: MutationHookOptions) {
         : extras
       const outcome = await createTaskOrQueue(projectId, task, sentExtras)
       let created = outcome.task
+      if (pattern) void writeRepeatPattern(qc, created.id, pattern)
       if (!outcome.queued && work.labelId !== null && labelObject) {
         try {
           await addLabelOrQueue(created.id, { id: work.labelId, title: label?.title || undefined }, created.title)
@@ -736,25 +739,11 @@ export async function completeTaskRequest(task: Task): Promise<Task> {
       const outcome = await sendTaskPatch(child.id, { done: true }, child.title, { completedDue: completedDueFor(child) })
       completed.push({ task: child, queued: outcome.queued })
     }
-    // Pro's repeat rule (21.13): at its end the repeat goes off first, so the server completes it.
-    const repeatRule = repeatCompletionFor(task)
-    if (repeatRule && repeatRule.plan.patches.length > 1) await sendTaskPatch(task.id, repeatRule.plan.patches[0], task.title)
     // A repeating task's completion carries the due date it completed, so main sends it only while
     // the server still holds that occurrence (cross-app semantics 7.5); otherwise the answer is the
-    // server's task, already moved on by another device.
+    // server's task, already moved on by another device. Main also follows Pro's repeat rule (21.13)
+    // and the set days (27.4), and remembers how the task was for Undo, at once or from the queue.
     const outcome = await sendTaskPatch(task.id, { done: true }, task.title, { completedDue: completedDueFor(task) })
-    // Skipped: nothing was completed here, so there is nothing to undo and no rule to apply. The
-    // server's task is shown as it is (the hold and the next refresh bring the list up to date).
-    if (outcome.repeatSkipped && outcome.task) return outcome.task
-    // A repeating task comes back open with its next dates: remember how it was, for Undo.
-    rememberRepeatCompletion(task, outcome.task)
-    if (repeatRule) {
-      const catchUp = afterRepeatCompletion(repeatRule, task, outcome.task ?? null)
-      if (catchUp && outcome.task) {
-        const moved = await sendTaskPatch(task.id, catchUp, task.title)
-        return moved.task ?? { ...outcome.task, ...catchUp }
-      }
-    }
     return outcome.task ?? { ...task, done: true }
   } catch (error) {
     await Promise.allSettled(completed.map((entry) => reverseDone(entry, false)))
@@ -765,7 +754,9 @@ export async function completeTaskRequest(task: Task): Promise<Task> {
 /**
  * Reopen a task and the subtasks its completion auto-completed. A completion that is still waiting in
  * the offline queue is cancelled instead (the server never hears about it); one that is being sent
- * right now cannot be, so the reopen goes out behind it.
+ * right now cannot be, so the reopen goes out behind it. `{ done: false }` for a repeating task puts
+ * back what its completion changed, dates, repeat and Pro's count: the main process knows how it was
+ * (src/main/offline/completed-repeats.ts).
  */
 export async function uncompleteTaskRequest(task: Task, autoCompleted: readonly Task[]): Promise<Task> {
   const restored: Array<{ task: Task; queued: boolean }> = []
@@ -777,20 +768,10 @@ export async function uncompleteTaskRequest(task: Task, autoCompleted: readonly 
         return null
       }
     }
-    // A repeating task that advanced when it was completed is open already: Undo puts its dates and
-    // reminders back instead (nothing when the user changed them since).
-    const snapshot = takeRepeatSnapshot(item.id)
-    if (snapshot) {
-      const current = await api.fetchTaskById(item.id)
-      if (current.success) {
-        const patch = repeatUndoPatch(snapshot, current.data)
-        if (Object.keys(patch).length === 0) return current.data
-        // Not added to `restored`: if a later step fails, completing this task again would advance it again.
-        return (await sendTaskPatch(item.id, patch, item.title)).task
-      }
-    }
     const outcome = await sendTaskPatch(item.id, { done: false }, item.title)
-    restored.push({ task: item, queued: outcome.queued })
+    // A repeating task that had moved on is not completed again when a later step fails: that would
+    // move it on once more.
+    if (!outcome.repeatRestored) restored.push({ task: item, queued: outcome.queued })
     return outcome.task
   }
   try {

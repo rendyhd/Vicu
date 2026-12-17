@@ -16,10 +16,11 @@ import {
   captureTemplate,
   encodeTemplate,
   isTemplateTooLarge,
+  patternOfTemplate,
   readTemplates,
-  templateDueDate,
   templateKey,
   templateProject,
+  templateTaskDue,
   type ListedTemplate,
   type TaskTemplate,
   type TemplateSource,
@@ -30,6 +31,7 @@ import { useProjects } from './use-projects'
 import { useSyncedPrefs, writeSyncedPrefs } from './use-synced-prefs'
 import { placeSubtaskAtEnd } from './use-subtask-positions'
 import { useAddLabel, useCreateTask } from './use-task-mutations'
+import { patternOfTask } from '../../shared/repeat-pattern'
 import { t } from '../../shared/i18n'
 
 /** The account's templates, oldest first (section 18). */
@@ -50,14 +52,14 @@ async function sourceOf(task: Task, visited: Set<number>, prefs: Readonly<Record
     visited.add(child.id)
     children.push(await sourceOf(child, visited, prefs))
   }
-  return { ...full, subtasks: children }
+  return { ...full, repeat_pattern: patternOfTask(prefs, full), subtasks: children }
 }
 
 /** The fields of a new task that a template sets. */
 function payloadOf(template: TaskTemplate, today: string): CreateTaskPayload {
   const payload: CreateTaskPayload = { title: template.title }
   if (template.notes) payload.description = template.notes
-  const due = templateDueDate(template.due, today)
+  const due = templateTaskDue(template, today)
   if (due) payload.due_date = due
   if (template.priority) payload.priority = template.priority
   if (template.repeat_after) payload.repeat_after = template.repeat_after
@@ -128,6 +130,7 @@ export function useTemplateActions() {
         projectId,
         task: payload,
         extras: { labels: nodeLabels.map((label) => ({ id: label.id, title: label.title })), displayLabels: nodeLabels },
+        pattern: patternOfTemplate(node),
       })
       // A queued create carries its labels; a created one gets them now.
       if (!isTempTaskId(task.id)) {

@@ -2,6 +2,7 @@ import { isTimeBlock } from '../../shared/time-blocks'
 import { parsedDue } from './due-dates'
 import { blockFields, recurrenceToVikunja, type ParseResult } from './task-parser'
 import type { Task } from './vikunja-types'
+import type { RepeatPattern } from '../../shared/repeat-pattern'
 
 export interface TitleEditShortcutInput {
   task: Pick<Task, 'title' | 'start_date' | 'end_date'>
@@ -14,6 +15,8 @@ export interface TitleEditShortcutResult {
   title: string
   changes: Partial<Task>
   labelNames: string[]
+  /** The set days the text names (section 27), null for a plain repeat, undefined when it names no repeat. */
+  pattern?: RepeatPattern | null
   /** Known person label id to add when Pro parsed a person phrase (`Jan:` / `$Jan`), or null. */
   personLabelId: number | null
 }
@@ -79,6 +82,7 @@ export function applyTitleEditShortcuts({
     title,
     changes,
     labelNames: parsed.labels,
+    ...(parsed.recurrence ? { pattern: parsed.recurrence.pattern ?? null } : {}),
     personLabelId,
   }
 }

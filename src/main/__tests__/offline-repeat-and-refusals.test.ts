@@ -29,7 +29,8 @@ function fakeReplayApi(script: Partial<Record<keyof ReplayApi, (...args: any[]) 
   const calls: Array<{ op: string; args: unknown[] }> = []
   const handler: ProxyHandler<object> = {
     get(_target, prop: string) {
-      if (prop === 'connectionState' && !script.connectionState) return undefined
+      // Optional parts of the API are only there when a test scripts them.
+      if (['connectionState', 'repeatPattern', 'repeatRules', 'completedRepeats', 'taskCreated'].includes(prop) && !(prop in script)) return undefined
       return async (...args: unknown[]) => {
         calls.push({ op: prop, args })
         const custom = (script as Record<string, (...a: unknown[]) => unknown>)[prop]
@@ -174,6 +175,53 @@ describe('offline: repeating completions, web pages and refusals', () => {
 
       expect(ops()).toEqual(['updateTask'])
     })
+  })
+
+  describe('a repeat pattern (section 27.4)', () => {
+    const working = { kind: 'monthly-working' as const, every: 1, day: -1 }
+    const monthly = (due: Date, more = {}) => ({ id: 5, title: 'Submit expenses', done: false, due_date: due.toISOString(), repeat_after: 0, repeat_mode: 1, ...more })
+    const dec = new Date(2026, 11, 31, 23, 59, 59)
+    const jan = new Date(2027, 0, 29, 23, 59, 59).toISOString()
+
+    it('a queued completion sends the next dates instead of done', async () => {
+      await queue.enqueueUpdate(5, { done: true, title: 'Expenses' }, { completedDue: dec.toISOString() })
+      const { api, calls, ops } = fakeReplayApi({ fetchTaskById: () => ok(monthly(dec)) })
+      await replayQueue(queue, { ...pick(api), repeatPattern: () => working })
+      expect(ops()).toEqual(['fetchTaskById', 'updateTask'])
+      expect(calls[1].args).toEqual([5, { title: 'Expenses', due_date: jan }])
+    })
+
+    it('counts from a due date changed together with the completion', async () => {
+      await queue.enqueueUpdate(5, { done: true, due_date: new Date(2027, 0, 4, 23, 59, 59).toISOString() })
+      const { api, calls } = fakeReplayApi({ fetchTaskById: () => ok(monthly(dec)) })
+      await replayQueue(queue, { ...pick(api), repeatPattern: () => working })
+      expect(calls[1].args).toEqual([5, { due_date: jan }])
+    })
+
+    it('completes as always when the repeat was changed elsewhere', async () => {
+      await queue.enqueueComplete(5, true, { completedDue: dec.toISOString() })
+      const { api, calls } = fakeReplayApi({ fetchTaskById: () => ok(monthly(dec, { repeat_after: 604800, repeat_mode: 0 })) })
+      await replayQueue(queue, { ...pick(api), repeatPattern: () => working })
+      expect(calls[1].args).toEqual([5, { done: true }])
+    })
+
+    it('a task made offline has its pattern before its queued completion is sent', async () => {
+      const { tempId } = await queue.enqueueCreate({ projectId: 1, fields: { title: 'Submit expenses', due_date: dec.toISOString(), repeat_mode: 1 }, done: true })
+      const stored = new Map<number, typeof working>()
+      const { api, calls } = fakeReplayApi({ createTask: () => ok({ id: 5 }), fetchTaskById: () => ok(monthly(dec)) })
+      await replayQueue(queue, {
+        ...pick(api),
+        taskCreated: (temp, real) => { if (temp === tempId) stored.set(real, working) },
+        repeatPattern: (id) => stored.get(id) ?? null,
+      })
+      expect(calls.filter((c) => c.op === 'updateTask').map((c) => c.args)).toEqual([[5, { due_date: jan }]])
+    })
+
+    /** The fake's methods as plain properties, so two can be added to them. */
+    function pick(api: ReplayApi): ReplayApi {
+      const names = ['createTask', 'updateTask', 'fetchTaskById', 'fetchLabels', 'findRecentCreate'] as const
+      return Object.fromEntries(names.map((name) => [name, api[name]])) as unknown as ReplayApi
+    }
   })
 
   describe('the write gate (a direct completion)', () => {

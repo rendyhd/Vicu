@@ -4,7 +4,7 @@ import type {
   OfflineLabelRef,
   OfflineQueueCounts,
 } from '../../shared/offline-queue-types'
-import type { CommentAction } from '../offline/types'
+import type { CommentAction, UpdateAction } from '../offline/types'
 
 /** The title a queued change shows in the sync panel's summary line. */
 interface Meta {
@@ -31,7 +31,7 @@ export interface WriteQueue {
     meta?: Meta & {
       completedDue?: string | null
       baseDescription?: string
-    }
+    } & Pick<UpdateAction, 'unanswered' | 'repeatOff' | 'repeatUndo'>
   ): Promise<OfflineEnqueueResult>
   enqueueDelete(ref: number | string, meta?: Meta): Promise<OfflineEnqueueResult>
   /**

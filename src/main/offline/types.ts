@@ -1,4 +1,5 @@
 import type { OfflineFailureReason } from '../../shared/offline-queue-types'
+import type { PlainRepeat, RepeatUndo } from './completed-repeats'
 import type { OfflineOwner } from './owner'
 
 /**
@@ -59,6 +60,23 @@ export interface UpdateAction extends ActionBase {
    * into one action the first base stays. Missing: sent as it is.
    */
   baseDescription?: string
+  /**
+   * With a completion: an earlier attempt may have reached the server without an answer, so an
+   * occurrence that is completed already was completed here and Pro's repeat rule follows it
+   * (cross-app semantics 21.13).
+   */
+  unanswered?: boolean
+  /**
+   * With a completion: the repeat an earlier attempt turned off, because Pro's rule ends it here,
+   * before the completion itself got through. Taking the completion back turns it on again.
+   */
+  repeatOff?: PlainRepeat
+  /**
+   * With `patch.done === false`: the completion of a repeating task it undoes. The replay reads the
+   * task and puts back what that completion changed (completed-repeats.ts). Such an action stays by
+   * itself: a later completion queues behind it, and later edits fold into it.
+   */
+  repeatUndo?: RepeatUndo
 }
 
 export interface DeleteAction extends ActionBase {

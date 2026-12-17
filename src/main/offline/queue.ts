@@ -313,10 +313,13 @@ export class OfflineQueue {
       completedDue?: string | null
       /** The description a notes edit started from (description format, "Notes changed in two places"). */
       baseDescription?: string
-    } = {}
+    } & Pick<UpdateAction, 'unanswered' | 'repeatOff' | 'repeatUndo'> = {}
   ): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
     const clean = { ...sanitizeTaskPatch(patch) }
+    // Behind a completion that is still waiting or being sent, what is remembered belongs to an
+    // earlier one: the replay asks again once that completion is on the server.
+    const undoes = clean.done === false && !this.data.actions.some((a) => a.type === 'update' && a.taskId === taskId && a.patch.done === true)
     const action: UpdateAction = {
       ...this.stamp(meta),
       type: 'update',
@@ -324,6 +327,9 @@ export class OfflineQueue {
       patch: clean,
       ...(meta.completedDue !== undefined && clean.done === true ? { completedDue: meta.completedDue } : {}),
       ...(typeof meta.baseDescription === 'string' && 'description' in clean ? { baseDescription: meta.baseDescription } : {}),
+      ...(meta.unanswered && clean.done === true ? { unanswered: true } : {}),
+      ...(meta.repeatOff && clean.done === true ? { repeatOff: meta.repeatOff } : {}),
+      ...(meta.repeatUndo && undoes ? { repeatUndo: meta.repeatUndo } : {}),
     }
     const outcome = mergeUpdate(this.data.actions, action, this.inFlightId)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
@@ -633,7 +639,8 @@ export class OfflineQueue {
   /**
    * Remove pending actions the user no longer wants. Removing a create removes what depends on it
    * (every change folded onto or queued after it for its temp id). The action being sent right now
-   * is already on the wire and stays.
+   * is already on the wire and stays. A completion whose first half turned the task's repeat off
+   * (cross-app semantics 21.13) leaves the change that turns it on again.
    */
   async discardPending(ids: readonly string[]): Promise<number> {
     const wanted = new Set(ids)
@@ -649,7 +656,12 @@ export class OfflineQueue {
     }
     const removed = this.data.actions.filter((a) => doomed.has(a.id))
     if (removed.length === 0) return 0
-    this.data.actions = this.data.actions.filter((a) => !doomed.has(a.id))
+    this.data.actions = this.data.actions.flatMap((a) => {
+      if (!doomed.has(a.id)) return [a]
+      if (a.type !== 'update' || !a.repeatOff) return []
+      const { completedDue: _due, baseDescription: _base, unanswered: _unanswered, repeatOff, ...rest } = a
+      return [{ ...rest, patch: { ...repeatOff } }]
+    })
     await this.commit(removed)
     return removed.length
   }
@@ -876,7 +888,9 @@ export class OfflineQueue {
   /** Persist progress inside an action (a resolved label id, "already uploaded"). */
   async patchAction(
     id: string,
-    changes: { labelId?: number; uploaded?: boolean; maybeSent?: CreateAction['maybeSent'] | CreateCommentAction['maybeSent'] }
+    changes: { labelId?: number; uploaded?: boolean; maybeSent?: CreateAction['maybeSent'] | CreateCommentAction['maybeSent'] } & Partial<
+      Pick<UpdateAction, 'patch' | 'completedDue' | 'baseDescription' | 'unanswered' | 'repeatOff'>
+    >
   ): Promise<void> {
     const index = this.data.actions.findIndex((a) => a.id === id)
     if (index === -1) return

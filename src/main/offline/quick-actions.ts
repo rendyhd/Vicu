@@ -7,13 +7,14 @@ import type { ApiResult } from '../api-result'
 import type { OfflineQueue } from './queue'
 import { parseQueuedImages, parseQueuedLabels } from './parse-input'
 import { sendSerially, taskWrites, writeTask } from './task-writes'
+import type { RepeatServices } from './task-update-send'
 
 // What Quick Entry and Quick View do when the server cannot be reached. The IPC handlers in
 // ipc-handlers.ts stay thin (standalone mode, argument shapes, window notifications) and call into
 // here, so the queueing rules can be tested with a fake API and a real queue in a temp folder.
 
 /** The part of the Vikunja client these actions use. */
-export interface QuickActionApi {
+export interface QuickActionApi extends RepeatServices {
   createTask(projectId: number, payload: Record<string, unknown>): Promise<ApiResult<unknown>>
   updateTask(id: number, patch: Record<string, unknown>): Promise<ApiResult<unknown>>
   /** Reads a repeating task before its completion is sent (cross-app semantics 7.5). */
@@ -35,7 +36,7 @@ export const AUTO_COMPLETED_SUBTASKS_KEY = '__vicu_auto_completed_subtasks'
 /** An API result, or the success of a change that is waiting in the queue instead (`cached`). */
 export type QuickActionResult =
   | ApiResult<unknown>
-  | { success: true; cached?: boolean; cancelledPending?: boolean; pendingId?: string }
+  | { success: true; cached?: boolean; cancelledPending?: boolean; pendingId?: string; tempId?: number }
   /** A create that failed in a way that may still have created the task (`error` says so). */
   | { success: false; error: string; statusCode?: number; mayExist: true }
 
@@ -124,7 +125,7 @@ export async function createFromQuickEntry(
       labels: parseQueuedLabels(extras?.labels),
       images: parseQueuedImages(extras?.images),
     })
-    return { success: true, cached: true, pendingId: queued.pendingId }
+    return { success: true, cached: true, pendingId: queued.pendingId, tempId: queued.tempId }
   } catch (err) {
     return { success: false, error: `Could not save offline: ${err instanceof Error ? err.message : String(err)}` }
   }

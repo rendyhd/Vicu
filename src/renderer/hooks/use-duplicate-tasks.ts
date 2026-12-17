@@ -15,6 +15,7 @@ import { SYNCED_PREFS_QUERY_KEY } from './use-synced-prefs'
 import { placeSubtaskAtEnd } from './use-subtask-positions'
 import type { SyncedPrefsSnapshot } from '../../shared/synced-prefs'
 import { useAddLabel, useCreateTask, useDeleteTask } from './use-task-mutations'
+import { patternOfTask } from '../../shared/repeat-pattern'
 import { t } from '../../shared/i18n'
 
 /** The task as the server has it now (labels, reminders, assignees, subtasks), or the cached copy offline. */
@@ -44,13 +45,15 @@ export function useDuplicateTasks(): (tasks: readonly Task[]) => Promise<Task[]>
     for (const task of duplicationRoots(tasks, (t) => taskDescendants(t).map((d) => d.id))) {
       try {
         const result = await duplicateTask(await fullTask(task), {
-          createTask: (projectId, payload, labels) => createTask.mutateAsync({
+          createTask: (projectId, payload, labels, pattern) => createTask.mutateAsync({
             projectId,
             task: payload,
             extras: { labels: labels.map((l) => ({ id: l.id, title: l.title })), displayLabels: labels },
             // A copy gets what its original has, nothing more (cross-app semantics 22.6).
             workLabel: false,
+            pattern,
           }),
+          patternOf: (original) => patternOfTask(qc.getQueryData<SyncedPrefsSnapshot>(SYNCED_PREFS_QUERY_KEY)?.values ?? {}, original),
           addLabel: (copy, label) => addLabel.mutateAsync({ taskId: copy.id, labelId: label.id }),
           assign: (copy, person) => toggleAssignee.mutateAsync({ task: copy, person, assign: true }),
           createSubtaskRelation: async (parentId, childId) => {

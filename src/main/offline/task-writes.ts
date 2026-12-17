@@ -4,6 +4,7 @@ import type { QueuedWriteReply, TaskWriteOptions } from '../../shared/offline-qu
 import type { ApiError, ApiResult, ApiSuccess } from '../api-result'
 import type { WriteQueue } from '../handlers/write-queue'
 import { needsRead, planTaskUpdate, type TaskUpdateChecks } from './notes-save-step'
+import { sendTaskUpdate, type RepeatServices, type SendAttempt } from './task-update-send'
 
 // The one place where a change to an existing task decides between "send it now" and "queue it".
 //
@@ -38,6 +39,10 @@ export interface TaskWriteSpec {
    * completion reads the task first, cross-app semantics 7.5).
    */
   beforeSend?: () => Promise<BeforeSend>
+  /** Run after the server took the change, with whether the caller can live with a queued change. */
+  afterSent?: (canQueue: boolean) => Promise<void>
+  /** Run when the change was refused and is not queued: takes back what its first half did. */
+  afterRefused?: () => Promise<void>
 }
 
 export type BeforeSend =
@@ -80,48 +85,71 @@ export const taskWrites = {
    * `baseDescription` is the description a notes edit started from: the task is read first and,
    * when the server's notes changed since, both versions are sent (description format, "Notes
    * changed in two places"). A queued change keeps both for the replay, which decides the same way.
+   * A completion also follows the task's set days (27.4) and Pro's repeat rule (21.13), and
+   * `{ done: false }` after one puts back what it changed (task-update-send.ts).
    */
   update(
     queue: WriteQueue,
     api: {
       updateTask(id: number, patch: Record<string, unknown>): Promise<ApiResult<unknown>>
       fetchTaskById?(id: number): Promise<ApiResult<unknown>>
-    },
+    } & RepeatServices,
     taskId: number,
     patch: Record<string, unknown>,
     title?: string,
-    options: TaskUpdateChecks = {}
+    options: Pick<TaskUpdateChecks, 'completedDue' | 'baseDescription'> = {}
   ): TaskWriteSpec {
     const { completedDue, baseDescription } = options
     // A task that is not on the server yet (a temp id) has no other version to read.
-    const checks = taskId > 0 && needsRead(patch, options) && !!api.fetchTaskById
+    const mayRead = taskId > 0 && !!api.fetchTaskById && (typeof patch.done === 'boolean' || needsRead(patch, options))
+    const attempt: SendAttempt = {}
+    let unsent: Record<string, unknown> | undefined
+    // Asked when it is this change's turn: an earlier completion of the task has finished by then.
+    const undo = () => (patch.done === false && taskId > 0 ? api.completedRepeats?.of(taskId) : null)
+    const checks = (): TaskUpdateChecks => ({
+      ...options,
+      ...(patch.done === true ? { pattern: api.repeatPattern?.(taskId), rule: api.repeatRules?.of(taskId) } : {}),
+      undo: undo(),
+    })
     return {
       taskId,
       send: () => api.updateTask(taskId, patch),
-      enqueue: () =>
-        queue.enqueueUpdate(taskId, patch, {
+      enqueue: () => {
+        const repeatUndo = undo()
+        return queue.enqueueUpdate(taskId, patch, {
           ...titleMeta(title),
           ...(completedDue !== undefined ? { completedDue } : {}),
           ...(baseDescription !== undefined ? { baseDescription } : {}),
-        }),
-      ...(checks
+          ...(attempt.unanswered ? { unanswered: true } : {}),
+          ...(attempt.repeatOff ? { repeatOff: attempt.repeatOff } : {}),
+          ...(repeatUndo ? { repeatUndo } : {}),
+        })
+      },
+      ...(mayRead
         ? {
             beforeSend: async (): Promise<BeforeSend> => {
-              const plan = await planTaskUpdate(patch, options, () => api.fetchTaskById!(taskId))
+              const all = checks()
+              if (!needsRead(patch, all)) return { kind: 'send' }
+              const plan = await planTaskUpdate(patch, all, () => api.fetchTaskById!(taskId))
               if (plan.kind === 'failed') return { kind: 'failed', result: plan.failure }
-              if (plan.kind === 'answer') {
+              if (plan.kind === 'answer' && !plan.completion && !plan.undo) {
                 return { kind: 'answer', result: { success: true, data: plan.task, ...(plan.repeatSkipped ? { repeatSkipped: true as const } : {}) } }
               }
-              if (plan.notesMerged) {
-                return {
-                  kind: 'send',
-                  send: async () => {
-                    const result = await api.updateTask(taskId, plan.patch)
-                    return result.success ? { ...result, notesMerged: true as const } : result
-                  },
-                }
+              return {
+                kind: 'send',
+                send: async () => {
+                  const sent = await sendTaskUpdate(api, taskId, plan, attempt)
+                  unsent = sent.unsent
+                  return sent.result
+                },
               }
-              return plan.patch === patch ? { kind: 'send' } : { kind: 'send', send: () => api.updateTask(taskId, plan.patch) }
+            },
+            afterSent: async (canQueue: boolean) => {
+              if (unsent && canQueue) await queue.enqueueUpdate(taskId, unsent, titleMeta(title))
+            },
+            // The repeat went off for a completion that did not happen: the task stays as it was.
+            afterRefused: async () => {
+              if (attempt.repeatOff) await sendSerially(() => api.updateTask(taskId, { ...attempt.repeatOff }))
             },
           }
         : {}),
@@ -391,7 +419,7 @@ export function writeTask(deps: TaskWriteDeps, spec: TaskWriteSpec, options: Pic
     return spec.kind === 'create' ? { kind: 'queued', reason, enqueued } : { kind: 'queued', reason }
   }
 
-  return runInOrder(queue, spec.taskId, async (): Promise<TaskWriteOutcome> => {
+  const write = async (): Promise<TaskWriteOutcome> => {
     if (queue.hasPendingFor(spec.taskId)) {
       if (!canQueue) return { kind: 'refused', result: { success: false, error: WAITING_TO_SYNC_ERROR } }
       return enqueue('behind-queue')
@@ -420,12 +448,23 @@ export function writeTask(deps: TaskWriteDeps, spec: TaskWriteSpec, options: Pic
       result = { success: false, error: err instanceof Error ? err.message : String(err) }
     }
     if (result.success) {
+      try {
+        await spec.afterSent?.(canQueue)
+      } catch (err) {
+        console.warn('[offline-queue] could not save:', err instanceof Error ? err.message : err)
+      }
       // The server answered: a good moment to send what is waiting for other tasks.
       if (queue.counts().pending > 0) deps.requestReplay?.()
       return { kind: 'sent', result }
     }
     if (canQueue && isQueueableFailure(result, spec.kind ?? 'change')) return enqueue('unreachable', result)
     return { kind: 'refused', result }
+  }
+
+  return runInOrder(queue, spec.taskId, async (): Promise<TaskWriteOutcome> => {
+    const outcome = await write()
+    if (outcome.kind === 'refused') await spec.afterRefused?.().catch(() => {})
+    return outcome
   })
 }
 
