@@ -618,7 +618,7 @@
         },
         "power": {
           "name": "高级工具",
-          "note": "更高级的自定义列表显示配置、批量编辑、专注时间段、每周执行回顾和季度影响等功能。"
+          "note": "更高级的自定义列表显示配置、批量编辑、专注时间段、每周执行情况回顾和季度影响等功能。"
         }
       },
       "assistant": {
@@ -690,10 +690,33 @@
         "title": "展示",
         "progress": "在侧边栏中显示项目进度",
         "taskCount": "在侧边栏中显示任务数量",
+        "includeSubprojectCount": "计入子项目中的任务数量",
         "showDone": "显示已完成任务",
         "showDoneNote": "在每个项目末尾折叠展示已完成任务。",
         "anytimeExcludeDated": "在“全部待办”中隐藏有截止日期的任务",
         "anytimeExcludeDatedNote": "“全部待办”只显示没有截止日期的任务。"
+      }
+    },
+    "labels": {
+      "title": "标签",
+      "note": "管理你的标签，并选择它们的排序方式。",
+      "noteManual": "拖动标签或使用箭头调整顺序。也可以在侧边栏中拖动标签。",
+      "newLabel": "新建标签",
+      "sortBy": "标签排序",
+      "sortNote": "适用于侧边栏、设置和标签选择器。这会同步至所有设备。",
+      "loading": "正在加载标签...",
+      "empty": "暂无标签",
+      "editLabel": "编辑 {{name}}",
+      "deleteLabel": "删除 {{name}}",
+      "moveUp": "上移 {{name}}",
+      "moveDown": "下移 {{name}}",
+      "moved": "{{name}}，第 {{place}} 位，共 {{total}} 项",
+      "order": {
+        "title": "从 A 到 Z",
+        "titleDesc": "从 Z 到 A",
+        "newest": "最新在前",
+        "oldest": "最旧在前",
+        "manual": "手动"
       }
     },
     "savedFilters": {
@@ -826,7 +849,8 @@
       "pro": "Pro",
       "shortcuts": "键盘快捷键",
       "sectionsOf": "“{{tab}}”的小节",
-      "sectionAria": "“{{section}}”小节"
+      "sectionAria": "“{{section}}”小节",
+      "about": "关于"
     },
     "sidebar": {
       "title": "侧边栏",
@@ -947,6 +971,45 @@
       "noProjects": "你还没有项目。",
       "proOnly": "仅在工作模式下显示 Pro 相关内容",
       "proOnlyNote": "在个人模式下，此设备会像关闭 Pro 时一样。这不会更改或丢失任何 Pro 数据。"
+    },
+    "about": {
+      "version": "版本 {{version}}",
+      "versionOn": "版本 {{version}} · {{platform}}",
+      "platform64": "{{os}}，64 位",
+      "platformArm64": "{{os}}，ARM 64 位",
+      "platformArch": "{{os}}，{{arch}}",
+      "updates": "更新",
+      "webUpdates": "Vicu 网页版会随其服务器一同更新。",
+      "checking": "正在检查更新…",
+      "upToDate": "Vicu 已是最新版本",
+      "checkFailed": "无法访问 GitHub，请稍后再试。",
+      "neverChecked": "Vicu 尚未检查更新。",
+      "checkedAt": "上次检查：{{when}}",
+      "checkNow": "立即检查",
+      "automatic": "自动检查更新",
+      "automaticNote": "Vicu 启动时以及之后每 12 个小时，会在 GitHub 上检查是否有新版本。",
+      "available": "Vicu {{version}} 已发布",
+      "youHave": "你当前使用的是 {{version}}。",
+      "youHaveReleased": "你当前使用的是 {{version}}。发布于 {{date}}。",
+      "whatsNewIn": "{{version}} 的更新内容",
+      "download": "下载 {{version}}",
+      "skip": "跳过此版本",
+      "skipped": "你已跳过此版本。下一个版本发布时 Vicu 会通知你。",
+      "downloadNote": "下载会在浏览器中打开发布页面。",
+      "allChanges_other": "查看 {{version}} 中的全部 {{count}} 项更新内容",
+      "allReleaseNotes": "在 GitHub 上查看全部已发布版本的说明",
+      "noNotes": "此版本没有更新说明。",
+      "close": "关闭",
+      "help": "帮助与详细信息",
+      "server": "服务器",
+      "vikunjaVersion": "Vikunja 版本",
+      "vikunjaVersionUnknown": "未知",
+      "copyDetails": "复制用于反馈问题的详细信息",
+      "detailsCopied": "详细信息已复制",
+      "detailsNotCopied": "无法复制详细信息",
+      "reportProblem": "反馈问题或提出新功能",
+      "sourceCode": "代码开源仓库",
+      "privacyPolicy": "隐私政策"
     }
   },
   "notes": {
@@ -1922,6 +1985,20 @@
       "hidden_other": "还有 {{count}} 项任务尚不可执行。",
       "showRemaining": "显示其余任务"
     },
+    "weeklySteps": {
+      "verdicts": "他人向你作出且已到期的承诺：已兑现、尚未完成，或其他结论。",
+      "unsent": "会议上已商定但尚未在会议纪要中发送的内容。",
+      "escalations": "已起草或已列入议程的上报事项，以及尚待他人决定的事项。",
+      "portfolio": "有重点项目尚未准备就绪、超出上限，或没有可执行任务。",
+      "portfolioLogged_other": "有重点项目尚未准备就绪、超出上限，或没有可执行任务，但仍有 {{count}} 项任务被记入。",
+      "value": "本周已关闭、但未记录所交付价值的重点项目。",
+      "review": "执行情况回顾",
+      "steps": "执行情况回顾步骤",
+      "done": "已完成",
+      "notDone": "未完成",
+      "open": "打开",
+      "markDone": "标为完成"
+    },
     "triage": {
       "replyAccept": "谢谢。“{{title}}”将纳入{{initiative}}。",
       "replyAcceptRank": "谢谢。“{{title}}”将纳入{{initiative}}，是我们优先事项中的第 {{rank}} 位。",
@@ -2694,6 +2771,20 @@
       "suggested": "AI 建议",
       "inbox": "待整理",
       "comingUp": "即将到来",
+      "addedGroup": "已勾选",
+      "addMore": "添加更多任务",
+      "find": "查找任意未完成任务",
+      "clearFind": "清除",
+      "addFromList": "列表",
+      "pickList": "选择列表",
+      "listNoDate": "无日期的",
+      "listNextSeven": "未来 7 天的",
+      "projects": "项目",
+      "found_other": "所有项目中匹配到 {{count}} 项未完成任务。",
+      "nothingFound": "没有匹配的未完成任务。",
+      "foundIn": "已在上方的“{{group}}”中",
+      "nothingMore": "这里没有其他未完成任务。",
+      "showMore_other": "再显示 {{next}} 项 · 还剩 {{count}} 项",
       "order": "排序方向",
       "assistantOrder": "按 AI 建议顺序",
       "firstFree": "按最早空闲时段",
@@ -2895,6 +2986,10 @@
     },
     "serverUrl": "服务器 URL",
     "checking": "检查中…",
+    "discoveryFailed": "无法从服务器读取登录方式",
+    "discoveryFailedHint": "请检查服务器 URL 或重试。无法检测服务器支持的 SSO 登录选项。",
+    "discoveryFailedHintWeb": "请检查 Vicu 网页版容器配置中的 VIKUNJA_URL，或重试。目前无法检测服务器支持的 SSO 登录选项。",
+    "retry": "重试",
     "continue": "继续",
     "noAccount": "还没有账号？<signUp>注册</signUp>",
     "or": "或",
@@ -3179,7 +3274,8 @@
       "noTasks": "未找到任务",
       "useSearchBar": "使用搜索栏查找任务，或使用上方的筛选条件",
       "tryFewerFilters": "请尝试减少筛选条件",
-      "noResults": "没有“{{query}}”的结果"
+      "noResults": "没有“{{query}}”的相关结果",
+      "completed": "已完成"
     },
     "tag": {
       "fallbackName": "标签",
@@ -4286,11 +4382,14 @@
       "label": "快速查找",
       "searchAll": "在所有任务中搜索“{{query}}”",
       "results": "快速查找结果",
+      "completed": "已完成",
       "summary_other": "{{count}} 项任务",
-      "summarySearching_other": "{{count}} 项任务，仍在搜索"
+      "summarySearching_other": "{{count}} 项任务，仍在搜索中"
     },
     "footer": {
-      "settings": "设置"
+      "settings": "设置",
+      "about": "关于 Vicu 版本 {{version}}",
+      "aboutUpdate": "关于版本 {{version}}。Vicu {{latest}} 已发布"
     },
     "sections": {
       "projects": "项目",
@@ -4313,7 +4412,8 @@
     "pasteCouldNotCreate": "无法创建任务。{{reason}}",
     "pasteCreatedSome": "已创建 {{created}}/{{total}} 项任务。{{reason}}",
     "pasteLabelsFailed": "任务已创建，但部分标签未能添加。",
-    "sortedBy": "此处的任务按{{order}}排序。如需移动，请在“排序任务”中选择“手动”。",
+    "sortedBy": "此处的任务按{{order}}排序。如需移动，请在“任务排序”中选择“手动”。",
+    "otherDueDate": "截止日期不同的任务仍会按日期顺序排列。如需移动，请在“任务排序”中选择“手动”。",
     "alreadyFirstUndated": "“{{title}}”已经是第一个没有截止日期的任务",
     "alreadyFirst": "“{{title}}”已经排在最前",
     "alreadyLast": "“{{title}}”已经排在最后",
