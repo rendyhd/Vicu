@@ -11,6 +11,8 @@ import { useToggleFlags } from '@/hooks/use-flag'
 import { usePro } from '@/hooks/use-pro'
 import { usePasteTasks } from '@/hooks/use-paste-tasks'
 import { useTaskStep } from '@/hooks/use-task-step'
+import { gatheredListOf, useReorderStore } from '@/stores/reorder-store'
+import type { GatheredOrder } from '../../../shared/gathered-order'
 import { currentExpandedTaskId, useSelectionStore } from '@/stores/selection-store'
 import { useNewTaskRequestStore } from '@/stores/new-task-request-store'
 import { orderedTaskIds, resolveSelectedTasks, copySelectedTitles, isTaskNestedInCurrentList } from '@/lib/task-selection'
@@ -20,6 +22,7 @@ import { dueToday } from '@/lib/due-dates'
 import type { Task } from '@/lib/vikunja-types'
 import { TaskRow } from './TaskRow'
 import { TaskRowGroup } from './TaskRowGroup'
+import { GatheredTaskRows } from './GatheredTaskRows'
 import { AddTaskButton } from './AddTaskButton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -59,6 +62,8 @@ interface TaskListProps {
    */
   taskOrder?: TaskOrderKey
   viewId?: number
+  /** The rows come from several projects: how they are ordered, and so which can be dragged (section 12.7). */
+  gathered?: GatheredOrder
   className?: string
   children?: React.ReactNode
   /** Overrides the guess that the list is empty (no tasks and no children); a view that fills the list through children says so. */
@@ -97,6 +102,7 @@ export function TaskList({
   sortable = false,
   taskOrder = DEFAULT_TASK_ORDER,
   viewId,
+  gathered,
   className,
   children,
   empty,
@@ -380,10 +386,11 @@ export function TaskList({
         (!!listRef.current?.contains(active) && !active.closest('[role="menu"], [role="dialog"], [role="listbox"]'))
 
       // Alt+Shift+Up/Down: move the focused row one place (Move up, Move down), where the list's order
-      // allows it (cross-app semantics 12.4). Lists that keep their own order (Today ...) do nothing.
+      // allows it (cross-app semantics 12.4), also in the lists gathered from projects (12.7).
       if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && arrowsForList) {
         e.preventDefault()
-        if (sortable && focusedTaskId && !expandedTaskId && selectedTaskIds.size <= 1) {
+        const reorders = !!focusedTaskId && (sortable || !!gatheredListOf(useReorderStore.getState(), focusedTaskId))
+        if (reorders && focusedTaskId && !expandedTaskId && selectedTaskIds.size <= 1) {
           stepTask(focusedTaskId, e.key === 'ArrowUp' ? 'up' : 'down')
         }
         return
@@ -668,6 +675,8 @@ export function TaskList({
               </TaskRowGroup>
             )}
           </SortableContext>
+        ) : gathered ? (
+          <GatheredTaskRows tasks={tasks} order={gathered} />
         ) : (
           tasks.length > 0 && <TaskRowGroup>{tasks.map((task) => <TaskRow key={task.id} task={task} />)}</TaskRowGroup>
         )}

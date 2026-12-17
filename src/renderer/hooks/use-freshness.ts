@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { createFreshness } from '@/lib/freshness'
+import { refreshListPositions } from '@/lib/list-positions'
 import { DATE_QUERY_KEYS, refreshTasks } from '@/lib/task-refresh'
 import { useDayStore } from '@/stores/day-store'
 import { APP_CONFIG_QUERY_KEY } from '@/hooks/use-app-config'
@@ -20,6 +21,7 @@ export function useFreshness(): void {
       now: () => new Date(),
       refresh: () => {
         refreshTasks(qc)
+        refreshListPositions(qc)
       },
       onDayChange: (dayKey) => {
         // Views that compute "today" from their own clock re-read it through the day key; the

@@ -12,6 +12,7 @@ export const MANUAL_REFRESH_KEYS: readonly QueryKey[] = [
   ['projects'],
   ['labels'],
   ['project-views'],
+  ['list-positions'],
   ['project-members'],
   ['project-shares'],
   ['task-comments'],

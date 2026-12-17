@@ -6,6 +6,7 @@ import { Info } from 'lucide-react'
 import { api } from '@/lib/api'
 import { SAVED_FILTERS_QUERY_KEY, useSavedFilters } from '@/hooks/use-saved-filters'
 import { useTasks } from '@/hooks/use-tasks'
+import { useGatheredOrder } from '@/hooks/use-gathered-order'
 import { useProjects } from '@/hooks/use-projects'
 import { useCustomList, useUpsertCustomList } from '@/hooks/use-custom-lists'
 import { useAppConfig } from '@/hooks/use-app-config'
@@ -14,7 +15,7 @@ import { useDayKey } from '@/stores/day-store'
 import { TaskList } from '@/components/task-list/TaskList'
 import { RowViewProvider } from '@/components/task-list/RowViewContext'
 import { buildCustomListServerFilter, customListRuleParams, matchesCustomList, type CustomListContext } from '@/lib/custom-list-filter'
-import { serverSortParams, sortCustomListTasks } from '@/lib/custom-list-sort'
+import { serverSortParams } from '@/lib/custom-list-sort'
 import { toLocalDate } from '@/lib/due-dates'
 import { withoutNestedSubtasks } from '@/lib/nested-subtasks'
 import { useAvailabilityView } from '@/hooks/use-availability'
@@ -26,8 +27,7 @@ import { readGroupBy, readRowFields, shownTableColumns } from '../../shared/pro/
 import { finalVerdictOf, recordValue } from '../../shared/pro/ledger'
 import { groupListTasks } from '@/lib/pro/list-groups'
 import { usePersonLabels } from '@/hooks/use-people'
-import { TaskRowGroup } from '@/components/task-list/TaskRowGroup'
-import { TaskRow } from '@/components/task-list/TaskRow'
+import { GatheredTaskRows } from '@/components/task-list/GatheredTaskRows'
 import { ListSectionHeader } from '@/components/task-list/ListSectionHeader'
 import { TaskTable } from '@/components/task-list/TaskTable'
 import { TableColumnsMenu } from '@/components/task-list/TableColumnsMenu'
@@ -37,6 +37,7 @@ import { cn } from '@/lib/cn'
 import type { CustomList, Task, TaskQueryParams } from '@/lib/vikunja-types'
 import { useWeekStart } from '@/hooks/use-week-start'
 import type { WeekStart } from '../../shared/week-start'
+import { NO_SORT } from '../../shared/gathered-order'
 
 
 /**
@@ -50,7 +51,7 @@ function buildQueryParams(list: CustomList, weekStart: WeekStart): TaskQueryPara
     filter: buildCustomListServerFilter(filter, new Date(), weekStart),
     // The rule's dates are read in this device's zone (section 3.5).
     ...customListRuleParams(filter),
-    // The order shown is applied below (sortCustomListTasks); the server only gets a sort it accepts.
+    // The order shown is applied below (useGatheredOrder); the server only gets a sort it accepts.
     ...serverSortParams(filter.sort_by, filter.order_by),
     keep_nested_subtasks: true,
   }
@@ -117,22 +118,32 @@ export function CustomListView() {
     return requested > 0 && activeIds.has(requested) ? requested : config?.inbox_project_id
   }, [customList?.filter.add_to_project_id, projects?.flat, config?.inbox_project_id])
 
-  const filteredTasks = useMemo(() => {
+  const matchingTasks = useMemo(() => {
     if (!customList) return tasks
     const activeIds = new Set(projects?.flat.map((project) => project.id) ?? [])
     const keepRead = customList.filter.comments === 'unread'
     const seen = readHere.current.ids
-    const matching = tasks.filter((task) => {
+    return tasks.filter((task) => {
       if (keepRead && task.is_unread) seen.add(task.id)
       const evaluated = keepRead && !task.is_unread && seen.has(task.id) ? { ...task, is_unread: true } : task
       return taskMatchesCustomList(evaluated, customList, activeIds, context)
     })
-    // The list's own sort, the same as on Android: tasks without the date last in both directions,
-    // ties in the order they came in. Subtasks are hidden after sorting, so the order holds.
-    const sorted = sortCustomListTasks(matching, customList.filter.sort_by, customList.filter.order_by, customList.filter.then_by ?? [])
-    // A matching subtask is shown even when its parent does not match (cross-app semantics v1, 3.2).
-    return withoutNestedSubtasks(sorted, { hideChildrenOfCompletedParents: false })
   }, [tasks, customList, projects?.flat, dayKey, context])
+
+  // The list's own sort, the same as on Android: tasks without the date last in both directions, and
+  // tasks it sorts the same as their projects have them (cross-app semantics 12.7).
+  const listFilter = customList?.filter
+  const listSort = useMemo(
+    () => (listFilter ? [{ sort_by: listFilter.sort_by, order_by: listFilter.order_by }, ...(listFilter.then_by ?? [])] : NO_SORT),
+    [listFilter],
+  )
+  const gathered = useGatheredOrder(matchingTasks, listSort)
+  const filteredTasks = useMemo(
+    // Subtasks are hidden after sorting, so the order holds. A matching subtask is shown even when its
+    // parent does not match (cross-app semantics v1, 3.2).
+    () => withoutNestedSubtasks(gathered.sort(matchingTasks), { hideChildrenOfCompletedParents: false }),
+    [gathered, matchingTasks],
+  )
 
   // The list's own availability condition wins; without one, Pro's switch applies (21.2).
   const switchOn = availability.on && !listHasView
@@ -211,6 +222,7 @@ export function CustomListView() {
     <TaskList
       title={customList?.name ?? t('views.customList.list')}
       tasks={groups || table ? [] : shownTasks}
+      gathered={gathered.order}
       empty={groups || table || switchOn ? shownTasks.length === 0 && hiddenCount === 0 : undefined}
       projectId={destinationProjectId}
       showNewTask={!!destinationProjectId}
@@ -293,9 +305,7 @@ export function CustomListView() {
       {!table && groups?.map((group) => (
         <div key={group.key} data-list-group={group.key}>
           <ListSectionHeader level={1} title={group.title} count={group.tasks.filter((task) => !task.done).length} {...(group.color !== undefined ? { dotColor: group.color ?? '' } : {})} />
-          <TaskRowGroup>
-            {group.tasks.map((task) => <TaskRow key={task.id} task={task} />)}
-          </TaskRowGroup>
+          <GatheredTaskRows tasks={group.tasks} order={gathered.order} />
         </div>
       ))}
       {switchOn && availability.view === 'available' && (

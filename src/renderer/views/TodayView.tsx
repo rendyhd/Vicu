@@ -4,6 +4,7 @@ import { t as translate } from '../../shared/i18n'
 import { useTasks } from '@/hooks/use-tasks'
 import { useProjects } from '@/hooks/use-projects'
 import { useFilters } from '@/hooks/use-filters'
+import { useGatheredOrder } from '@/hooks/use-gathered-order'
 import { usePrintable } from '@/stores/print-store'
 import { useDayKey } from '@/stores/day-store'
 import { splitTodayOverdue } from '@/lib/today-overdue'
@@ -30,6 +31,7 @@ import { useRoutines } from '@/hooks/use-routines'
 import { isFinished } from '@/lib/routines'
 import { ListSkeleton } from '@/components/shared/ListSkeleton'
 import { NextUpcomingOffer } from '@/components/task-list/NextUpcomingOffer'
+import { DUE_DATE_SORT } from '../../shared/gathered-order'
 
 function groupByProject(tasks: Task[], projectsFlat?: { id: number; title: string; hex_color?: string }[]) {
   const activeIds = new Set(projectsFlat?.map((project) => project.id) ?? [])
@@ -97,13 +99,15 @@ export function TodayView() {
     return { overdueTasks: split.overdue.filter((task) => !asked.has(task.id)), todayTasks: split.today.filter((task) => !asked.has(task.id)) }
   }, [split, promises.due])
 
+  // By due date, and tasks with the same one as their project has them (cross-app semantics 12.7).
+  const gathered = useGatheredOrder(useMemo(() => [...overdueTasks, ...todayTasks], [overdueTasks, todayTasks]), DUE_DATE_SORT)
   const overdueGroups = useMemo(
-    () => groupByProject(overdueTasks, projects?.flat),
-    [overdueTasks, projects?.flat]
+    () => groupByProject(gathered.sort(overdueTasks), projects?.flat),
+    [gathered, overdueTasks, projects?.flat]
   )
   const todayGroups = useMemo(
-    () => groupByProject(todayTasks, projects?.flat),
-    [todayTasks, projects?.flat]
+    () => groupByProject(gathered.sort(todayTasks), projects?.flat),
+    [gathered, todayTasks, projects?.flat]
   )
 
   usePrintable(
@@ -161,7 +165,7 @@ export function TodayView() {
           <div>
             <ListSectionHeader level={1} title={t('views.today.overdue')} count={openCount(overdueTasks)} tone="overdue" />
             {overdueGroups.map((group) => (
-              <ProjectTaskGroup key={group.name} level={2} name={group.name} color={group.color} tasks={group.tasks} />
+              <ProjectTaskGroup key={group.name} level={2} name={group.name} color={group.color} tasks={group.tasks} order={gathered.order} />
             ))}
           </div>
         )}
@@ -179,6 +183,7 @@ export function TodayView() {
                 name={group.name}
                 color={group.color}
                 tasks={group.tasks}
+                order={gathered.order}
               />
             ))}
           </div>

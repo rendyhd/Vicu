@@ -33,6 +33,8 @@ Today shows what you can act on now, in sections:
 - Tasks whose time block starts today.
 - Today's routines, when routines are on.
 
+Tasks with the same due date follow the order of their project. Drag one to put it somewhere else among them; the project shows the new order too. See [Task order](guide:projects).
+
 Today follows your local calendar day and rolls over at midnight. When it is empty, Vicu says "All clear" and offers the next task.
 
 ![Today on the desktop](screen:desktop-today.webp)

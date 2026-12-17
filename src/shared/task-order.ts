@@ -1,7 +1,8 @@
 /**
  * The task order of a project (docs/cross-app-semantics-v1.md section 12): how the tasks of the
- * project screen, its sections and the Inbox are ordered. Today, Upcoming, Anytime and custom
- * lists keep their own order. Android has the same rules; both run the `taskOrder` vectors of
+ * project screen, its sections and the Inbox are ordered. Today, Upcoming, Anytime and the other
+ * lists that gather tasks from projects follow it where their own sort leaves a tie
+ * (`gathered-order.ts`, section 12.7). Android has the same rules; both run the `taskOrder` vectors of
  * `test-fixtures/cross-app-semantics-v1.json`.
  *
  * Import-free on purpose, so every tsconfig can include it.

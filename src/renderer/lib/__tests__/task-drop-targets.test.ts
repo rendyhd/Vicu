@@ -3,6 +3,7 @@ import type { CollisionDetection } from '@dnd-kit/core'
 import { taskListCollisions } from '../task-drop-targets'
 import { useReorderStore } from '@/stores/reorder-store'
 import type { TaskOrderKey } from '../../../shared/task-order'
+import { DUE_DATE_SORT } from '../../../shared/gathered-order'
 import type { Task } from '../vikunja-types'
 
 const H = 40
@@ -42,6 +43,7 @@ function show(tasks: Task[], order: TaskOrderKey = 'due_date_first') {
 beforeEach(() => {
   useReorderStore.getState().setReorderContext(null, [])
   useReorderStore.getState().clearSectionContexts()
+  for (const key of ['a', 'b']) useReorderStore.getState().setGatheredList(key, null)
 })
 
 describe('taskListCollisions', () => {
@@ -80,6 +82,22 @@ describe('taskListCollisions', () => {
     const other = task(9, null)
     useReorderStore.getState().setSectionReorderContext(2, 8, [other])
     expect(landing(tasks, other, 5)).toBe('task-1')
+  })
+
+  it('takes a row of a gathered list beside one of its project and date only (section 12.7)', () => {
+    const tasks = [task(1, DUE), task(2, DUE), task(3, LATER), { ...task(4, DUE), project_id: 2 }]
+    // The project that was open before still has its list here; the list on screen goes first.
+    show(tasks, 'manual')
+    const order = { sort: DUE_DATE_SORT, orderOf: () => 'manual' as const, titleOf: String }
+    useReorderStore.getState().setGatheredList('a', { tasks, order })
+    expect(landing(tasks, tasks[0], 45)).toBe('task-2')
+    expect(landing(tasks, tasks[0], 118)).toBeNull()
+    expect(landing(tasks, tasks[0], 125)).toBeNull()
+    // Nor a task of another group, by day or by section.
+    const other = task(9, DUE)
+    useReorderStore.getState().setGatheredList('b', { tasks: [other], order })
+    expect(landing(tasks, other, 45)).toBeNull()
+    expect(landing(tasks, other, 60)).toBe('nest-2')
   })
 
   it('leaves a nested row under its parent when the pointer is over no row', () => {

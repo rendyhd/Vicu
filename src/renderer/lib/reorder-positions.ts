@@ -109,6 +109,65 @@ export function planMove(
   return { position: movedPosition, renumbered }
 }
 
+/** A task of a project's own list (its list view): what a place there is planned from. */
+export interface ListedTask {
+  id: number
+  position: number
+  due_date?: string | null
+}
+
+/**
+ * Where a task belongs in its project's own list after a drag in a list that may show only some of
+ * the project's tasks (cross-app semantics 12.7, "The drop"). `listed` is every open task of the
+ * project, `displayed` the rows on screen the task can trade places with, the task already in its new
+ * place (no other rows: a task of another day says nothing about where this one goes), and `order`
+ * which tasks of the project it can trade places with.
+ *
+ * It passes no more tasks than it has to: directly before the row now below it when it comes from
+ * further down, directly after the row now above it when it comes from further up. When it already
+ * lies between the two it keeps its position. Null when the project's list does not hold the task or
+ * the order does not let it be dragged.
+ */
+export function planDropInProject(
+  listed: readonly ListedTask[],
+  displayed: readonly Dated[],
+  taskId: number,
+  order: unknown,
+): MovePlan | null {
+  const moved = displayed.find((entry) => entry.id === taskId)
+  if (!moved) return null
+  const rows = listed
+    .filter((entry) => canTradePlaces(order, moved, entry))
+    .sort((a, b) => a.position - b.position || a.id - b.id)
+  const from = rows.findIndex((entry) => entry.id === taskId)
+  if (from === -1) return null
+  const others = rows.filter((entry) => entry.id !== taskId)
+  const placeOf = new Map(others.map((entry, index) => [entry.id, index]))
+  // Only rows the project's list has count: one completed meanwhile says nothing about a place.
+  const shown = displayed.filter((entry) => entry.id === taskId || placeOf.has(entry.id))
+  const at = shown.findIndex((entry) => entry.id === taskId)
+  const above = shown[at - 1] && placeOf.get(shown[at - 1].id)
+  const below = shown[at + 1] && placeOf.get(shown[at + 1].id)
+  let target: number
+  if (above !== undefined && from <= above) target = above + 1
+  else if (below !== undefined && from > below) target = below
+  else return { position: rows[from].position, renumbered: [] }
+
+  const before = others[target - 1]?.position ?? 0
+  const after = others[target]?.position
+  if (after === undefined) return { position: before + POSITION_STEP, renumbered: [] }
+  if (after - before >= MIN_POSITION_GAP) return { position: (before + after) / 2, renumbered: [] }
+
+  const renumbered: PositionUpdate[] = []
+  others.forEach((entry, index) => {
+    const position = (index < target ? index + 1 : index + 2) * POSITION_STEP
+    if (entry.position !== position) renumbered.push({ taskId: entry.id, position })
+  })
+  return { position: (target + 1) * POSITION_STEP, renumbered }
+}
+
+type Dated = Pick<ListedTask, 'id' | 'due_date'>
+
 export type TaskStep = 'up' | 'down'
 
 /**

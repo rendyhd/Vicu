@@ -129,6 +129,12 @@ What you can drag depends on the order:
 | **Due date, then manual** | Tasks with the same due date among themselves, and tasks without a date among themselves |
 | Any other order | Nothing. A message says why. |
 
+### Reorder in Today, Upcoming and other lists
+
+**Today** and **Upcoming** stay sorted by date. Tasks with the same due date are in the order of their project, and you can drag them there among the tasks of that project. **Anytime**, a label's page and your custom lists work the same way: what the list does not sort itself follows the project.
+
+A drag in one of these lists changes the project's order, so the project and every other list show it too. It never changes a task's date or project.
+
 ### Move a task from the keyboard {desktop}
 
 Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Up</kbd> or <kbd>Down</kbd> on a focused task (<kbd>Option</kbd>+<kbd>Shift</kbd> on a Mac), or choose **Move up** or **Move down** in its menu. The same rule applies as for dragging. On a phone, **Move up** and **Move down** are screen reader actions. {phone}

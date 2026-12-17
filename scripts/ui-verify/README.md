@@ -126,6 +126,8 @@ into its chip, the stuck-header hairline and Today turning into All clear. Run s
 task) and after it; it runs with `--motion reduce` too.
 `same-day-reorder` (id SDR) drags and steps tasks with the same due date in the default order (contract 12.4, Vicu-Mobile#143) and checks that
 a drop at a row's edge never makes a subtask, in a throwaway project.
+`gathered-reorder` (id GTR) does the same in the lists that gather tasks from projects (contract 12.7): Today, Upcoming,
+Anytime and a label show the project's order, and a drag or Alt+Shift+Up there changes it in the project.
 `calendar-sources` (id CALS) covers connected calendars: calendar links served on a local port (ETag and 304, a link
 that starts failing, a VFREEBUSY share, a Windows time zone name without VTIMEZONE) and a CalDAV account typed into the
 Add calendar dialog against a local Radicale. It needs Docker: `node scripts/ui-verify/radicale.mjs` creates or starts

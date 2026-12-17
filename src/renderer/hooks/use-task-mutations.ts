@@ -57,6 +57,14 @@ import { toast } from '@/stores/toast-store'
 import { t } from '../../shared/i18n'
 import { namedLabelIds, planNewTaskWork } from '@/lib/work-new-task'
 import { useWorkMode } from './use-work-mode'
+import {
+  cancelViewPositions,
+  invalidateListPositions,
+  invalidateViewPositions,
+  LIST_POSITIONS_KEY,
+  withPositions,
+  type ListPositions,
+} from '@/lib/list-positions'
 import { useOpenTask } from './use-open-task'
 import { SYNCED_PREFS_QUERY_KEY, writeSyncedPrefs } from './use-synced-prefs'
 import { placeSubtaskAtEnd } from './use-subtask-positions'
@@ -108,6 +116,7 @@ function placeNewTaskAtEnd(
     // The cached views were wrong (or unreachable): read them again before the next create.
     if (!placed) void qc.invalidateQueries({ queryKey: ['project-views', projectId] })
     if (refreshLists) refreshTasks(qc, [['view-tasks'], ['section-tasks']])
+    invalidateListPositions(qc, projectId)
   })
 }
 
@@ -609,12 +618,14 @@ export function useDeleteTask() {
 export interface ReorderSnapshot {
   previousViewQueries: [readonly unknown[], Task[] | undefined][]
   previousSectionQueries: [readonly unknown[], SectionTaskCacheEntry[] | undefined][]
+  previousPositionQueries: [readonly unknown[], ListPositions | undefined][]
 }
 
 /**
  * Writes the new position (and any renumbered ones) into the cached lists and sorts them, so the
  * array order matches the new visual order at once. Without sorting, @dnd-kit clears transforms on
- * drop and items snap back to the old array order. Returns the previous data for a rollback.
+ * drop and items snap back to the old array order. The positions the gathered lists are ordered by
+ * (Today, Upcoming ...) change with them. Returns the previous data for a rollback.
  */
 export function applyReorderToCache(
   qc: ReturnType<typeof useQueryClient>,
@@ -622,7 +633,9 @@ export function applyReorderToCache(
 ): ReorderSnapshot {
   const previousViewQueries = qc.getQueriesData<Task[]>({ queryKey: ['view-tasks'] })
   const previousSectionQueries = qc.getQueriesData<SectionTaskCacheEntry[]>({ queryKey: ['section-tasks'] })
+  const previousPositionQueries = qc.getQueriesData<ListPositions>({ queryKey: [LIST_POSITIONS_KEY] })
   const updates = [...renumbered, { taskId, position }]
+  qc.setQueriesData<ListPositions>({ queryKey: [LIST_POSITIONS_KEY] }, (old) => (old ? withPositions(old, updates) : old))
   qc.setQueriesData<Task[]>({ queryKey: ['view-tasks'] }, (old) => (old ? sortProjectTasks(applyPositionUpdates(old, updates)) : old))
   qc.setQueriesData<SectionTaskCacheEntry[]>({ queryKey: ['section-tasks'] }, (old) => {
     if (!old) return old
@@ -631,7 +644,7 @@ export function applyReorderToCache(
       return { ...section, tasks: sortProjectTasks(applyPositionUpdates(section.tasks, updates)) }
     })
   })
-  return { previousViewQueries, previousSectionQueries }
+  return { previousViewQueries, previousSectionQueries, previousPositionQueries }
 }
 
 export function useReorderTask() {
@@ -668,9 +681,10 @@ export function useReorderTask() {
       // A task dragged to the end moves the end of the list; the next new task goes after it.
       newTaskPlacer.noteViewPosition(viewId, Math.max(position, ...renumbered.map((update) => update.position)))
     },
-    onMutate: ({ taskId, position, renumbered = [], applied }) => {
+    onMutate: ({ taskId, viewId, position, renumbered = [], applied }) => {
       qc.cancelQueries({ queryKey: ['view-tasks'] })
       qc.cancelQueries({ queryKey: ['section-tasks'] })
+      cancelViewPositions(qc, viewId)
       return applied ?? applyReorderToCache(qc, { taskId, position, renumbered })
     },
     onError: (_err, _vars, context) => {
@@ -684,12 +698,14 @@ export function useReorderTask() {
           qc.setQueryData(key, data)
         }
       }
+      for (const [key, data] of context?.previousPositionQueries ?? []) qc.setQueryData(key, data)
     },
-    onSettled: () => {
+    onSettled: (_data, _err, { viewId }) => {
       // Delay invalidation so the refetch doesn't cause a secondary re-render
       // while @dnd-kit is still settling after the drop.
       setTimeout(() => {
         refreshTasks(qc, [['view-tasks'], ['section-tasks']])
+        invalidateViewPositions(qc, viewId)
       }, 300)
     },
   })

@@ -11,13 +11,17 @@ import {
   applyPositionUpdates,
   insertPosition,
   isUndatedTask,
+  planDropInProject,
   planMove,
   planSiblingMove,
   planTaskStep,
   sendPositionUpdates,
   taskStepRefusal,
 } from '../reorder-positions'
-import { canTradePlaces, sortTasksByOrder } from '../../../shared/task-order'
+import { arrayMove } from '@dnd-kit/sortable'
+import type { CustomListSortKey } from '../../../shared/custom-list-sort'
+import { canTradeInGathered, dropOrderOf, sortGathered, type GatheredOrder } from '../../../shared/gathered-order'
+import { canTradePlaces, sortTasksByOrder, type TaskOrderKey } from '../../../shared/task-order'
 import type { Task } from '../vikunja-types'
 
 let nextId = 1
@@ -445,5 +449,80 @@ describe('taskStepRefusal', () => {
 
   it('says nothing for a task of another list', () => {
     expect(taskStepRefusal({ ok: false, reason: 'not-listed' }, 'a', 'up', 'manual', false)).toBeNull()
+  })
+})
+
+describe('planDropInProject (a drag in a list that gathers tasks from projects, section 12.7)', () => {
+  interface Drop {
+    name: string
+    sort: CustomListSortKey[]
+    shown?: number[]
+    move: number
+    over: number
+    expect: { listed: number[]; writes: Record<string, number> } | null
+  }
+  const { gathered } = (JSON.parse(
+    readFileSync(resolve(process.cwd(), 'test-fixtures', 'cross-app-semantics-v1.json'), 'utf8'),
+  ) as {
+    taskOrder: {
+      gathered: {
+        projects: Array<{ id: number; title: string; order: TaskOrderKey }>
+        tasks: Array<{ id: number; project: number; title: string; due: string | null; priority: number; position?: number; created: string }>
+        drops: Drop[]
+      }
+    }
+  }).taskOrder
+  const projects = new Map(gathered.projects.map((project) => [project.id, project]))
+  const tasks = gathered.tasks.map(({ project, due, ...fields }) => ({
+    ...fields, project_id: project, due_date: due, position: fields.position ?? 0, done: false,
+  })) as unknown as Task[]
+
+  for (const vector of gathered.drops) {
+    it(vector.name, () => {
+      const order: GatheredOrder = {
+        sort: vector.sort,
+        orderOf: (id) => projects.get(id)!.order,
+        titleOf: (id) => projects.get(id)!.title,
+      }
+      const shown = sortGathered(tasks.filter((entry) => !vector.shown || vector.shown.includes(entry.id)), order)
+      const from = shown.findIndex((entry) => entry.id === vector.move)
+      const to = shown.findIndex((entry) => entry.id === vector.over)
+      const moved = shown[from]
+      if (!vector.expect) {
+        expect(canTradeInGathered(order, moved, shown[to])).toBe(false)
+        return
+      }
+      expect(canTradeInGathered(order, moved, shown[to])).toBe(true)
+      const plan = planDropInProject(
+        tasks.filter((entry) => entry.project_id === moved.project_id),
+        arrayMove(shown, from, to).filter((entry) => entry.id === moved.id || canTradeInGathered(order, moved, entry)),
+        moved.id,
+        dropOrderOf(order, moved.project_id),
+      )!
+      const writes = Object.fromEntries([...plan.renumbered, { taskId: moved.id, position: plan.position }].map((write) => [write.taskId, write.position]))
+      expect(writes).toEqual(vector.expect.writes)
+      const after = shown.map((entry) => ({ ...entry, position: writes[entry.id] ?? entry.position }))
+      expect(sortGathered(after, order).map((entry) => entry.id)).toEqual(vector.expect.listed)
+    })
+  }
+
+  const entry = (id: number, position: number, due: string | null = DUE) => ({ id, position, due_date: due })
+
+  it('writes nothing when the task already lies between the rows', () => {
+    const listed = [entry(1, 100), entry(2, 200), entry(3, 300)]
+    expect(planDropInProject(listed, [entry(1, 0), entry(2, 0), entry(3, 0)], 2, 'manual')).toEqual({ position: 200, renumbered: [] })
+  })
+
+  it('leaves a row the project does not list out of it', () => {
+    const listed = [entry(1, 100), entry(3, 300)]
+    // Task 2 was completed on another device: the row above that counts is 1.
+    expect(planDropInProject(listed, [entry(3, 0), entry(2, 0), entry(1, 0)], 3, 'manual')).toEqual({ position: 50, renumbered: [] })
+    expect(planDropInProject(listed, [entry(3, 0), entry(2, 0)], 3, 'manual')).toEqual({ position: 300, renumbered: [] })
+  })
+
+  it('has no answer for a task the project does not list, or in a sorted order', () => {
+    const listed = [entry(1, 100), entry(3, 300)]
+    expect(planDropInProject(listed, [entry(2, 0), entry(1, 0)], 2, 'manual')).toBeNull()
+    expect(planDropInProject(listed, [entry(3, 0), entry(1, 0)], 3, 'title')).toBeNull()
   })
 })

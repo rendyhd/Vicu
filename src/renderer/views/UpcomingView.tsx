@@ -4,6 +4,7 @@ import { t as translate } from '../../shared/i18n'
 import { useTasks } from '@/hooks/use-tasks'
 import { useProjects } from '@/hooks/use-projects'
 import { useFilters } from '@/hooks/use-filters'
+import { useGatheredOrder } from '@/hooks/use-gathered-order'
 import { usePrintable } from '@/stores/print-store'
 import { useDayKey } from '@/stores/day-store'
 import { isUpcoming, localDateOf } from '@/lib/due-dates'
@@ -22,6 +23,7 @@ import { TaskRow } from '@/components/task-list/TaskRow'
 import { OPEN_TASKS_PARAMS, useAvailability } from '@/hooks/use-availability'
 import { useParkedFilter } from '@/hooks/use-parked'
 import { dateOnlyStart, startsEntries } from '../../shared/pro/start-dates'
+import { DUE_DATE_SORT } from '../../shared/gathered-order'
 
 function formatDateHeader(dateStr: string, fmt: DateFormat): string {
   return formatDateDisplay('header.day', new Date(dateStr), new Date(), true, fmt)
@@ -53,6 +55,7 @@ interface DateGroup {
   key: string
   label: string
   tasks: Task[]
+  projectGroups: ReturnType<typeof groupByProject>
   /** Pro (21.3): open tasks whose start date is this day. */
   starts: Task[]
 }
@@ -81,6 +84,8 @@ export function UpcomingView() {
     })
   }, [])
 
+  // By due date, and tasks with the same one as their project has them (cross-app semantics 12.7).
+  const gathered = useGatheredOrder(tasks, DUE_DATE_SORT)
   const groups = useMemo(() => {
     const grouped = new Map<string, DateGroup>()
     const activeIds = new Set(projects?.flat.map((project) => project.id) ?? [])
@@ -95,6 +100,7 @@ export function UpcomingView() {
           key,
           label: formatDateHeader(task.due_date, dateFormat),
           tasks: [],
+          projectGroups: [],
           starts: [],
         })
       }
@@ -105,14 +111,16 @@ export function UpcomingView() {
       for (const entry of startsEntries(openTasks, now)) {
         const task = byId.get(entry.id)
         if (!task || !activeIds.has(task.project_id)) continue
-        const group = grouped.get(entry.day) ?? { key: entry.day, label: formatDateHeader(dateOnlyStart(entry.day), dateFormat), tasks: [], starts: [] }
+        const group = grouped.get(entry.day) ?? { key: entry.day, label: formatDateHeader(dateOnlyStart(entry.day), dateFormat), tasks: [], projectGroups: [], starts: [] }
         if (group.tasks.some((due) => due.id === task.id)) continue
         group.starts.push(task)
         grouped.set(entry.day, group)
       }
     }
-    return Array.from(grouped.values()).sort((a, b) => a.key.localeCompare(b.key))
-  }, [tasks, projects?.flat, dayKey, dateFormat, proOn, openTasks])
+    return Array.from(grouped.values())
+      .map((group) => ({ ...group, projectGroups: groupByProject(gathered.sort(group.tasks), projects?.flat) }))
+      .sort((a, b) => a.key.localeCompare(b.key))
+  }, [tasks, gathered, projects?.flat, dayKey, dateFormat, proOn, openTasks])
 
   usePrintable(
     useMemo(
@@ -121,7 +129,7 @@ export function UpcomingView() {
         sections: groups.map((g) => ({
           heading: g.label,
           groups: [
-            ...groupByProject(g.tasks, projects?.flat).map((pg) => ({
+            ...g.projectGroups.map((pg) => ({
               heading: pg.name,
               tasks: pg.tasks,
             })),
@@ -129,7 +137,7 @@ export function UpcomingView() {
           ],
         })),
       }),
-      [groups, projects?.flat, t]
+      [groups, t]
     )
   )
 
@@ -149,12 +157,11 @@ export function UpcomingView() {
         emptySubtitle={t('views.upcoming.emptySubtitle')}
       >
         {groups.map((group) => {
-          const projectGroups = groupByProject(group.tasks, projects?.flat)
           return (
             <div key={group.key}>
               <ListSectionHeader level={1} title={group.label} count={openCount(group.tasks) + group.starts.length} />
-              {projectGroups.map((pg) => (
-                <ProjectTaskGroup key={pg.name} level={2} name={pg.name} color={pg.color} tasks={pg.tasks} />
+              {group.projectGroups.map((pg) => (
+                <ProjectTaskGroup key={pg.name} level={2} name={pg.name} color={pg.color} tasks={pg.tasks} order={gathered.order} />
               ))}
               {group.starts.length > 0 && (
                 <div data-pro-starts>

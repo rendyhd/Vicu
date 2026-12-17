@@ -12,7 +12,8 @@ import {
 /**
  * The task order (cross-app semantics section 12): which order a project's list uses, from the
  * synced preferences (its own entry, else its nearest ancestor's, else the global one). Used by the
- * project screen, its sections and the Inbox; Today, Upcoming, Anytime and custom lists keep theirs.
+ * project screen, its sections and the Inbox, and by the lists that gather tasks from projects
+ * (`use-gathered-order.ts`).
  */
 export function useTaskOrderResolver(): (projectId: number | undefined) => TaskOrderKey {
   const { snapshot } = useSyncedPrefs()

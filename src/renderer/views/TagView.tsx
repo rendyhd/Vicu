@@ -5,6 +5,7 @@ import { useTasks } from '@/hooks/use-tasks'
 import { useLabels } from '@/hooks/use-labels'
 import { useProjects } from '@/hooks/use-projects'
 import { useFilters } from '@/hooks/use-filters'
+import { useGatheredOrder } from '@/hooks/use-gathered-order'
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useAddLabel } from '@/hooks/use-task-mutations'
 import { usePrintable } from '@/stores/print-store'
@@ -20,6 +21,7 @@ import { usePro } from '@/hooks/use-pro'
 import { useProPrefs } from '@/hooks/use-pro-prefs'
 import { parentTaskId, useWorkMode } from '@/hooks/use-work-mode'
 import { WorkModeMore } from '@/components/task-list/WorkModeMore'
+import { NO_SORT } from '../../shared/gathered-order'
 
 export function TagView() {
   const { t } = useTranslation()
@@ -60,9 +62,11 @@ export function TagView() {
   const filtered = useMemo(() => availability.filter(labeledAll), [availability, labeledAll])
   const hiddenCount = availability.hidden(labeledAll)
 
+  // Each project's tasks as the project has them (cross-app semantics 12.7).
+  const gathered = useGatheredOrder(filtered, NO_SORT)
   const groups = useMemo(() => {
     const projectMap = new Map<number, { name: string; color?: string; tasks: typeof filtered }>()
-    for (const task of filtered) {
+    for (const task of gathered.sort(filtered)) {
       const pid = task.project_id
       if (!projectMap.has(pid)) {
         const project = projects?.flat.find((p) => p.id === pid)
@@ -77,7 +81,7 @@ export function TagView() {
     return Array.from(projectMap.values()).sort((a, b) =>
       a.name.localeCompare(b.name)
     )
-  }, [filtered, projects?.flat, t])
+  }, [filtered, gathered, projects?.flat, t])
 
   usePrintable(
     useMemo(
@@ -117,7 +121,7 @@ export function TagView() {
         ) : undefined}
       >
         {groups.map((group) => (
-          <ProjectTaskGroup key={group.name} level={1} name={group.name} color={group.color} tasks={group.tasks} />
+          <ProjectTaskGroup key={group.name} level={1} name={group.name} color={group.color} tasks={group.tasks} order={gathered.order} />
         ))}
         <WorkModeMore count={workHidden} mode={work.mode} onShow={() => setShownAllFor(lid)} />
         {availability.on && availability.view === 'available' && (

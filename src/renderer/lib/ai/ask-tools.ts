@@ -8,13 +8,14 @@
 import { AI_LIMITS } from '../../../shared/ai/contract'
 import { compareLowercased, isRealDate, localDateTimeOf } from '../../../shared/ai/dictation'
 import { filterCustomList, buildCustomListServerFilter, customListRuleParams, type CustomListFilterInput } from '../../../shared/custom-list-filter'
-import { sortCustomListTasks } from '../../../shared/custom-list-sort'
+import type { CustomListSortKey } from '../../../shared/custom-list-sort'
+import { DUE_DATE_SORT, sortGathered } from '../../../shared/gathered-order'
 import { addLocalDays, isNoDueDate, localDateOf, toLocalDate } from '../../../shared/due-dates'
 import { blockStartsOn } from '../../../shared/time-blocks'
 import { projectsShownInMode, shownInWorkMode, workModeClause, type WorkMode, type WorkScope } from '../../../shared/work-scope'
 import { combineLogbookClauses, standaloneProjectIds, standaloneProjectKey } from '../../../shared/standalone-projects'
 import { topLevelCategoryLookup } from '../../../shared/project-categories'
-import { resolveTaskOrder, sortTasksByOrder } from '../../../shared/task-order'
+import { resolveTaskOrder, sortTasksByOrder, type TaskOrderKey } from '../../../shared/task-order'
 import { ANYTIME_EXCLUDE_DATED_KEY, locationReminderKey, readAnytimeExcludeDated, readLocationReminderPref } from '../../../shared/synced-prefs'
 import { parseReviewFooter, computeStatus } from '../review-metadata'
 import type { Task, TaskQueryParams } from '../vikunja-types'
@@ -90,6 +91,19 @@ function customListContext(ws: AiWorkspace, values: ToolContext['syncedValues'])
 function orderOf(ws: AiWorkspace, values: ToolContext['syncedValues'], projectId: number) {
   const parents = new Map(ws.projects.map((project) => [project.id, project.parent_project_id ?? 0]))
   return resolveTaskOrder(projectId, (id) => parents.get(id), values)
+}
+
+/** A list that gathers tasks from projects as its screen shows it (semantics 12.7), by what the request states: no positions. */
+function inGatheredOrder(tasks: Task[], sort: readonly CustomListSortKey[], { ws, syncedValues }: ToolContext): Task[] {
+  const orders = new Map<number, TaskOrderKey>()
+  return sortGathered(tasks, {
+    sort,
+    orderOf: (id) => {
+      if (!orders.has(id)) orders.set(id, orderOf(ws, syncedValues, id))
+      return orders.get(id)!
+    },
+    titleOf: (id) => projectOf(ws, id)?.title ?? '',
+  })
 }
 
 // --- get_overview ---------------------------------------------------------------------------
@@ -244,7 +258,7 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
         if (view === 'today' && blockStartsOn(task, today)) return true
         return due !== '' && (view === 'today' ? due <= today : due >= addLocalDays(today, 1))
       })
-      ordered = sortTasksByOrder(inWindow, 'due_date_first')
+      ordered = inGatheredOrder(inWindow, DUE_DATE_SORT, ctx)
       break
     }
     case 'anytime': {
@@ -269,7 +283,7 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
         keep_nested_subtasks: true,
       }))
       const matching = filterCustomList(inMode(tasks, ctx), list.filter, today, customListContext(ws, ctx.syncedValues), now).filter((task) => active.has(task.project_id))
-      ordered = sortCustomListTasks(matching, list.filter.sort_by, list.filter.order_by, list.filter.then_by ?? [])
+      ordered = inGatheredOrder(matching, [{ sort_by: list.filter.sort_by, order_by: list.filter.order_by }, ...(list.filter.then_by ?? [])], ctx)
       break
     }
     default:

@@ -16,6 +16,8 @@ export const PERSISTED_KEY_PREFIXES: ReadonlySet<unknown> = new Set([
   'projects',
   'labels',
   'project-views',
+  // The order of the rows Today, Upcoming and the other gathered lists take from projects.
+  'list-positions',
   'project-counts',
   // Collaboration: who you are, who can see each project, and the threads you opened.
   'current-user',
@@ -29,7 +31,7 @@ export const MAX_PERSISTED_AGE_MS = 14 * 24 * 60 * 60 * 1000
 export const SAVE_DEBOUNCE_MS = 2_000
 export const SAVE_MAX_WAIT_MS = 10_000
 /** Above this the copy is skipped rather than slowing every save down. */
-const MAX_PERSISTED_QUERIES = 400
+const MAX_PERSISTED_QUERIES = 600
 
 export interface PersistedQueryCache {
   version: 1

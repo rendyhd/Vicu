@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTasks } from '@/hooks/use-tasks'
 import { useFilters } from '@/hooks/use-filters'
+import { useGatheredOrder } from '@/hooks/use-gathered-order'
 import { useProjects } from '@/hooks/use-projects'
 import { usePrintable } from '@/stores/print-store'
 import { TaskList } from '@/components/task-list/TaskList'
-import { TaskRow } from '@/components/task-list/TaskRow'
-import { TaskRowGroup } from '@/components/task-list/TaskRowGroup'
+import { GatheredTaskRows } from '@/components/task-list/GatheredTaskRows'
 import { ListSectionHeader } from '@/components/task-list/ListSectionHeader'
 import { ProjectTaskGroup } from '@/components/task-list/ProjectTaskGroup'
 import { openCount, showsGroupHeader } from '@/lib/list-sections'
@@ -18,6 +18,7 @@ import { useStandaloneProjects } from '@/hooks/use-standalone-projects'
 import { useAnytimeExcludeDatedSetting } from '@/hooks/use-synced-prefs'
 import { isNoDueDate } from '@/lib/due-dates'
 import { HiddenSummary, ViewSwitch } from '@/components/pro/ViewSwitch'
+import { NO_SORT } from '../../shared/gathered-order'
 
 export function AnytimeView() {
   const { t } = useTranslation()
@@ -44,6 +45,8 @@ export function AnytimeView() {
     })
   }, [])
 
+  // Each project's tasks as the project has them (cross-app semantics 12.7).
+  const gathered = useGatheredOrder(tasks, NO_SORT)
   const groups = useMemo(() => {
     const projectMap = new Map(projectData?.flat.map((p) => [p.id, p]))
 
@@ -88,10 +91,10 @@ export function AnytimeView() {
         projectId: pid,
         projectName: projectMap.get(pid)?.title ?? `Project ${pid}`,
         color: projectMap.get(pid)?.hex_color,
-        tasks,
+        tasks: gathered.sort(tasks),
       })),
     }))
-  }, [tasks, projectData, inboxProjectId])
+  }, [tasks, gathered, projectData, inboxProjectId])
 
   usePrintable(
     useMemo(
@@ -133,11 +136,9 @@ export function AnytimeView() {
             <ListSectionHeader level={1} title={group.projectName} count={openCount(groupTasks)} dotColor={group.color ?? ''} />
             {group.subGroups.map((sub) =>
               sub.projectId === group.projectId ? (
-                <TaskRowGroup key={sub.projectId}>
-                  {sub.tasks.map((task) => <TaskRow key={task.id} task={task} />)}
-                </TaskRowGroup>
+                <GatheredTaskRows key={sub.projectId} tasks={sub.tasks} order={gathered.order} />
               ) : (
-                <ProjectTaskGroup key={sub.projectId} level={2} name={sub.projectName} color={sub.color} tasks={sub.tasks} />
+                <ProjectTaskGroup key={sub.projectId} level={2} name={sub.projectName} color={sub.color} tasks={sub.tasks} order={gathered.order} />
               )
             )}
           </div>

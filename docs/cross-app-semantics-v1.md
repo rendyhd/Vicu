@@ -362,11 +362,12 @@ lists rules that must be rejected.
 
 ### 3.6 Sorting by more than one key
 
-A list sorts by `sort_by` and `order_by`, then by each `then_by` entry in turn; tasks that tie on
-every key keep their order. Sort keys: `due_date`, `start_date`, `end_date`, `done_at`, `created`,
-`updated` (dates: a task without the date comes last whichever the order), `priority`,
-`percent_done`, `done` (open before done when ascending), `id`, `title` (ignoring case),
-`position` and `reminder`. A `then_by` entry with a key this version does not know is skipped; a `sort_by` it
+A list sorts by `sort_by` and `order_by`, then by each `then_by` entry in turn. Tasks that tie on
+every key are ordered by project and then by the project's order (section 12.7; the desktop's Quick
+View leaves them in the order they came in). Sort keys: `due_date`, `start_date`, `end_date`,
+`done_at`, `created`, `updated` (dates: a task without the date comes last whichever the order),
+`priority`, `percent_done`, `done` (open before done when ascending), `id`, `title` (ignoring case),
+`position` (within each project, section 12.7) and `reminder`. A `then_by` entry with a key this version does not know is skipped; a `sort_by` it
 does not know keeps the fallback (most recently updated first). `order_by` is `asc` or `desc`, and
 anything else is `asc`.
 
@@ -1698,8 +1699,8 @@ A task can remind the user when they arrive at or leave a place they saved on a 
 ## 12. Task order
 
 How the tasks of a project are ordered in the project screen and its sections, the Inbox, and the
-widgets that show a project or the Inbox. Today, Upcoming, Anytime and custom lists keep their
-own order.
+widgets that show a project or the Inbox. Today, Upcoming, Anytime, a label's list, Flagged and
+custom lists follow the same order as far as their own sort leaves it open (section 12.7).
 
 ### 12.1 Orders
 
@@ -1768,11 +1769,71 @@ order and the expected ids. `taskOrder.resolve` gives parents, entries and, per 
 used. `taskOrder.drag` gives an order and its `groups`: the rows that trade places with each other,
 as listed (a row with none to trade with is left out). `taskOrder.drop` gives an order, the task to
 `move`, the task whose place it takes (`over`) and the ids as listed afterwards, sorted again by the
-new positions, or `null` when the drop is refused.
+new positions, or `null` when the drop is refused. `taskOrder.gathered` has the vectors of section
+12.7.
 
 ### 12.6 Completed tasks in a project
 
 While `projects.show_done` is `true` (Settings, Projects: "Show completed tasks") — or on any standalone list regardless of that setting (section 25.4) — a project's list, the Inbox included, ends with a folded row when it has at least one completed task to show: "Completed" and how many done tasks the project and its active descendant sections have (hidden metadata tasks and completed subtasks of uncompleted parents excluded). When that count is 0, the Completed row is hidden. Completed subtasks whose parent (or any ancestor) is still uncompleted — including a parent still held in the open list above after completion on the current screen — are excluded from the Completed row, its count, and "Uncheck all", because they remain accessible under their open parent above. A done subtask whose ancestors are all completed is a row of its own, not nested under its parent, so the rows add up to the count. Opened, it lists them by completion, newest first (`done_at`, then the higher id), 20 at a time with "Show more"; each row is struck through, shows the day it was completed as the Logbook groups it (`logbook.group`, section 8.3), and names its section when it belongs to a subproject. Ticking a row reopens the task, as anywhere else. When the count is above 0, an "Uncheck all" action is offered (on the Completed row and in the project menu) to reopen every rolled-up done task eligible for the Completed row after confirmation. The row follows the Work and Personal mode as the Logbook does (section 22), and not a project's label filter (section 17.2). Whether it is open is per device and forgotten when the project is left. Smart lists, labels, custom lists and widgets do not have it.
+
+### 12.7 Lists that gather tasks from projects
+
+Today, Upcoming, Anytime, a label's list, Flagged (section 21.4), custom lists and the widgets that
+show one of them take their tasks from projects. What such a list does not sort itself, it shows in
+the project's order, and a drag there changes the project's order.
+
+**The order.** A list sorts by its own keys first:
+
+| List | Its own keys |
+|---|---|
+| Today (the Overdue and the Today section), Upcoming (each day) | The due date, earliest first; a task without one (on Today for its time block) comes last |
+| Anytime, a label's list, Flagged | None |
+| A custom list | Its sort (section 3.6) |
+
+Tasks that tie on every one of those keys are ordered by project (the title compared as in section
+12.2, then the project id), and within one project by that project's order (section 12.3) with all its
+keys. A list that puts each project under a header does the same inside each header.
+
+In a custom list the key `position` orders by project in that same way first, because a position only
+means something within its project, and then by the position. The keys after it are not used, and tasks
+of one project are in `manual` order there (`desc`: the other way round), whatever the project's own
+order is.
+
+**Dragging.** Two rows trade places when they are open tasks of the same project, tie on every one of
+the list's own keys, and the project's order lets them (section 12.4). So on Today and Upcoming a task
+moves among the tasks of its project with the same due date, in a project in `manual` or
+`due_date_first` order. In a custom list sorted by `position`, the tasks of one project that tie on the
+keys before it trade places, when the direction is `asc`; with `desc` none do. A drop never changes a
+task's date, section or project. Move up and Move down follow the same rules.
+
+**The drop** gives the task a new place in its project's own list: every open task of the project, also
+those the list on screen does not show, by position and then id. Only the tasks it can trade places with
+by the project's order count there (in a list sorted by `position`: every one), and on screen only the
+rows it trades places with: a row of another day above it says nothing about its place. It passes no
+more tasks than it has to:
+
+- Coming from further down, it goes directly before the row that is now below it.
+- Coming from further up, it goes directly after the row that is now above it.
+- When it already lies between the two, nothing is written.
+
+Its new position is halfway between its new neighbours in that list, half of the first position at the
+top, and 65536 past the last one at the end. When the neighbours are less than 1 apart there is no room:
+all the tasks that count are spread out again 65536 apart, from 65536, and those whose position changes
+are written, the moved task last.
+
+**Reading positions.** A task's position is only stated by its project's list view. An app reads it there
+for the projects that have tasks a position tells apart, and again when a list is refreshed by hand; a
+task whose position is not known yet counts as 0.
+
+The Plan screen, the guided sessions, the Logbook, search and the desktop's Quick View keep their own
+order.
+
+`taskOrder.gathered` gives `projects` (`id`, `title`, `order`) and `tasks` (as `taskOrder.tasks`, with
+their `project`). `lists` gives a list's own keys (`sort`, as in a custom list's filter; empty for none),
+the ids as listed, and `groups`: the rows that trade places with each other (a row with none is left
+out). `drops` gives the keys, the ids on screen (`shown`; absent: every task), the task to `move`, the
+task whose place it takes (`over`), and either `null` when the drop is refused, or `listed` (the ids on
+screen afterwards) and `writes` (the positions written, by task id).
 
 ---
 

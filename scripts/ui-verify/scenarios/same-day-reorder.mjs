@@ -6,7 +6,7 @@
 //      on the server, and makes no subtask.
 //   B. Dropping it at the edge of a task of another day changes nothing and makes no subtask.
 //   C. Alt+Shift+Up moves it among the tasks of that day; past another day it says why not.
-//   D. On Today, which has no order of its own, a drop at the edge of a row makes no subtask.
+//   D. On Today a drop at the edge of a row makes no subtask either (the order there: gathered-reorder).
 export const meta = {
   id: 'SDR',
   wave: 4,
@@ -117,7 +117,7 @@ export default async function run(h) {
     const toast = (await page.locator('[data-toast-kind]').allTextContents()).join(' | ')
     await h.assert('C: past its day it stays and says why', { ok: named(await shown()) === 'early,c,b,a,undated' && toast.includes('different due dates'), detail: toast })
 
-    // D. Today has no order of its own.
+    // D. Today.
     await open('/today')
     await row(c).scrollIntoViewIfNeeded()
     const today = (await shown()).filter((id) => [a, b, c].includes(id))

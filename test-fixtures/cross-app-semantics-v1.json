@@ -2343,7 +2343,59 @@
       { "name": "an undated task not among the dated ones", "order": "due_date_first", "move": 9, "over": 5, "expect": null },
       { "name": "any task in the manual order", "order": "manual", "move": 3, "over": 9, "expect": [3, 9, 8, 2, 6, 4, 1, 7, 5] },
       { "name": "not in a sorted order, with the same date and priority", "order": "due_date_priority", "move": 1, "over": 7, "expect": null }
-    ]
+    ],
+    "gathered": {
+      "about": "Section 12.7. Task 4 has no known position (0). Writes are exact positions by task id.",
+      "projects": [
+        { "id": 10, "title": "Home", "order": "due_date_first" },
+        { "id": 20, "title": "garden", "order": "manual" },
+        { "id": 30, "title": "Work", "order": "title" },
+        { "id": 40, "title": "home", "order": "due_date_priority" }
+      ],
+      "tasks": [
+        { "id": 1, "project": 10, "title": "Dishes", "due": "2026-10-07T21:59:59Z", "priority": 0, "position": 300, "created": "2026-10-01T08:00:00Z" },
+        { "id": 2, "project": 10, "title": "Bins", "due": "2026-10-07T21:59:59Z", "priority": 0, "position": 100, "created": "2026-10-01T08:00:00Z" },
+        { "id": 3, "project": 10, "title": "Call plumber", "due": "2026-10-07T07:00:00Z", "priority": 0, "position": 900, "created": "2026-10-01T08:00:00Z" },
+        { "id": 4, "project": 10, "title": "Vacuum", "due": null, "priority": 0, "created": "2026-10-01T08:00:00Z" },
+        { "id": 5, "project": 10, "title": "Windows", "due": null, "priority": 3, "position": 200, "created": "2026-10-01T08:00:00Z" },
+        { "id": 11, "project": 20, "title": "Weed", "due": "2026-10-07T21:59:59Z", "priority": 0, "position": 65536, "created": "2026-10-01T08:00:00Z" },
+        { "id": 12, "project": 20, "title": "Mow", "due": null, "priority": 0, "position": 131072, "created": "2026-10-01T08:00:00Z" },
+        { "id": 13, "project": 20, "title": "Water", "due": "2026-10-07T21:59:59Z", "priority": 2, "position": 196608, "created": "2026-10-01T08:00:00Z" },
+        { "id": 14, "project": 20, "title": "Prune", "due": "2026-10-06T21:59:59Z", "priority": 0, "position": 262144, "created": "2026-10-01T08:00:00Z" },
+        { "id": 15, "project": 20, "title": "Rake", "due": "2026-10-07T23:59:59+02:00", "priority": 0, "position": 327680, "created": "2026-10-01T08:00:00Z" },
+        { "id": 21, "project": 30, "title": "Report", "due": "2026-10-07T21:59:59Z", "priority": 0, "position": 100, "created": "2026-10-01T08:00:00Z" },
+        { "id": 22, "project": 30, "title": "agenda", "due": "2026-10-07T21:59:59Z", "priority": 0, "position": 200, "created": "2026-10-01T08:00:00Z" },
+        { "id": 31, "project": 40, "title": "Paint", "due": "2026-10-07T21:59:59Z", "priority": 1, "position": 100, "created": "2026-10-01T08:00:00Z" },
+        { "id": 32, "project": 40, "title": "Sand", "due": "2026-10-07T21:59:59Z", "priority": 1, "position": 100, "created": "2026-10-01T08:00:00Z" },
+        { "id": 33, "project": 40, "title": "Tape", "due": "2026-10-07T21:59:59Z", "priority": 4, "position": 300, "created": "2026-10-01T08:00:00Z" }
+      ],
+      "lists": [
+        { "name": "Today and Upcoming: the due date, then the project and its order", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "expect": [14, 3, 11, 13, 15, 2, 1, 33, 31, 32, 22, 21, 12, 4, 5], "groups": [[11, 13, 15], [2, 1], [4, 5]] },
+        { "name": "Anytime, a label's list and Flagged: the project and its order", "sort": [], "expect": [11, 12, 13, 14, 15, 3, 2, 1, 4, 5, 33, 31, 32, 22, 21], "groups": [[11, 12, 13, 14, 15], [2, 1], [4, 5]] },
+        { "name": "a custom list, latest due first: undated ones still last, ties still in the project's order", "sort": [{"sort_by": "due_date", "order_by": "desc"}], "expect": [11, 13, 15, 2, 1, 33, 31, 32, 22, 21, 3, 14, 12, 4, 5], "groups": [[11, 13, 15], [2, 1], [4, 5]] },
+        { "name": "a custom list by priority", "sort": [{"sort_by": "priority", "order_by": "desc"}], "expect": [33, 5, 13, 31, 32, 11, 12, 14, 15, 3, 2, 1, 4, 22, 21], "groups": [[11, 12, 14, 15], [2, 1]] },
+        { "name": "a custom list by position: within each project, whatever its order", "sort": [{"sort_by": "position", "order_by": "asc"}], "expect": [11, 12, 13, 14, 15, 4, 2, 5, 1, 3, 31, 32, 33, 21, 22], "groups": [[11, 12, 13, 14, 15], [4, 2, 5, 1, 3], [31, 32, 33], [21, 22]] },
+        { "name": "a custom list by position, the other way round: no row is dragged", "sort": [{"sort_by": "position", "order_by": "desc"}], "expect": [15, 14, 13, 12, 11, 3, 1, 5, 2, 4, 33, 32, 31, 22, 21], "groups": [] },
+        { "name": "a custom list by due date and then position: a later key is not used", "sort": [{"sort_by": "due_date", "order_by": "asc"}, {"sort_by": "position", "order_by": "asc"}, {"sort_by": "priority", "order_by": "desc"}], "expect": [14, 3, 11, 13, 15, 2, 1, 31, 32, 33, 21, 22, 12, 4, 5], "groups": [[11, 13, 15], [2, 1], [31, 32, 33], [21, 22], [4, 5]] }
+      ],
+      "drops": [
+        { "name": "up, before a task due then", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "move": 1, "over": 2, "expect": { "listed": [14, 3, 11, 13, 15, 1, 2, 33, 31, 32, 22, 21, 12, 4, 5], "writes": {"1": 50} } },
+        { "name": "down, after a task due then", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "move": 2, "over": 1, "expect": { "listed": [14, 3, 11, 13, 15, 1, 2, 33, 31, 32, 22, 21, 12, 4, 5], "writes": {"2": 65836} } },
+        { "name": "in a manual project it passes no more tasks than it has to: up, directly before the row", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "shown": [11, 13, 14, 15], "move": 15, "over": 13, "expect": { "listed": [14, 11, 15, 13], "writes": {"15": 163840} } },
+        { "name": "to the top of its date: the row above it is of another day and does not count", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "shown": [11, 13, 14, 15], "move": 13, "over": 11, "expect": { "listed": [14, 13, 11, 15], "writes": {"13": 32768} } },
+        { "name": "in a manual project, down: directly after the row, before the ones the list does not show", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "shown": [11, 13, 15], "move": 11, "over": 13, "expect": { "listed": [13, 11, 15], "writes": {"11": 229376} } },
+        { "name": "to the end", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "move": 11, "over": 15, "expect": { "listed": [14, 3, 13, 15, 11, 2, 1, 33, 31, 32, 22, 21, 12, 4, 5], "writes": {"11": 393216} } },
+        { "name": "not past a task due at another time", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "move": 2, "over": 3, "expect": null },
+        { "name": "not among the tasks of another project", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "move": 1, "over": 11, "expect": null },
+        { "name": "not in a project with a sorted order", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "move": 21, "over": 22, "expect": null },
+        { "name": "not in a project sorted by due date and priority, with both the same", "sort": [{"sort_by": "due_date", "order_by": "asc"}], "move": 31, "over": 32, "expect": null },
+        { "name": "Anytime: any row of a manual project, also with another due date", "sort": [], "move": 14, "over": 11, "expect": { "listed": [14, 11, 12, 13, 15, 3, 2, 1, 4, 5, 33, 31, 32, 22, 21], "writes": {"14": 32768} } },
+        { "name": "Anytime: an undated task among the undated ones", "sort": [], "move": 5, "over": 4, "expect": { "listed": [11, 12, 13, 14, 15, 3, 2, 1, 5, 4, 33, 31, 32, 22, 21], "writes": {"4": 131072, "5": 65536} } },
+        { "name": "a custom list by position: in a project with a sorted order too", "sort": [{"sort_by": "position", "order_by": "asc"}], "move": 22, "over": 21, "expect": { "listed": [11, 12, 13, 14, 15, 4, 2, 5, 1, 3, 31, 32, 33, 22, 21], "writes": {"22": 50} } },
+        { "name": "a custom list by position: no room, so the whole project is spread out", "sort": [{"sort_by": "position", "order_by": "asc"}], "shown": [31, 32, 33], "move": 33, "over": 32, "expect": { "listed": [31, 33, 32], "writes": {"31": 65536, "32": 196608, "33": 131072} } },
+        { "name": "a custom list by position, the other way round: refused", "sort": [{"sort_by": "position", "order_by": "desc"}], "move": 2, "over": 1, "expect": null }
+      ]
+    }
   },
   "projectCategories": {
     "about": "Vectors for docs/cross-app-semantics-v1.md section 13. Entries hold values only (no revisions). Layout groups come in display order; category null is the group without a header.",

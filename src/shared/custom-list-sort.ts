@@ -137,25 +137,40 @@ function comparatorFor<T extends CustomListSortable>(sortBy: string, orderBy: st
   }
 }
 
-/** A sorted copy of `tasks`, by `sortBy` and then each `thenBy` key; the list given is not changed. */
-export function sortCustomListTasks<T extends CustomListSortable>(
-  tasks: readonly T[],
-  sortBy: string,
-  orderBy: string,
-  thenBy: readonly CustomListSortKey[] = [],
-): T[] {
-  const comparators: Comparator<T>[] = [comparatorFor<T>(sortBy, orderBy) ?? byDate(true, (task) => task.updated)]
-  for (const key of thenBy) {
+/**
+ * The comparison of a list's keys in turn: the first one always counts (one this version does not
+ * know is "last updated first"), a further one it does not know is skipped. Null without keys.
+ */
+export function customListComparator<T extends CustomListSortable>(keys: readonly CustomListSortKey[]): Comparator<T> | null {
+  if (keys.length === 0) return null
+  const [first, ...further] = keys
+  const comparators: Comparator<T>[] = [comparatorFor<T>(first.sort_by, first.order_by) ?? byDate(true, (task) => task.updated)]
+  for (const key of further) {
     const next = comparatorFor<T>(key.sort_by, key.order_by)
     if (next) comparators.push(next)
   }
-  const comparator: Comparator<T> = (a, b) => {
+  return (a, b) => {
     for (const compare of comparators) {
       const result = compare(a, b)
       if (result !== 0) return result
     }
     return 0
   }
+}
+
+/**
+ * A sorted copy of `tasks`, by `sortBy` and then each `thenBy` key; the list given is not changed.
+ * Tasks that tie keep their order: Quick View and Ask use it. The main window orders those by their
+ * projects (`sortGathered`, section 12.7).
+ */
+export function sortCustomListTasks<T extends CustomListSortable>(
+  tasks: readonly T[],
+  sortBy: string,
+  orderBy: string,
+  thenBy: readonly CustomListSortKey[] = [],
+): T[] {
+  const comparator = customListComparator<T>([{ sort_by: sortBy, order_by: orderBy }, ...thenBy])
+  if (!comparator) return [...tasks]
   // Array.prototype.sort is stable: ties keep the order they came in.
   return [...tasks].sort(comparator)
 }

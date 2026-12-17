@@ -10,9 +10,11 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
+import { arrayMove } from '@dnd-kit/sortable'
 import type { CollisionDetection, DragStartEvent, DragEndEvent, DragMoveEvent } from '@dnd-kit/core'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { useSelectionStore } from '@/stores/selection-store'
+import { useGatheredMove } from '@/hooks/use-gathered-move'
 import { useUpdateTask, useReorderTask, useReorderProject, useAddLabel, applyReorderToCache } from '@/hooks/use-task-mutations'
 import { useSubtaskAttach } from '@/hooks/use-subtask-attach'
 import { ProjectActionsContext, useProjectActions } from '@/hooks/use-project-actions'
@@ -39,7 +41,7 @@ import { useWeekStart } from '@/hooks/use-week-start'
 import { useProLedgerEvents } from '@/hooks/use-pro-ledger'
 import { useProShortcuts } from '@/hooks/use-pro-shortcuts'
 import { useRepeatRuleBridge } from '@/hooks/use-repeat-rules'
-import { useReorderStore } from '@/stores/reorder-store'
+import { gatheredListOf, useReorderStore } from '@/stores/reorder-store'
 import { api } from '@/lib/api'
 import { can } from '@/lib/capabilities'
 import { applyTheme } from '@/lib/theme'
@@ -93,6 +95,7 @@ import { useTodayOverdueCount } from '@/hooks/use-today-overdue-count'
 import { renderBadgeDataUrl } from '@/lib/render-badge-icon'
 import { anchorsFor, insertPosition as slotPosition, planMove, planSiblingMove } from '@/lib/reorder-positions'
 import { canTradePlaces, type TaskOrderKey } from '../../../shared/task-order'
+import { canTradeInGathered } from '../../../shared/gathered-order'
 import { usePrintStore } from '@/stores/print-store'
 import { buildPrintHtml } from '@/lib/print-template'
 import { sanitizeTaskHtml } from '@/lib/sanitize-html'
@@ -203,6 +206,7 @@ export function AppShell() {
   const { setExpandedTask } = useSelectionStore()
   const updateTask = useUpdateTask()
   const reorderTask = useReorderTask()
+  const moveGathered = useGatheredMove()
   const reorderProject = useReorderProject()
   const projectActionsApi = useProjectActions()
   const addLabel = useAddLabel()
@@ -588,8 +592,23 @@ export function AppShell() {
             }
           }
         } else if (overData?.sortable && active.id !== over.id) {
-          const { orderedTasks, viewId, order: listOrder, sectionContexts } = useReorderStore.getState()
+          const reorderState = useReorderStore.getState()
+          const { orderedTasks, viewId, order: listOrder, sectionContexts } = reorderState
           const targetTaskId = Number(String(over.id).replace('task-', ''))
+
+          // Today, Upcoming and the other lists that gather tasks from projects (section 12.7): a new
+          // place within the task's project, among the rows the list leaves to it.
+          const gathered = gatheredListOf(reorderState, task.id)
+          const targetList = gatheredListOf(reorderState, targetTaskId)
+          if (gathered || targetList) {
+            const from = gathered?.tasks.findIndex((t) => t.id === task.id) ?? -1
+            const to = gathered?.tasks.findIndex((t) => t.id === targetTaskId) ?? -1
+            if (gathered && to !== -1 && canTradeInGathered(gathered.order, task, gathered.tasks[to])) {
+              moveGathered({ list: gathered, taskId: task.id, displayed: arrayMove([...gathered.tasks], from, to), commit: commitSync })
+            }
+            setDragItem(null)
+            return
+          }
 
           // Find source context (where the dragged task lives)
           let sourceViewId: number | null = viewId
@@ -714,7 +733,7 @@ export function AppShell() {
 
       setDragItem(null)
     },
-    [dragItem, updateTask, reorderTask, reorderProject, addLabel, subtaskAttach, queryClient, projectActionsApi]
+    [dragItem, updateTask, reorderTask, reorderProject, addLabel, subtaskAttach, moveGathered, queryClient, projectActionsApi]
   )
 
   useEffect(() => {

@@ -1,12 +1,22 @@
 import { create } from 'zustand'
 import type { Task } from '@/lib/vikunja-types'
 import { DEFAULT_TASK_ORDER, type TaskOrderKey } from '../../shared/task-order'
+import type { GatheredOrder } from '../../shared/gathered-order'
 
 export interface SectionContext {
   viewId: number
   tasks: Task[]
   /** The section project's task order: which rows may be dragged and which anchor a drop. */
   order: TaskOrderKey
+}
+
+/**
+ * Rows on screen that come from projects (Today, Upcoming ...; cross-app semantics 12.7), as one
+ * group shows them. A drag there is a new place in the task's project.
+ */
+export interface GatheredList {
+  tasks: readonly Task[]
+  order: GatheredOrder
 }
 
 interface ReorderState {
@@ -18,6 +28,9 @@ interface ReorderState {
   setReorderContext: (viewId: number | null, tasks: Task[], order?: TaskOrderKey) => void
   setSectionReorderContext: (projectId: number, viewId: number, tasks: Task[], order?: TaskOrderKey) => void
   clearSectionContexts: () => void
+  /** By the component that shows them; null when it goes. */
+  gatheredLists: ReadonlyMap<string, GatheredList>
+  setGatheredList: (key: string, list: GatheredList | null) => void
 }
 
 export const useReorderStore = create<ReorderState>((set) => ({
@@ -33,7 +46,26 @@ export const useReorderStore = create<ReorderState>((set) => ({
       return { sectionContexts: next }
     }),
   clearSectionContexts: () => set({ sectionContexts: new Map() }),
+  gatheredLists: new Map(),
+  setGatheredList: (key, list) =>
+    set((state) => {
+      const next = new Map(state.gatheredLists)
+      if (list) next.set(key, list)
+      else next.delete(key)
+      return { gatheredLists: next }
+    }),
 }))
+
+/**
+ * The rows gathered from projects that hold the task. Asked before `reorderContextOf`, whose view
+ * list stays from the last project that was open.
+ */
+export function gatheredListOf(state: Pick<ReorderState, 'gatheredLists'>, taskId: number): GatheredList | null {
+  for (const list of state.gatheredLists.values()) {
+    if (list.tasks.some((task) => task.id === taskId)) return list
+  }
+  return null
+}
 
 /**
  * The list a task is reordered in: the view's own list when it holds the task, else the section

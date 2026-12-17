@@ -63,7 +63,7 @@ A swipe needs a drag of half the row's width. **Delete** always asks first. Othe
 |---|---|
 | Tap | Opens the task |
 | Long press | Selects several tasks |
-| Long press and drag | Reorders tasks where the order is manual, and projects, lists and labels in the drawer |
+| Long press and drag | Reorders tasks where the order is manual, tasks with the same due date, and projects, lists and labels in the drawer |
 | Tap the checkbox | Completes the task. Tap it again within a few seconds to undo. |
 | Pull down at the top | Refreshes |
 
