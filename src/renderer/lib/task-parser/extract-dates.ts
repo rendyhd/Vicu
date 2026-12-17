@@ -38,8 +38,11 @@ import type { ParsedToken } from './types'
  *   are never read.
  */
 
+const WORD_START = '(?<![\\p{L}\\p{N}_])'
+const WORD_END = '(?![\\p{L}\\p{N}_])'
+
 /** A weekday phrase that means the following week: "next friday", "on next fri", "friday next week". */
-const NEXT_WEEKDAY_RE = /^(?:on\s+)?next\b|\bnext\s+week\b/i
+const NEXT_WEEKDAY_RE = /^(?:on\s+)?next(?![\p{L}\p{N}_])|(?<![\p{L}\p{N}_])next\s+week(?![\p{L}\p{N}_])/iu
 
 export interface ExtractDateOptions {
   /** "Now" for relative phrases. Defaults to the current time. */
@@ -183,7 +186,7 @@ export function extractDate(
   // and `at` with a time ("call at 9am"). Only after a space, as on Android ("Meet (on friday)"
   // keeps "(on"), and never across text another extractor took ("pay rent by @money friday"
   // keeps "by").
-  const startsWithTime = !chosen.name && hasTime && /^(?:\d|noon\b|midnight\b)/i.test(working.slice(start, end))
+  const startsWithTime = !chosen.name && hasTime && /^(?:\d|(?:noon|midnight)(?![\p{L}\p{N}_]))/iu.test(working.slice(start, end))
   const connectors = startsWithTime ? 'on|by|due|at' : 'on|by|due'
   const connectorMatch = new RegExp(`(?:^|\\s)((?:(?:${connectors})\\s+)+)$`, 'i').exec(working.slice(0, start))
   if (connectorMatch) {
@@ -251,7 +254,7 @@ function dateOfResult(
   }
 
   // "next week" is the Monday in the following week (chrono says "in 7 days").
-  if (/^next\s+week\b/i.test(result.text) && !result.start.isCertain('weekday')) {
+  if (/^next\s+week(?![\p{L}\p{N}_])/iu.test(result.text) && !result.start.isCertain('weekday')) {
     const [y, m, d] = nextWeekDay(toLocalDate(reference), weekStart).split('-').map(Number)
     dueDate = new Date(y, m - 1, d, dueDate.getHours(), dueDate.getMinutes(), dueDate.getSeconds(), 0)
   }
@@ -310,7 +313,7 @@ function findTimeNames(working: string, consumed: ReadonlyArray<{ start: number;
   }
   const evening = eveningTime(times)
   if (evening) {
-    for (const m of working.matchAll(/\btonight\b/gi)) found.push({ start: m.index!, end: m.index! + m[0].length, kind: 'tonight', time: evening })
+    for (const m of working.matchAll(/(?<![\p{L}\p{N}_])tonight(?![\p{L}\p{N}_])/giu)) found.push({ start: m.index!, end: m.index! + m[0].length, kind: 'tonight', time: evening })
   }
   // Left to right; where two overlap the earlier (then the longer) one wins.
   found.sort((a, b) => a.start - b.start || b.end - a.end)
@@ -325,7 +328,7 @@ function findTimeNames(working: string, consumed: ReadonlyArray<{ start: number;
 }
 
 // chrono's own time words: no date and no time in the contract unless a time of day is so named.
-const CASUAL_TIME_RE = /\b(?:morning|afternoon|evening|night|tonight|noon|midday|midnight)\b/gi
+const CASUAL_TIME_RE = /(?<![\p{L}\p{N}_])(?:morning|afternoon|evening|night|tonight|noon|midday|midnight)(?![\p{L}\p{N}_])/giu
 
 function findCasualTimeWords(working: string): Array<{ start: number; end: number }> {
   return [...working.matchAll(CASUAL_TIME_RE)].map((m) => ({ start: m.index!, end: m.index! + m[0].length }))
@@ -443,7 +446,7 @@ function isWholeWords(result: chrono.ParsingResult, working: string): boolean {
  */
 function phraseSpan(result: { index: number; text: string }): { start: number; end: number } {
   const lead = /^(?:[,(（]\s*)?(?:(?:on|at|from)\s+)?/i.exec(result.text)?.[0].length ?? 0
-  const trail = /(?:(?<=\b(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun))\.)?\s*[,)）]?\s*$/i.exec(result.text.slice(lead))?.[0].length ?? 0
+  const trail = /(?:(?<=(?<![\p{L}\p{N}_])(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun))\.)?\s*[,)）]?\s*$/iu.exec(result.text.slice(lead))?.[0].length ?? 0
   return { start: result.index + lead, end: result.index + result.text.length - trail }
 }
 
@@ -463,7 +466,7 @@ function isWeekdayBeforeAnotherDate(result: chrono.ParsingResult, results: chron
   if (!next || !namesAnotherDate(next)) return false
   // chrono starts a weekday or "15 jan" with the connector when there is one ("Friday on
   // Monday"): that is a word between the two.
-  if (/^on\b/i.test(next.text)) return false
+  if (/^on(?![\p{L}\p{N}_])/iu.test(next.text)) return false
   return /^[\s,]*$/.test(text.slice(end, next.index))
 }
 
@@ -489,7 +492,7 @@ function namesNoDate(components: { isCertain(component: 'weekday' | 'day' | 'mon
 
 // chrono reads "weekend" as Saturday and "weekday" as the next working day. Neither is a date in
 // the contract: "Plan the weekend" has no date and keeps its title.
-const WEEKEND_WORD_RE = /\bweek(?:end|day)\b/gi
+const WEEKEND_WORD_RE = /(?<![\p{L}\p{N}_])week(?:end|day)(?![\p{L}\p{N}_])/giu
 
 function maskWeekendWords(text: string): string {
   return text.replace(WEEKEND_WORD_RE, (word) => ' '.repeat(word.length))
@@ -500,20 +503,20 @@ function maskWeekendWords(text: string): string {
 // its own amounts and units (NUMBER_PATTERN and TIME_UNIT_DICTIONARY in its English constants).
 export const WEEKDAY_WORDS = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun'
 const AMOUNT =
-  '(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half(?:\\s*an?)?|an?\\b(?:\\s*few)?|few|several|the|(?:a\\s*)?couple(?:\\s*of)?)'
+  `(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half(?:\\s*an?)?|an?${WORD_END}(?:\\s*few)?|few|several|the|(?:a\\s*)?couple(?:\\s*of)?)`
 const UNIT = '(?:s|sec|seconds?|m|mins?|minutes?|h|hrs?|hours?|d|days?|w|weeks?|mo|mon|mos|months?|qtr|quarters?|y|yr|years?)'
 const AMOUNT_OF_TIME = `${AMOUNT}\\s*${UNIT}`
 const PAST_PHRASE_RE = new RegExp(
   [
-    '\\byesterday\\b',
-    '\\blast\\s*night\\b',
-    `\\b(?:last|past)\\s*(?:${WEEKDAY_WORDS})\\b`,
-    `\\b(?:${WEEKDAY_WORDS})\\s+(?:last|past)\\s*week\\b`,
-    `\\b(?:last|past)\\s*(?:${AMOUNT}\\s*)?${UNIT}\\b`,
-    `(?<!\\S)-\\s*${AMOUNT_OF_TIME}\\b`,
-    `\\b${AMOUNT_OF_TIME}(?:\\s*,?\\s*(?:and\\s+)?${AMOUNT_OF_TIME})*\\s*(?:ago|before|earlier)\\b`,
+    `${WORD_START}yesterday${WORD_END}`,
+    `${WORD_START}last\\s*night${WORD_END}`,
+    `${WORD_START}(?:last|past)\\s*(?:${WEEKDAY_WORDS})${WORD_END}`,
+    `${WORD_START}(?:${WEEKDAY_WORDS})\\s+(?:last|past)\\s*week${WORD_END}`,
+    `${WORD_START}(?:last|past)\\s*(?:${AMOUNT}\\s*)?${UNIT}${WORD_END}`,
+    `(?<!\\S)-\\s*${AMOUNT_OF_TIME}${WORD_END}`,
+    `${WORD_START}${AMOUNT_OF_TIME}(?:\\s*,?\\s*(?:and\\s+)?${AMOUNT_OF_TIME})*\\s*(?:ago|before|earlier)${WORD_END}`,
   ].join('|'),
-  'gi',
+  'giu',
 )
 
 function maskPastPhrases(text: string): string {
@@ -546,22 +549,22 @@ function markRangeWords(text: string): string {
 // pattern, so to it these are plain words, which keep two date phrases apart: a mark, not a space.
 // `for` phrases the contract names ("for 30m", "for 3 days") are already blanked (`hidden`). "The"
 // is no amount even after `in` ("in the week"), and "the day after tomorrow" is a day, not an amount.
-const AMOUNT_RE = new RegExp(`(?<![\\w:./-])${AMOUNT_OF_TIME}(?:\\s*,?\\s*(?:and\\s+)?${AMOUNT_OF_TIME})*(?!\\w)(?!\\s+after\\s+tomorrow\\b)`, 'gi')
+const AMOUNT_RE = new RegExp(`(?<![\\p{L}\\p{N}_:./-])${AMOUNT_OF_TIME}(?:\\s*,?\\s*(?:and\\s+)?${AMOUNT_OF_TIME})*(?![\\p{L}\\p{N}_])(?!\\s+after\\s+tomorrow${WORD_END})`, 'giu')
 const IN_BEFORE_RE = /(?:^|\s)in\s+$/i
 
 function markBareAmounts(text: string): string {
   return text.replace(AMOUNT_RE, (phrase: string, offset: number) =>
-    IN_BEFORE_RE.test(text.slice(0, offset)) && !/^the\b/i.test(phrase) ? phrase : MARK.repeat(phrase.length))
+    IN_BEFORE_RE.test(text.slice(0, offset)) && !/^the(?![\p{L}\p{N}_])/iu.test(phrase) ? phrase : MARK.repeat(phrase.length))
 }
 
 // The short weekday names chrono knows.
-const SHORT_WEEKDAY_RE = /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/gi
+const SHORT_WEEKDAY_RE = /(?<![\p{L}\p{N}_])(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?![\p{L}\p{N}_])/giu
 const BEFORE_SHORT_WEEKDAY_RE = /(?:^|\s)(?:on|next|this|by|due|every)\s+$/i
 const WEEK_AFTER_RE = /^\s+(?:this|next)\s+week(?=\s|$|[!?.,;)])/i
 const NOTHING_AFTER_RE = /^[\s.,!?;)]*$/
 // "Sit in the sun", "Open sat and sun", "Trip fri to sun": the last word is no date after these.
 const NOT_LAST_WORD_AFTER_RE = /(?:^|\s)(?:the|and|or|&|to|until|till|through|[-\u2013~\u301C])\s+$/i
-const TIME_AFTER_RE = /^\s*(?:at\s+)?(?:\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m\b)/i
+const TIME_AFTER_RE = /^\s*(?:at\s+)?(?:\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m(?![\p{L}\p{N}_]))/iu
 
 /**
  * "sun cream", "we sat on" and "wed anniversary" are not dates. A short name only counts after

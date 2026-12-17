@@ -99,6 +99,7 @@ describe('Leadership Meetings prep, live capture, and export', () => {
       labels: { agenda: 'Agenda', minutes: 'Minutes', decisions: 'Decisions', actions: 'Actions', privatePrefix: 'Private', duePrefix: 'due' },
     })
     expect(agenda.markdown).toContain('## 1. Safety & Gemba (10m)')
+    expect(agenda.filename).toMatch(/^plant-leadership-\d{4}-\d{2}-\d{2}-agenda\.md$/)
     expect(agenda.markdown).toContain('1 near-miss in Packaging')
     expect(agenda.markdown).not.toContain('Follow up privately with Elena')
     expect(agenda.html).toContain('<strong>Near-misses &amp; red tags</strong>')
@@ -118,6 +119,18 @@ describe('Leadership Meetings prep, live capture, and export', () => {
     expect(minutes.markdown).toContain('Follow up privately with Elena')
 
     // Promoting an ad-hoc topic moves it into the template and preserves its notes
+    const russian = exportMeetingDocument(
+      resolveMeetingWeek({ id: 'm1', value: { ...meeting, name: 'Планёрка команды' } }, '2026-12-01', prep, prevPrep),
+      {
+        kind: 'minutes',
+        includeNotes: false,
+        includeTimeboxes: false,
+        includePrivate: false,
+        weekLabel: 'W49',
+        labels: { agenda: 'Agenda', minutes: 'Minutes', decisions: 'Decisions', actions: 'Actions', privatePrefix: 'Private', duePrefix: 'due' },
+      },
+    )
+    expect(russian.filename).toMatch(/^планёрка-команды-\d{4}-\d{2}-\d{2}-minutes\.md$/)
     const promoted = promoteTopicToStanding(meeting, prep, 'tp1', 'st3')
     expect(promoted).not.toBeNull()
     expect(promoted!.meeting.chapters[1].standing.map((s) => s.id)).toEqual(['st2', 'st3'])

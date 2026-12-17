@@ -82,4 +82,14 @@ describe('quick-add text for an Event', () => {
     expect(repeatFromParsed({ interval: 100, unit: 'day' }, '2026-11-24')).toBeNull()
     expect(repeatFromParsed({ interval: 0, unit: 'year' }, '2026-11-24')).toBeNull()
   })
+
+  it('does not read a weekday that is glued to a non-Latin word', () => {
+    expect(read('Планevery mon встреча')).toEqual({
+      title: 'Планevery mon встреча',
+      day: null,
+      startMinute: null,
+      minutes: null,
+      repeat: null,
+    })
+  })
 })
