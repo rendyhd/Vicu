@@ -823,9 +823,14 @@ html[data-dragging] * {
  */
 @media (forced-colors: active) {
   /* An svg keeps the colour its author gave it; icons and marks follow the text of their surface instead,
-     so the shape (bars, a square with "!", a ring that fills) is what says what they mean. */
+     so the shape (a ring that fills) is what says what they mean. */
   svg {
     color: inherit !important;
+  }
+
+  /* The levels of a priority dot differ in colour only: it keeps its fill and gets an edge in the text colour. */
+  [data-priority-mark] circle {
+    stroke: currentColor;
   }
 
   /* Focus: the same ring, in the highlight colour; on a highlighted surface it flips to the text colour. */

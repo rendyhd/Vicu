@@ -36,15 +36,16 @@ Every role has a light and a dark value. A role is chosen for what it means, nev
 | Accent | `accent`, `accent.fill`, `on.accent`, `focus.ring` | `accent` colours links and accent text. `accent.fill` is the fill of a primary button and the checked checkbox, with `on.accent` content on it (5.48:1). `focus.ring` is the keyboard focus outline (3:1 on page and card). |
 | Status | `status.overdue`, `status.today`, `status.done` | the state of a date or a task. They are text-safe on every surface. |
 | Danger | `danger` | destructive actions and clearing a date. Same value as overdue, a different meaning. |
-| Priority | `priority.low`, `.medium`, `.high`, `.urgent` | the priority marks (section 3). Urgent covers priorities 4 and 5. |
+| Priority | `priority.low`, `.medium`, `.high`, `.urgent` | the name of a priority as text, on a chip. Urgent covers priorities 4 and 5. |
+| Priority dot | `priority.dot.low` ... `.urgent`, `priority.rim.low` ... `.urgent` | the fill and the edge of the priority marks (section 3). Never text. |
 | Palette | `palette.red` ... `palette.teal` | icon tints only. They do not pass text contrast and are never used for text. |
 
 Rules:
 
 - Identity colours (the smart lists in the fixture `identity`) only ever colour a list icon, never
   text, a fill behind text, a border or a chip. Today's yellow is for the sun icon, not for "Today".
-- Colour never carries meaning alone. Overdue says "Yesterday" or "3 days ago" in words, a
-  priority mark has a name for assistive technology, a done row has a check and a strike.
+- Colour never carries meaning alone. Overdue says "Yesterday" or "3 days ago" in words, a done row
+  has a check and a strike. The level of a priority mark is the one exception (section 3).
 - Labels never read as status. A label chip (section 2) takes its own colour, tinted; it never uses
   `status.*`, `danger` or `priority.*`, so a red label is a label, not a warning. The reverse
   holds too: status and priority colours are never used for labels or projects.
@@ -61,7 +62,8 @@ Rules:
   `<alpha-value>`), never an opacity modifier on a raw `var()` colour.
 
 Contrast is asserted by the fixture (`contrast.rules`) in both themes: text, `text.secondary`,
-`accent`, `status.*`, `danger` and every priority role on all five surfaces at 4.5:1;
+`accent`, `status.*`, `danger` and every priority text role on all five surfaces at 4.5:1; every
+`priority.rim.*` there at 3:1 (it is the edge of the dot, and in dark also its fill);
 `on.accent` on `accent.fill` at 4.5:1; `control.ring` and `focus.ring` on page and card at 3:1;
 `status.overdue` on its own 8% tint over `bg.page` at 4.5:1. Ratios are WCAG 2.x relative
 luminance; a tint is composited and rounded to 8 bits before measuring. Both repos test the
@@ -87,18 +89,29 @@ plus black, white and a mid grey, in both themes.
 
 ## 3. Priority marks
 
-Priority is shown by a mark, never by colour alone, in the task row, Quick View and the
-Android widgets. Priority 0 shows nothing.
+Priority is shown by a dot, in the task row, Quick View, the pickers and the widgets. Priority 0
+shows nothing.
 
-| Priority | Mark | Colour role |
+| Priority | Dot | Colour roles |
 |---|---|---|
-| 1 low | one bar | `priority.low` |
-| 2 medium | two bars | `priority.medium` |
-| 3 high | three bars | `priority.high` |
-| 4 urgent, 5 do now | a filled square with "!" | `priority.urgent` |
+| 1 low | yellow | `priority.dot.low`, `priority.rim.low` |
+| 2 medium | light orange | `priority.dot.medium`, `priority.rim.medium` |
+| 3 high | dark orange | `priority.dot.high`, `priority.rim.high` |
+| 4 urgent, 5 do now | red | `priority.dot.urgent`, `priority.rim.urgent` |
 
-The mark has an accessible name ("Low priority" ... "Urgent priority"). Android's "!" text count is
-gone. The mark sits at the trailing edge of the row.
+Every dot is 8 wide (px or dp, `priority.dot` in the fixture). Its edge is 1 wide and drawn inside it:
+in the light theme it is a darker shade, because yellow and light orange hardly show on white; in the
+dark theme it has the colour of the fill.
+
+The levels differ in colour only, which is a choice for a quiet row (issue rendyhd/Vicu-Mobile#144)
+and the one exception to the rule that colour never carries meaning alone. So the level always has a
+name somewhere: the dot has an accessible name ("Low priority" ... "Urgent priority"), and a priority
+that is picked or listed as a property stands beside its name in words. In forced colours the dot
+keeps its own colour, with an edge in the text colour.
+
+In a row the dot has a place of its own that is kept free on every row, with or without a priority, so
+a priority never moves a date: a slot of 10 whose right side is 11 from the row's edge, with 2 free
+before it. The texts of the row end there, 23 from the edge.
 
 ## 4. Row anatomy
 
@@ -110,22 +123,28 @@ A task row, left to right:
   (`meta`, `text.secondary`) holding the project when the list or group does not imply it, label
   chips, the subtask count ("1 of 3"), a notes icon, the repeat icon, the attachment icon and,
   last, the comment count;
-- the trailing cluster: the assignee avatars, the due phrase (a time or the overdue age), the
-  reminder bell, and the priority mark last.
+- the trailing cluster, always right aligned: the assignee avatars, the note link, the reminder bell
+  and, last, the date phrases (a time or the overdue age, then the time block), so that dates end at
+  one line down the whole list;
+- the priority dot in its own slot (section 3), on the line of the trailing cluster, or on the
+  title's last line when there is none.
 
-**What a date says decides where it sits.** Each date phrase of a row has a form: a **day** ("Today",
-"Fri", "Oct 14", "3 days ago"), a **time** ("3:00 PM"), a **day and time** ("Tomorrow, 3:00 PM") or a
-**block** (a start and an end: "3:00 PM–3:30 PM"). A row that says only a day or only a time keeps it
-in the trailing cluster, beside the title, which wraps or is cut off by the row density's limit. A row
-with a day and time or a block has all its date phrases, in the same order and style, at the start of
-the meta line, which then shows even when it held nothing else. The length of the title, the width of
-the row and the width of the phrase decide nothing, so a date of one form is always in the same place,
-on a phone and in a wide window. The avatars, the reminder bell and the priority mark stay trailing.
-Below the title the text of the phrase starts where the title starts; the overdue tint reaches past
-it. On Android a phrase has the line height of `caption` (16 sp), not the title's. The short task rows
-of the reviews follow the same rule. The vectors are `rowDates` in the fixture: `forms` for the form of
-a due phrase per date context, `vectors` for the place (issues rendyhd/Vicu#98 and
-rendyhd/Vicu-Mobile#137).
+**The trailing cluster stands at the right end of the title's last line.** A short title has its date
+beside it on line 1; a title that wraps keeps its full width, and the date stands beside its last line.
+When there is no room left on that line (6 free before the cluster), or the title is cut off at the
+row density's limit, the whole cluster goes to the right end of the line under the title: the line of
+notes, else the meta line, else a short line of its own. What stands on that line keeps the room that
+is left. The date's length, the priority and the reminder bell never change this.
+
+A row with one title line (Compact) has one exception, so that it stays one line: a cluster that says
+only a **day** ("Today", "Oct 14", "3 days ago") or only a **time** ("3:00 PM") stays on the title's line
+and the title is cut off before it. A **day and time** ("Tomorrow, 3:00 PM") or a **block** ("3:00
+PM–3:30 PM") that does not fit goes to the line under it.
+
+On Android a phrase has the line height of `caption` (16 sp), not the title's. The control that opens
+the subtasks of a subtask row stands at the start of the cluster. The short task rows of the reviews
+follow the same rule. The vectors are `rowDates` in the fixture: `vectors` for the place, `forms` for
+the form of a due phrase per date context (issues rendyhd/Vicu#98 and rendyhd/Vicu-Mobile#137).
 
 A row never repeats what the view already says: no "Today" in Today, no day under a day header, no
 current tag in a Tag view, no project inside its own project.
@@ -136,7 +155,7 @@ most two lines. **Comfortable**: the title wraps to at most three lines, and one
 (`meta`, `text.secondary`, cut off with an ellipsis) sits between the title and the meta line in
 place of the notes icon. The notes are their plain text with line breaks as spaces, without link
 markers and images; notes with no text keep the icon. A row's height follows its content, and the
-checkbox and the trailing cluster stay level with the title's first line.
+checkbox stays level with the title's first line.
 
 Collaboration signals (`cross-app-semantics-v1.md` section 9) appear only when they carry
 information: a task without assignees or comments looks the same in a shared project and in a

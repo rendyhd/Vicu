@@ -7,19 +7,19 @@ describe('PriorityMark', () => {
     expect(renderToStaticMarkup(<PriorityMark priority={0} />)).toBe('')
   })
 
-  it('names each level and uses the priority role class, all five', () => {
+  it('names each level and uses its dot, all five', () => {
     const expected: [number, string, string][] = [
-      [1, 'Low priority', 'text-priority-low'],
-      [2, 'Medium priority', 'text-priority-medium'],
-      [3, 'High priority', 'text-priority-high'],
-      [4, 'Urgent priority', 'text-priority-urgent'],
-      [5, 'Do now priority', 'text-priority-urgent'],
+      [1, 'Low priority', '--priority-dot-low'],
+      [2, 'Medium priority', '--priority-dot-medium'],
+      [3, 'High priority', '--priority-dot-high'],
+      [4, 'Urgent priority', '--priority-dot-urgent'],
+      [5, 'Do now priority', '--priority-dot-urgent'],
     ]
-    for (const [priority, name, cls] of expected) {
+    for (const [priority, name, fill] of expected) {
       const html = renderToStaticMarkup(<PriorityMark priority={priority} />)
       expect(html).toContain(`aria-label="${name}"`)
       expect(html).toContain('role="img"')
-      expect(html).toContain(cls)
+      expect(html).toContain(`fill="var(${fill})"`)
     }
   })
 

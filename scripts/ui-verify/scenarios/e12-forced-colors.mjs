@@ -91,17 +91,17 @@ export default async function run(h) {
       })
       return { ok: bad.n > 0 && bad.bad === 0, detail: `${bad.n} checkboxes, ${bad.bad} without a border` }
     })
-    await h.assert('priority marks are drawn in the text colour and differ by shape', async () => {
+    await h.assert('priority dots keep the colour of their level, with an edge in the text colour', async () => {
       const marks = await page.evaluate(() =>
         [...document.querySelectorAll('[data-task-id] [data-priority-mark]')].map((m) => ({
-          kind: m.getAttribute('data-priority-mark'),
-          fill: getComputedStyle(m).fill,
+          fill: getComputedStyle(m.querySelector('circle')).fill,
+          edge: getComputedStyle(m.querySelector('circle')).stroke,
           text: getComputedStyle(m.parentElement).color,
         })),
       )
-      const kinds = new Set(marks.map((m) => m.kind))
-      const own = marks.filter((m) => m.fill !== m.text)
-      return { ok: marks.length >= 2 && kinds.size >= 2 && own.length === 0, detail: `${marks.length} marks, kinds ${[...kinds].join('/')}, ${own.length} in their own colour` }
+      const fills = new Set(marks.map((m) => m.fill))
+      const bare = marks.filter((m) => m.edge !== m.text)
+      return { ok: marks.length >= 2 && fills.size >= 2 && bare.length === 0, detail: `${marks.length} dots, fills ${[...fills].join('/')}, ${bare.length} without the edge` }
     })
     await h.assert('sidebar and list icons are drawn in the text colour (no identity colours)', async () => {
       const bad = await page.evaluate(() => {
@@ -227,9 +227,9 @@ export default async function run(h) {
     await h.assert('the popover has an edge', async () => pop.evaluate((p) => window.__edge(p).border))
     await h.assert('the chosen day is Highlight and today is ringed', async () => {
       const r = await pop.evaluate((p) => {
-        const sel = p.querySelector('[role="gridcell"][aria-selected="true"] > button')
+        const sel = p.querySelector('[role="gridcell"][aria-selected="true"] button')
         const today = p.querySelector('button[aria-current="date"]')
-        const other = p.querySelector('[role="gridcell"][aria-selected="false"] > button:not([aria-current])')
+        const other = p.querySelector('[role="gridcell"][aria-selected="false"] button:not([aria-current])')
         const st = (b) => (b ? { bg: getComputedStyle(b).backgroundColor, text: getComputedStyle(b).color } : null)
         return { sel: st(sel), other: st(other), todayRing: today ? getComputedStyle(today).outlineStyle : null }
       })
@@ -257,10 +257,10 @@ export default async function run(h) {
     await h.assert('the context menu is open', async () => (await menu.count()) === 1)
     await h.capture('menu')
     await h.assert('the menu has an edge', async () => menu.evaluate((m) => window.__edge(m).border))
-    await h.assert('the current priority has its check, shapes tell the levels apart', async () => {
+    await h.assert('the current priority has its check, each level has its own dot', async () => {
       const r = await menu.evaluate((m) => {
         const radios = [...m.querySelectorAll('[role="menuitemradio"]')]
-        return { n: radios.length, checked: radios.filter((x) => x.getAttribute('aria-checked') === 'true').length, marks: new Set([...m.querySelectorAll('[data-priority-mark]')].map((s) => s.getAttribute('data-priority-mark'))).size }
+        return { n: radios.length, checked: radios.filter((x) => x.getAttribute('aria-checked') === 'true').length, marks: new Set([...m.querySelectorAll('[data-priority-mark] circle')].map((c) => getComputedStyle(c).fill)).size }
       })
       return { ok: r.n >= 4 && r.checked <= 1 && r.marks >= 2, detail: JSON.stringify(r) }
     })
@@ -392,7 +392,7 @@ export default async function run(h) {
       el.remove()
       return v
     })
-    await h.assert('Quick View: edge, ring checkboxes, Highlight selected row, priority marks in the text colour', async () => {
+    await h.assert('Quick View: edge, ring checkboxes, Highlight selected row, priority dots with an edge in the text colour', async () => {
       const r = await qv.evaluate(() => {
         const card = getComputedStyle(document.querySelector('.container'))
         const box = document.querySelector('.task-checkbox:not(:checked)')
@@ -403,10 +403,10 @@ export default async function run(h) {
           ring: box ? parseFloat(getComputedStyle(box).borderTopWidth) > 0 : false,
           selectedBg: selected ? getComputedStyle(selected).backgroundColor : null,
           marks: marks.length,
-          marksOwn: marks.filter((m) => getComputedStyle(m).fill !== getComputedStyle(m.parentElement).color).length,
+          marksBare: marks.filter((m) => getComputedStyle(m.querySelector('circle')).stroke !== getComputedStyle(m.parentElement).color).length,
         }
       })
-      return { ok: r.edge && r.ring && r.selectedBg === qHighlight && r.marks > 0 && r.marksOwn === 0, detail: JSON.stringify({ ...r, expected: qHighlight }) }
+      return { ok: r.edge && r.ring && r.selectedBg === qHighlight && r.marks > 0 && r.marksBare === 0, detail: JSON.stringify({ ...r, expected: qHighlight }) }
     })
     await qv.keyboard.press('Escape')
     await h.hideQuick('view')

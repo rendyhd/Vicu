@@ -1,10 +1,9 @@
 /**
- * Where a row's date phrases sit (design-system section 4; issues rendyhd/Vicu#98 and
- * rendyhd/Vicu-Mobile#137). What a phrase says decides: a day or a time on its own stays in the
- * trailing cluster, beside the title; a day with a time and a time block go to the start of the meta
- * line. The title and the widths play no part, so a date of one form is always in the same place.
- * The vectors are `rowDates` in test-fixtures/design-tokens-v1.json. The phone has the same rule
- * (`RowDates.kt` in vicu-android).
+ * Where a row's trailing cluster stands (design-system section 4; issues rendyhd/Vicu#98 and
+ * rendyhd/Vicu-Mobile#137): the avatars, icons, reminder bell and date phrases, always right aligned.
+ * On the title's last line when they fit there, else on the line under the title. The vectors are
+ * `rowDates` in test-fixtures/design-tokens-v1.json. The phone has the same rule (`RowDates.kt` in
+ * vicu-android).
  */
 import { type DateContext } from './date-display'
 import { diffLocalDays, isDateOnly, isNoDueDate, toLocalDate } from './due-dates'
@@ -12,9 +11,36 @@ import { diffLocalDays, isDateOnly, isNoDueDate, toLocalDate } from './due-dates
 /** What a date phrase says: only a day, only a time of day, both, or a block's start and end. */
 export type RowDateForm = 'day' | 'time' | 'dayAndTime' | 'block'
 
-/** Whether phrases of these forms sit at the start of the meta line instead of beside the title. */
-export function datesGoBelow(forms: readonly RowDateForm[]): boolean {
-  return forms.some((form) => form === 'dayAndTime' || form === 'block')
+/** `title`: the right end of the title's last line. `next`: the right end of the line under the title. */
+export type ClusterPlace = 'title' | 'next'
+
+/** The least space between the title's last line and the cluster (`rowDates.gap`). */
+export const CLUSTER_GAP = 6
+
+/** Whether phrases of these forms say no more than a day or a time, which a title of one line is cut off for. */
+export function isShortCluster(forms: readonly RowDateForm[]): boolean {
+  return !forms.some((form) => form === 'dayAndTime' || form === 'block')
+}
+
+export interface ClusterFit {
+  /** The title lines the row density allows. */
+  maxLines: number
+  /** The lines the title takes at the full width `line`, without that limit. */
+  lines: number
+  /** The width of its last line. */
+  last: number
+  line: number
+  /** The width of the cluster, 0 for none. */
+  cluster: number
+  short: boolean
+}
+
+/** Where a row's trailing cluster stands. */
+export function clusterPlace({ maxLines, lines, last, line, cluster, short }: ClusterFit): ClusterPlace {
+  if (cluster <= 0) return 'title'
+  if (lines <= maxLines && last + CLUSTER_GAP + cluster <= line) return 'title'
+  // A row of one title line stays one line: the title is cut off before a day or a time.
+  return maxLines === 1 && short ? 'title' : 'next'
 }
 
 /**
@@ -46,8 +72,8 @@ export function dueDateForm(dueDate: string | null | undefined, context: DateCon
   return rowDateForm(context, diffLocalDays(toLocalDate(now), toLocalDate(due)), !isDateOnly(dueDate as string))
 }
 
-/** Whether a task that shows only its due date shows it under the title (the rows of the reviews). */
-export function dueGoesBelow(dueDate: string | null | undefined, now: Date = new Date()): boolean {
+/** Whether a task's due phrase says no more than a day or a time (the rows of the reviews). */
+export function dueIsShort(dueDate: string | null | undefined, now: Date = new Date()): boolean {
   const form = dueDateForm(dueDate, 'row', now)
-  return form !== null && datesGoBelow([form])
+  return form === null || isShortCluster([form])
 }

@@ -29,7 +29,8 @@ import { FoldedNotes } from '../rich-text/FoldedNotes'
 import { TaskCardBar, type CardPopover } from './TaskCardBar'
 import { TaskBlockBadge, TaskDoneDay, TaskDueBadge, useDueDateContext } from './TaskDueBadge'
 import { blockOf, rowDates } from '../../../shared/time-blocks'
-import { datesGoBelow, dueDateForm, type RowDateForm } from '../../../shared/row-dates'
+import { dueDateForm, isShortCluster, type RowDateForm } from '../../../shared/row-dates'
+import { useClusterPlace } from '@/hooks/use-cluster-place'
 import { useRowView } from './RowViewContext'
 import { PriorityMark } from '@/components/shared/PriorityMark'
 import { SubtaskList } from './SubtaskList'
@@ -136,6 +137,9 @@ interface DragBehavior {
 }
 
 const NO_STYLE: React.CSSProperties = {}
+
+/** How far a title wraps on a Comfortable row (design system 4); on a Compact row it is one line. */
+const COMFORTABLE_TITLE_LINES = 3
 
 // A row registers with the drag context once (D-REN-5): `useSortable` (a draggable and a droppable in
 // one) where the list reorders, `useDraggable` everywhere else. A row used to call both hooks on one
@@ -818,11 +822,16 @@ function TaskRowInner({
   const blockDates = block ? rowDates(task.due_date, block) : null
   const showsDoneDay = (rowView.doneDay || rowView.logbook) && task.done
   const showsDue = rowFieldShown(rowView, 'due') && (blockDates?.showsDue ?? true)
-  // A day with a time and a time block go to the meta line; a day or a time stays beside the title (design system 4).
   const dueForm = dueDateForm(task.due_date, useDueDateContext())
   const dateForms: RowDateForm[] = showsDoneDay ? [] : [...(showsDue && dueForm ? [dueForm] : []), ...(block ? (['block'] as const) : [])]
-  const datesDown = datesGoBelow(dateForms)
-  const datePhrases = (
+  // The trailing cluster stands on the title's last line, or on the line under it when it does not fit there (design system 4).
+  const showsFlag = flagged && rowFieldShown(rowView, 'flag')
+  const { place: clusterPlace, line: bodyRef, title: titleRef, cluster: clusterRef } = useClusterPlace(
+    comfortable ? COMFORTABLE_TITLE_LINES : 1,
+    isShortCluster(dateForms),
+    `${isExpanded}|${showsFlag}|${dropError ?? ''}|${task.title}`,
+  )
+  const datePhrases = (showsDoneDay || dateForms.length > 0) && (
     <span data-row-dates className="inline-flex shrink-0 items-center gap-2 empty:hidden">
       {showsDoneDay ? (
         // A project's Completed list says the day of the completion instead (contract 12.6); the
@@ -836,8 +845,28 @@ function TaskRowInner({
       )}
     </span>
   )
+  // Assignees, the sync mark, the note link, the reminder bell and the dates last, so that nothing
+  // moves a date; then the priority dot in a place of its own, beside the end of the body's lines.
+  const clusterOverTitle = clusterPlace === 'title' && comfortable
+  const trailing = (
+    <span className={cn('flex h-5 shrink-0 items-center', clusterOverTitle ? 'absolute bottom-0 right-0' : 'relative')}>
+      <span ref={clusterRef} data-row-cluster className="ml-1.5 inline-flex h-5 shrink-0 items-center gap-2 empty:hidden">
+        {assignees.length > 0 && (
+          <span role="img" aria-label={assignedLabel(assignees, me?.id)} className="inline-flex">
+            <AvatarStack people={assignees} size={18} max={2} surface="page" />
+          </span>
+        )}
+        <TaskSyncIcon taskId={task.id} />
+        <TaskLinkIcon description={task.description} />
+        {((task.reminders?.length ?? 0) > 0 || hasPlaceReminder) && (
+          <Bell className="h-3 w-3 shrink-0 text-text-secondary" aria-label={t('task.row.hasReminder')} />
+        )}
+        {datePhrases}
+      </span>
+      <PriorityMark priority={task.priority} className="absolute left-full top-[3px]" />
+    </span>
+  )
   const hasMeta =
-    datesDown ||
     projectSource !== 'none' ||
     metaLabels.length > 0 ||
     subtaskCount > 0 ||
@@ -874,7 +903,7 @@ function TaskRowInner({
         onPointerEnter={holdEngagement.onPointerEnter}
         onPointerLeave={holdEngagement.onPointerLeave}
         className={cn(
-          'vicu-task-fade group relative grid cursor-default grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-[var(--border-color)] px-4 py-2.5 transition-colors hover:bg-[var(--bg-hover)]',
+          'vicu-task-fade group relative grid cursor-default grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-b border-[var(--border-color)] py-2.5 pr-[23px] transition-colors hover:bg-[var(--bg-hover)]',
           isSelected && 'bg-bg-selected ring-1 ring-inset ring-accent-blue/40',
           isFocused && !isSelected && !isExpanded && 'bg-accent-blue/8 ring-1 ring-inset ring-accent-blue/30',
           isDragging && 'opacity-30',
@@ -951,160 +980,151 @@ function TaskRowInner({
           <TaskCheckbox task={task} suppressTopLevelUndo={nestedDepth > 0} />
         )}
 
-        {/* Line 1 is the title, level with the checkbox; line 2 is the meta line, when there is one. */}
-        <div className="min-w-0">
-          <span
-            className={cn(
-              'text-task-title',
-              comfortable ? 'line-clamp-3 break-words' : 'block truncate',
-              task.done || (unavailableReason && !theirs) ? 'text-text-secondary' : 'text-text'
-            )}
-          >
-            {dropError ? (
-              <span className="text-danger">{dropError}</span>
-            ) : (
-              // The strike is drawn behind the text left to right when the task has just been completed.
-              <span className={cn(task.done && !rowView.logbook && 'vicu-strike', task.done && !rowView.logbook && strikePlay && 'vicu-strike-play')}>{task.title}</span>
-            )}
-            {flagged && rowFieldShown(rowView, 'flag') && (
-              <Flag role="img" aria-label={t('task.row.flagged')} className="ml-1.5 inline h-3 w-3 -translate-y-px fill-accent-orange text-accent-orange" />
-            )}
-          </span>
-          {notesLine && <p className="mt-0.5 truncate text-meta font-normal text-text-secondary">{notesLine}</p>}
-          {hasMeta && (
-            <div
+        {/* Line 1 is the title, level with the checkbox; line 2 is the meta line, when there is one. All
+            lines end 23 px from the row's edge; the priority dot stands in the room after them. */}
+        <div ref={bodyRef} className="min-w-0">
+          <div className={cn('relative', !comfortable && 'flex items-center')}>
+            <span
+              ref={titleRef}
               className={cn(
-                'mt-0.5 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-meta text-text-secondary',
-                // The text of the dates starts where the title starts; the room for their tint hangs out.
-                datesDown && '-ml-1.5'
+                'text-task-title',
+                comfortable ? 'line-clamp-3 break-words' : 'block min-w-0 flex-1 truncate',
+                task.done || (unavailableReason && !theirs) ? 'text-text-secondary' : 'text-text'
               )}
             >
-              {datesDown && datePhrases}
-              {workMark && <WorkMark task={task} />}
-              {isNext && (
-                <span className="vicu-chip shrink-0 rounded-chip bg-accent-blue/12 px-2 py-px text-chip leading-tight text-accent-blue" data-pro-next>
-                  {t('task.row.next')}
-                </span>
+              {dropError ? (
+                <span className="text-danger">{dropError}</span>
+              ) : (
+                // The strike is drawn behind the text left to right when the task has just been completed.
+                <span className={cn(task.done && !rowView.logbook && 'vicu-strike', task.done && !rowView.logbook && strikePlay && 'vicu-strike-play')}>{task.title}</span>
               )}
-              {unavailableReason && !theirs && <span className="min-w-0 shrink truncate" data-pro-reason>{unavailableReason}</span>}
-              {promise && (theirs || mine) && <PromiseLine promise={promise} personName={promiseName} theirs={theirs} />}
-              {promise?.words && <span className="min-w-0 shrink truncate italic">{t('task.row.promiseWords', { words: promise.words })}</span>}
-              {promise && isSent(promise) && (
-                <span className="vicu-chip shrink-0 rounded-chip bg-accent-blue/12 px-2 py-px text-chip leading-tight text-accent-blue">{t('task.row.inRecap')}</span>
+              {showsFlag && (
+                <Flag role="img" aria-label={t('task.row.flagged')} className="ml-1.5 inline h-3 w-3 -translate-y-px fill-accent-orange text-accent-orange" />
               )}
-              {projectSource === 'group' && projectMeta && (
-                <RowProject title={projectMeta.title} color={projectMeta.color} />
-              )}
-              {projectSource === 'lookup' && <RowProjectLookup projectId={task.project_id} />}
-              {showStart && <RowStart task={task} />}
-              {showEstimate && <RowEstimate taskId={task.id} />}
-              {metaLabels.map((l) => (
-                <span
-                  key={l.id}
-                  className="vicu-chip shrink-0 rounded-chip px-2 py-px text-chip leading-tight"
-                  style={labelChipStyle(l.hex_color, isDark)}
-                >
-                  {l.title}
-                </span>
-              ))}
-              {nestedDepth === 0 && parentTitle(task) && (
-                <span className="min-w-0 truncate">{t('task.row.subtaskOf', { title: parentTitle(task) })}</span>
-              )}
-              {nestedDepth > 0 && parentProjectId !== undefined && parentProjectId !== task.project_id && (
-                <span className="shrink-0">{t('task.row.differentProject')}</span>
-              )}
-              {subtaskCount > 0 && (
-                <button
-                  type="button"
-                  disabled={!canExpandSubtasks}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    if (canExpandSubtasks) setSubtasksExpanded((expanded) => !expanded)
-                  }}
-                  className={cn(
-                    'flex min-h-6 shrink-0 items-center justify-center gap-0.5',
-                    canExpandSubtasks && 'rounded-control px-0.5 hover:bg-bg-hover hover:text-text',
-                  )}
-                  aria-label={t('task.row.subtasksComplete', { progress: checklistLabel(progress.completed, progress.total) })}
-                  aria-expanded={canExpandSubtasks ? subtasksExpanded : undefined}
-                >
-                  {canExpandSubtasks && (
-                    <ChevronRight className={cn('h-3 w-3 transition-transform duration-fade-fast', subtasksExpanded && 'rotate-90')} />
-                  )}
-                  <ListChecks className="h-3 w-3" />
-                  <span>{checklistLabel(progress.completed, progress.total)}</span>
-                </button>
-              )}
-              {showNotesIcon && (
-                <AlignLeft className="h-3 w-3 shrink-0" aria-label={t('task.row.hasNotes')} />
-              )}
-              {isRepeating && <Repeat className="h-3 w-3 shrink-0" aria-label={t('task.row.repeats')} />}
-              {(task.attachments?.length ?? 0) > 0 && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    toggleExpandedTask(task.id)
-                    setActivePopover('attachment')
-                  }}
-                  className="relative shrink-0 after:absolute after:-inset-1.5 after:content-[''] hover:text-text"
-                  aria-label={t('task.row.attachments')}
-                >
-                  <Paperclip className="h-3 w-3" />
-                </button>
-              )}
-              {commentCount > 0 && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    // Opens the card and its comments together, like the paperclip opens attachments.
-                    e.stopPropagation()
-                    const { selectedTaskIds } = useSelectionStore.getState()
-                    if (selectedTaskIds.size > 0) clearSelection()
-                    setFocusedTask(task.id)
-                    setExpandedTask(task.id)
-                    useUIStore.getState().setCommentsPaneOpen(true)
-                  }}
-                  className={cn(
-                    'flex min-h-6 shrink-0 items-center gap-1 rounded-control px-1 hover:bg-bg-hover hover:text-text',
-                    unread && 'font-semibold text-accent-blue',
-                  )}
-                  aria-label={commentCountLabel(commentCount, unread)}
-                >
-                  <span className="relative inline-flex">
-                    <MessageSquare className="h-3 w-3" aria-hidden="true" />
-                    {unread && (
-                      <span
-                        aria-hidden="true"
-                        className="vicu-unread-dot absolute -right-[3px] -top-[2px] h-1.5 w-1.5 rounded-full bg-accent-blue"
-                        style={{ boxShadow: '0 0 0 1.5px var(--bg-primary)' }}
-                      />
-                    )}
+            </span>
+            {clusterPlace === 'title' && trailing}
+          </div>
+          {notesLine && (
+            <div className="mt-0.5 flex items-center">
+              <p className="min-w-0 flex-1 truncate text-meta font-normal text-text-secondary">{notesLine}</p>
+              {clusterPlace === 'next' && trailing}
+            </div>
+          )}
+          {clusterPlace === 'next' && !notesLine && !hasMeta && <div className="mt-0.5 flex justify-end">{trailing}</div>}
+          {hasMeta && (
+            <div className="mt-0.5 flex items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-x-2 overflow-hidden whitespace-nowrap text-meta text-text-secondary">
+                {workMark && <WorkMark task={task} />}
+                {isNext && (
+                  <span className="vicu-chip shrink-0 rounded-chip bg-accent-blue/12 px-2 py-px text-chip leading-tight text-accent-blue" data-pro-next>
+                    {t('task.row.next')}
                   </span>
-                  <span aria-hidden="true">{commentCount}</span>
-                </button>
-              )}
+                )}
+                {unavailableReason && !theirs && <span className="min-w-0 shrink truncate" data-pro-reason>{unavailableReason}</span>}
+                {promise && (theirs || mine) && <PromiseLine promise={promise} personName={promiseName} theirs={theirs} />}
+                {promise?.words && <span className="min-w-0 shrink truncate italic">{t('task.row.promiseWords', { words: promise.words })}</span>}
+                {promise && isSent(promise) && (
+                  <span className="vicu-chip shrink-0 rounded-chip bg-accent-blue/12 px-2 py-px text-chip leading-tight text-accent-blue">{t('task.row.inRecap')}</span>
+                )}
+                {projectSource === 'group' && projectMeta && (
+                  <RowProject title={projectMeta.title} color={projectMeta.color} />
+                )}
+                {projectSource === 'lookup' && <RowProjectLookup projectId={task.project_id} />}
+                {showStart && <RowStart task={task} />}
+                {showEstimate && <RowEstimate taskId={task.id} />}
+                {metaLabels.map((l) => (
+                  <span
+                    key={l.id}
+                    className="vicu-chip shrink-0 rounded-chip px-2 py-px text-chip leading-tight"
+                    style={labelChipStyle(l.hex_color, isDark)}
+                  >
+                    {l.title}
+                  </span>
+                ))}
+                {nestedDepth === 0 && parentTitle(task) && (
+                  <span className="min-w-0 truncate">{t('task.row.subtaskOf', { title: parentTitle(task) })}</span>
+                )}
+                {nestedDepth > 0 && parentProjectId !== undefined && parentProjectId !== task.project_id && (
+                  <span className="shrink-0">{t('task.row.differentProject')}</span>
+                )}
+                {subtaskCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={!canExpandSubtasks}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      if (canExpandSubtasks) setSubtasksExpanded((expanded) => !expanded)
+                    }}
+                    className={cn(
+                      'flex min-h-6 shrink-0 items-center justify-center gap-0.5',
+                      canExpandSubtasks && 'rounded-control px-0.5 hover:bg-bg-hover hover:text-text',
+                    )}
+                    aria-label={t('task.row.subtasksComplete', { progress: checklistLabel(progress.completed, progress.total) })}
+                    aria-expanded={canExpandSubtasks ? subtasksExpanded : undefined}
+                  >
+                    {canExpandSubtasks && (
+                      <ChevronRight className={cn('h-3 w-3 transition-transform duration-fade-fast', subtasksExpanded && 'rotate-90')} />
+                    )}
+                    <ListChecks className="h-3 w-3" />
+                    <span>{checklistLabel(progress.completed, progress.total)}</span>
+                  </button>
+                )}
+                {showNotesIcon && (
+                  <AlignLeft className="h-3 w-3 shrink-0" aria-label={t('task.row.hasNotes')} />
+                )}
+                {isRepeating && <Repeat className="h-3 w-3 shrink-0" aria-label={t('task.row.repeats')} />}
+                {(task.attachments?.length ?? 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      toggleExpandedTask(task.id)
+                      setActivePopover('attachment')
+                    }}
+                    className="relative shrink-0 after:absolute after:-inset-1.5 after:content-[''] hover:text-text"
+                    aria-label={t('task.row.attachments')}
+                  >
+                    <Paperclip className="h-3 w-3" />
+                  </button>
+                )}
+                {commentCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      // Opens the card and its comments together, like the paperclip opens attachments.
+                      e.stopPropagation()
+                      const { selectedTaskIds } = useSelectionStore.getState()
+                      if (selectedTaskIds.size > 0) clearSelection()
+                      setFocusedTask(task.id)
+                      setExpandedTask(task.id)
+                      useUIStore.getState().setCommentsPaneOpen(true)
+                    }}
+                    className={cn(
+                      'flex min-h-6 shrink-0 items-center gap-1 rounded-control px-1 hover:bg-bg-hover hover:text-text',
+                      unread && 'font-semibold text-accent-blue',
+                    )}
+                    aria-label={commentCountLabel(commentCount, unread)}
+                  >
+                    <span className="relative inline-flex">
+                      <MessageSquare className="h-3 w-3" aria-hidden="true" />
+                      {unread && (
+                        <span
+                          aria-hidden="true"
+                          className="vicu-unread-dot absolute -right-[3px] -top-[2px] h-1.5 w-1.5 rounded-full bg-accent-blue"
+                          style={{ boxShadow: '0 0 0 1.5px var(--bg-primary)' }}
+                        />
+                      )}
+                    </span>
+                    <span aria-hidden="true">{commentCount}</span>
+                  </button>
+                )}
+              </div>
+              {clusterPlace === 'next' && !notesLine && trailing}
             </div>
           )}
         </div>
-
-        {/* Trailing cluster, level with the title: assignees, the due phrase, the reminder bell, the priority last. */}
-        <div className="flex h-5 shrink-0 items-center gap-2">
-          {assignees.length > 0 && (
-            <span role="img" aria-label={assignedLabel(assignees, me?.id)} className="inline-flex">
-              <AvatarStack people={assignees} size={18} max={2} surface="page" />
-            </span>
-          )}
-          <TaskSyncIcon taskId={task.id} />
-          <TaskLinkIcon description={task.description} />
-          {!datesDown && datePhrases}
-          {((task.reminders?.length ?? 0) > 0 || hasPlaceReminder) && (
-            <Bell className="h-3 w-3 text-text-secondary" aria-label={t('task.row.hasReminder')} />
-          )}
-          <PriorityMark priority={task.priority} />
-        </div>
         {theirs && verdictOpen && (
-          <div className="col-span-3 pb-1 pl-8 pt-2">
+          <div className="col-span-2 pb-1 pl-8 pt-2">
             <VerdictBar
               task={task}
               personName={promiseName}

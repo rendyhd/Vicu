@@ -136,11 +136,11 @@ textarea {
   text-align: center;
 }
 
-/* Task item: [checkbox] [title + notes] [due phrase] [priority mark] (design system, section 4) */
+/* Task item: [checkbox] [title + trailing cluster, notes], then the room for the priority dot (design system, section 4) */
 .task-item {
   display: flex;
   align-items: flex-start;
-  padding: 8px 16px;
+  padding: 8px 23px 8px 16px;
   border-bottom: 1px solid var(--border-color);
   gap: 10px;
   transition: background var(--dur-fade-fast) var(--ease-standard);
@@ -212,12 +212,34 @@ textarea {
   gap: 2px;
 }
 
-/* Title row: title + description icon */
+/* The title at the full width of the row, with the trailing cluster over the end of its last line */
 .task-title-row {
   -webkit-app-region: no-drag;
+  position: relative;
+}
+
+.task-cluster {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: var(--type-task-title-line);
   display: flex;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-cluster:empty {
+  display: none;
+}
+
+/* No room on the last line: the cluster has a line of its own under the title */
+.task-title-row.cluster-next .task-cluster {
+  position: static;
+  justify-content: flex-end;
+}
+
+.task-title-row.cluster-next .task-cluster > * {
+  flex-shrink: 0;
 }
 
 .task-title {
@@ -229,8 +251,6 @@ textarea {
   word-wrap: break-word;
   overflow-wrap: break-word;
   cursor: pointer;
-  flex: 1;
-  min-width: 0;
 }
 
 /* Description indicator icon */
@@ -348,7 +368,7 @@ textarea {
   display: none;
 }
 
-/* Due phrase: the trailing cluster, level with the title line, coloured by status (section 4) */
+/* Due phrase: in the trailing cluster, coloured by status (section 4) */
 .task-due {
   flex-shrink: 0;
   align-self: flex-start;
@@ -381,31 +401,25 @@ textarea {
   color: var(--status-overdue);
 }
 
-/* The date phrases: a day trails, level with the title; a day with a time and a time block sit under it (design system 4) */
+/* The date phrases, the last of the trailing cluster; the text ends where it does in the main window */
 .task-dates {
   display: flex;
   flex-shrink: 0;
-  align-self: flex-start;
   gap: 8px;
+  padding-right: 6px;
 }
 
-/* Priority mark: the shared SVG (src/shared/priority-mark-svg.ts), drawn in the role colour at the end of the row */
+/* The priority dot (src/shared/priority-mark-svg.ts), in the room after the row's lines, level with the cluster */
 .task-priority {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-self: flex-start;
-  margin-left: 0;
-  margin-top: 3px;
-  line-height: 0;
+  position: absolute;
+  left: 100%;
+  bottom: 0;
+  height: var(--type-task-title-line);
+  display: flex;
+  align-items: center;
 }
 
 .task-priority svg { display: block; }
-
-.task-priority.priority-1 { color: var(--priority-low); }
-.task-priority.priority-2 { color: var(--priority-medium); }
-.task-priority.priority-3 { color: var(--priority-high); }
-.task-priority.priority-4 { color: var(--priority-urgent); }
-.task-priority.priority-5 { color: var(--priority-urgent); }
 
 /* Selected task */
 .task-item.selected {
@@ -581,7 +595,7 @@ button:focus-visible,
 /*
  * Forced colours (card 5.2): system colours replace the tints and the translucent card. The card keeps an
  * edge, the circle checkbox is a ring and, checked, a filled disc, the selected row is highlighted, the
- * priority mark is drawn in the text colour (its shape carries the level) and disabled things are grey.
+ * priority dot keeps the colour of its level, with an edge in the text colour, and disabled things are grey.
  */
 @media (forced-colors: active) {
   :focus-visible {
@@ -590,6 +604,11 @@ button:focus-visible,
 
   svg {
     color: inherit !important;
+  }
+
+  /* The levels of a priority dot differ in colour only: it keeps its fill and gets an edge in the text colour. */
+  [data-priority-mark] circle {
+    stroke: currentColor;
   }
 
   .container {

@@ -20,7 +20,8 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { ReadingScroll } from '@/components/layout/ReadingScroll'
 import { NewTaskComposer } from '@/components/task-list/NewTaskComposer'
 import { TaskDueBadge } from '@/components/task-list/TaskDueBadge'
-import { dueGoesBelow } from '../../shared/row-dates'
+import { TaskLine } from '@/components/task-list/TaskLine'
+import { dueIsShort } from '../../shared/row-dates'
 import { WeeklyProSteps } from '@/components/pro/WeeklyProSteps'
 import type { Task } from '@/lib/vikunja-types'
 import { ago, weeklyReviewAge, weeklySteps, type WeeklyStep, type WeeklyStepId } from '../../shared/guided'
@@ -171,14 +172,11 @@ export function WeeklyReviewView() {
                             if (!task) return null
                             return (
                               <li key={id}>
-                                <button type="button" onClick={() => openTask(id)} className="flex w-full items-center gap-2 py-2 text-left hover:bg-[var(--bg-hover)]">
-                                  {/* A day with a time sits under the title, a day beside it, as on a task row (design system 4). */}
-                                  <span className="min-w-0 flex-1">
-                                    <span className={cn('block truncate text-task-title text-[var(--text-primary)]', task.done && 'line-through text-[var(--text-secondary)]')}>{task.title}</span>
-                                    {!task.done && dueGoesBelow(task.due_date) && <TaskDueBadge dueDate={task.due_date} className="-ml-1.5 inline-block" />}
-                                  </span>
-                                  <span className="shrink-0 truncate text-meta text-[var(--text-secondary)]">{pathOf(ws, task.project_id)}</span>
-                                  {!task.done && !dueGoesBelow(task.due_date) && <TaskDueBadge dueDate={task.due_date} />}
+                                <button type="button" onClick={() => openTask(id)} className="block w-full py-2 text-left hover:bg-[var(--bg-hover)]">
+                                  <TaskLine title={task.title} titleClassName={task.done ? 'line-through text-[var(--text-secondary)]' : undefined} short={task.done || dueIsShort(task.due_date)}>
+                                    <span className="min-w-0 truncate text-meta text-[var(--text-secondary)]">{pathOf(ws, task.project_id)}</span>
+                                    {!task.done && <TaskDueBadge dueDate={task.due_date} />}
+                                  </TaskLine>
                                 </button>
                               </li>
                             )

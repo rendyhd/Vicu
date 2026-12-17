@@ -82,7 +82,7 @@ import { initLanguage, subscribeLanguageInfo } from '@/lib/language'
 import { t } from '../../shared/i18n'
 import { priorityMarkSvg } from '../../shared/priority-mark-svg'
 import { blockOf, rowDates } from '../../shared/time-blocks'
-import { datesGoBelow, dueDateForm, type RowDateForm } from '../../shared/row-dates'
+import { measuredClusterPlace } from '@/lib/row-dates'
 import { formatBlockRow } from '../../shared/date-display'
 import {
   hasRichDescriptionBody,
@@ -254,6 +254,12 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
   }
   titleRow.appendChild(title)
 
+  // The trailing cluster: the icons, then the dates (showRowDates), right aligned on the title's last
+  // line or on a line of its own under it (placeClusters; design system, section 4).
+  const cluster = document.createElement('div')
+  cluster.className = 'task-cluster'
+  titleRow.appendChild(cluster)
+
   const taskLink = extractTaskLink(task.description)
   if (taskLink) {
     const btn = document.createElement('button')
@@ -266,7 +272,7 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
       e.stopPropagation()
       window.quickViewApi.openDeepLink(taskLink.url)
     })
-    titleRow.appendChild(btn)
+    cluster.appendChild(btn)
   }
 
   if (task.description) {
@@ -282,7 +288,7 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
         notifyHeight()
       }
     })
-    titleRow.appendChild(descIcon)
+    cluster.appendChild(descIcon)
   }
 
   content.appendChild(titleRow)
@@ -312,23 +318,22 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
   }
 
   item.appendChild(content)
-  // The priority mark closes the row (the shared SVG, drawn in the priority role colour).
+  // The priority dot has a place of its own after the cluster, on the same line (the shared SVG).
   const markSvg = priorityMarkSvg(task.priority)
   if (markSvg) {
     const mark = document.createElement('span')
-    mark.className = `task-priority priority-${Math.min(task.priority, 5)}`
+    mark.className = 'task-priority'
     mark.innerHTML = markSvg
-    item.appendChild(mark)
+    titleRow.appendChild(mark)
   }
   showRowDates(item, task)
   return item
 }
 
 /**
- * Draws a row's date phrases, in place of the ones it has. A day on its own sits in the trailing
- * cluster, level with the title; a day with a time and a time block sit under the title (design
- * system, section 4). A date-only due date on the block's own day is left out, and the block is
- * overdue in its place (contract 16.4).
+ * Draws a row's date phrases, in place of the ones it has: the last of the trailing cluster. A
+ * date-only due date on the block's own day is left out, and the block is overdue in its place
+ * (contract 16.4).
  */
 function showRowDates(item: HTMLElement, task: TaskData): void {
   item.querySelector('.task-dates')?.remove()
@@ -337,31 +342,37 @@ function showRowDates(item: HTMLElement, task: TaskData): void {
   const dueInfo = blockDates?.showsDue === false ? null : formatDueDate(task.due_date)
   const dates = document.createElement('div')
   dates.className = 'task-dates'
-  const forms: RowDateForm[] = []
   if (dueInfo) {
     const due = document.createElement('div')
     due.className = `task-due ${dueInfo.cssClass}`
     due.textContent = dueInfo.label
     dates.appendChild(due)
-    forms.push(dueDateForm(task.due_date) ?? 'day')
   }
   if (block) {
     const when = document.createElement('div')
     when.className = `task-due task-block${blockDates?.blockOverdue ? ' overdue' : ''}`
     when.textContent = formatBlockRow(block.start, block.end, new Date(), getDateFormat())
     dates.appendChild(when)
-    forms.push('block')
   }
-  if (forms.length === 0) return
-  const content = item.querySelector('.task-content')
-  if (content && datesGoBelow(forms)) {
-    // Under the title row, before the notes.
-    content.insertBefore(dates, content.querySelector('.task-title-row')?.nextSibling ?? null)
-  } else {
-    // Before the priority mark, which closes the row.
-    item.insertBefore(dates, item.querySelector(':scope > .task-priority'))
-  }
+  if (dates.childElementCount > 0) item.querySelector('.task-cluster')?.appendChild(dates)
+  if (item.isConnected) placeCluster(item)
 }
+
+/** Puts a row's trailing cluster on the title's last line, or under the title when it does not fit there. */
+function placeCluster(item: HTMLElement): void {
+  const row = item.querySelector<HTMLElement>('.task-title-row')
+  const title = item.querySelector<HTMLElement>('.task-title')
+  const cluster = item.querySelector<HTMLElement>('.task-cluster')
+  if (!row || !title || !cluster) return
+  // A title here wraps as far as it needs, so there is no limit on its lines.
+  row.classList.toggle('cluster-next', measuredClusterPlace(title, row, cluster, Infinity, false) === 'next')
+}
+
+function placeClusters(): void {
+  for (const item of taskList.querySelectorAll<HTMLElement>('.task-item')) placeCluster(item)
+}
+
+window.addEventListener('resize', placeClusters)
 
 function toggleSelectedDescription(): void {
   const items = getTaskItems()
@@ -390,6 +401,7 @@ function renderTasks(tasks: TaskData[]): void {
   for (const task of tasks) {
     taskList.appendChild(buildTaskItemDOM(task))
   }
+  placeClusters()
 
   updateSelection(0)
 }

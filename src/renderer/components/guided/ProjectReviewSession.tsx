@@ -30,7 +30,8 @@ import { toast } from '@/stores/toast-store'
 import { Button } from '@/components/shared/Button'
 import { SmartListIcon } from '@/components/shared/SmartListIcon'
 import { TaskDueBadge } from '@/components/task-list/TaskDueBadge'
-import { dueGoesBelow } from '../../../shared/row-dates'
+import { TaskLine } from '@/components/task-list/TaskLine'
+import { dueIsShort } from '../../../shared/row-dates'
 import { AI_LIMITS } from '../../../shared/ai/contract'
 import { ago, healthLine, projectHealth, reviewQueue } from '../../../shared/guided'
 import { sortTasksByOrder } from '../../../shared/task-order'
@@ -351,13 +352,13 @@ function ReviewPage({ project, data, onLog, onCreated, onReview, onSkip, onArchi
         <FieldLabel><span id="next-step">{t('guided.review.nextStep')}</span></FieldLabel>
         {stepTask ? (
           <div className="rounded-card border border-[var(--border-color)] p-3">
-            <div className="flex items-center gap-2">
-              {nextStep?.task_id === stepTask.id && <Sparkles aria-label={t('guided.suggested')} className="h-3.5 w-3.5 shrink-0 text-accent-blue" />}
-              <span className="min-w-0 flex-1 truncate text-task-title text-[var(--text-primary)]">{stepTask.title}</span>
-              {!dueGoesBelow(stepTask.due_date) && <TaskDueBadge dueDate={stepTask.due_date} />}
-            </div>
-            {/* A day with a time sits under the title, a day beside it, as on a task row (design system 4). */}
-            {dueGoesBelow(stepTask.due_date) && <TaskDueBadge dueDate={stepTask.due_date} className="-ml-1.5 inline-block" />}
+            <TaskLine
+              title={stepTask.title}
+              lead={nextStep?.task_id === stepTask.id && <Sparkles aria-label={t('guided.suggested')} className="h-3.5 w-3.5 shrink-0 text-accent-blue" />}
+              short={dueIsShort(stepTask.due_date)}
+            >
+              <TaskDueBadge dueDate={stepTask.due_date} />
+            </TaskLine>
             <div className="mt-2">
               <WhenChoices
                 compact
@@ -418,12 +419,10 @@ function UntouchedRow({ task, note, pending, suggestion, projectPath, onChange, 
   const close = suggestion?.close ?? null
   return (
     <li className="px-3 py-2.5">
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-task-title text-[var(--text-primary)]">{task.title}</span>
-        {!dueGoesBelow(task.due_date) && <TaskDueBadge dueDate={task.due_date} />}
+      <TaskLine title={task.title} short={dueIsShort(task.due_date)}>
         {note && <span className="text-caption text-[var(--text-secondary)]">{note}</span>}
-      </div>
-      {dueGoesBelow(task.due_date) && <TaskDueBadge dueDate={task.due_date} className="-ml-1.5 inline-block" />}
+        <TaskDueBadge dueDate={task.due_date} />
+      </TaskLine>
       <SuggestionLine reason={suggestion?.reason} pending={pending} />
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {hasSuggestedChange && (

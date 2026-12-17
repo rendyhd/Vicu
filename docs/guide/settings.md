@@ -231,8 +231,8 @@ Vicu follows your system's accessibility settings; there is nothing to turn on i
 - **Less motion** {all}: when your system asks for reduced motion, Vicu replaces movement with simple
   fades. On Windows that is **Settings, Accessibility, Visual effects, Animation effects**.
 - **Contrast themes** {desktop}: with a Windows contrast theme, Vicu uses the system's colors and keeps
-  every meaning visible by shape or text, not color alone. Priority, for example, is shown by bars and a
-  mark, not only by color.
+  every meaning visible by shape or text, not color alone. Priority is the exception: its dot keeps its
+  color, and the name shows wherever you choose a priority and to screen readers.
 - **Text size** {ios}: Vicu follows Dynamic Type.
 
 ## Settings that always sync

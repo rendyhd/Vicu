@@ -89,7 +89,7 @@ The panel shows the next three dates. If the task is not due on one of those day
 
 ## Priority
 
-Choose the priority chip. Priority shows as marks: one, two or three bars for low, medium and high, and a filled square with an exclamation mark for urgent. The name shows on hover and to screen readers.
+Choose the priority chip. Priority shows as a dot at the right of the task: yellow for low, light orange for medium, dark orange for high and red for urgent. The name shows next to the dot where you choose it, and to screen readers.
 
 On the desktop, **Settings, General, What does urgent mean?** decides the top action in the right-click menu: Schedule for Today, or Mark Important.
 

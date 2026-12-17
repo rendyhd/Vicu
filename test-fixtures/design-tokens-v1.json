@@ -20,10 +20,18 @@
     "status.today": { "light": "#C2410C", "dark": "#FFB340", "note": "due today" },
     "status.done": { "light": "#1E7D34", "dark": "#30D158", "note": "completed" },
     "danger": { "light": "#D70015", "dark": "#FF7B73", "note": "delete, clear date" },
-    "priority.low": { "light": "#0066CC", "dark": "#6AACFF", "note": "priority 1" },
-    "priority.medium": { "light": "#8A5F00", "dark": "#FFD60A", "note": "priority 2" },
-    "priority.high": { "light": "#A74A09", "dark": "#FF9F0A", "note": "priority 3" },
-    "priority.urgent": { "light": "#D70015", "dark": "#FF7B73", "note": "priority 4 and 5" },
+    "priority.low": { "light": "#8A5F00", "dark": "#FFD60A", "note": "priority 1 as text, on a chip that names it" },
+    "priority.medium": { "light": "#A74A09", "dark": "#FF9F0A", "note": "priority 2 as text" },
+    "priority.high": { "light": "#BF3000", "dark": "#FF8A4F", "note": "priority 3 as text" },
+    "priority.urgent": { "light": "#D70015", "dark": "#FF7B73", "note": "priority 4 and 5 as text" },
+    "priority.dot.low": { "light": "#FFCC00", "dark": "#FFD60A", "note": "fill of the dot, yellow; never text" },
+    "priority.dot.medium": { "light": "#FF9F1C", "dark": "#FFA733", "note": "fill of the dot, light orange" },
+    "priority.dot.high": { "light": "#DE560B", "dark": "#F0681C", "note": "fill of the dot, dark orange" },
+    "priority.dot.urgent": { "light": "#C8001A", "dark": "#EB3A43", "note": "fill of the dot, red" },
+    "priority.rim.low": { "light": "#9A7400", "dark": "#FFD60A", "note": "edge of the dot; in dark the same as its fill" },
+    "priority.rim.medium": { "light": "#B05E00", "dark": "#FFA733", "note": "edge of the dot" },
+    "priority.rim.high": { "light": "#A83E05", "dark": "#F0681C", "note": "edge of the dot" },
+    "priority.rim.urgent": { "light": "#8F0012", "dark": "#EB3A43", "note": "edge of the dot" },
     "palette.red": { "light": "#FF3B30", "dark": "#FF453A", "note": "icons only" },
     "palette.orange": { "light": "#FF9500", "dark": "#FF9F0A", "note": "icons only" },
     "palette.yellow": { "light": "#FFCC00", "dark": "#FFD60A", "note": "icons only" },
@@ -61,6 +69,10 @@
       { "name": "priority.medium on surfaces", "fg": "priority.medium", "bg": ["bg.page", "bg.sidebar", "bg.card", "bg.hover", "bg.selected"], "min": 4.5 },
       { "name": "priority.high on surfaces", "fg": "priority.high", "bg": ["bg.page", "bg.sidebar", "bg.card", "bg.hover", "bg.selected"], "min": 4.5 },
       { "name": "priority.urgent on surfaces", "fg": "priority.urgent", "bg": ["bg.page", "bg.sidebar", "bg.card", "bg.hover", "bg.selected"], "min": 4.5 },
+      { "name": "priority.rim.low on surfaces", "fg": "priority.rim.low", "bg": ["bg.page", "bg.sidebar", "bg.card", "bg.hover", "bg.selected"], "min": 3 },
+      { "name": "priority.rim.medium on surfaces", "fg": "priority.rim.medium", "bg": ["bg.page", "bg.sidebar", "bg.card", "bg.hover", "bg.selected"], "min": 3 },
+      { "name": "priority.rim.high on surfaces", "fg": "priority.rim.high", "bg": ["bg.page", "bg.sidebar", "bg.card", "bg.hover", "bg.selected"], "min": 3 },
+      { "name": "priority.rim.urgent on surfaces", "fg": "priority.rim.urgent", "bg": ["bg.page", "bg.sidebar", "bg.card", "bg.hover", "bg.selected"], "min": 3 },
       { "name": "on.accent on accent.fill", "fg": "on.accent", "bg": ["accent.fill"], "min": 4.5 },
       { "name": "control.ring on page and card", "fg": "control.ring", "bg": ["bg.page", "bg.card"], "min": 3 },
       { "name": "focus.ring on page and card", "fg": "focus.ring", "bg": ["bg.page", "bg.card"], "min": 3 },
@@ -111,13 +123,14 @@
     ]
   },
   "priority": {
-    "about": "Vikunja priority to mark and colour role. 0 shows nothing. A mark never carries meaning alone: it has a text name for assistive technology.",
+    "about": "Vikunja priority to mark and colour roles. 0 shows nothing. Every mark is the same dot: fill is its colour, rim a 1 wide edge drawn inside it (px or dp), role the colour of the priority's name as text. The levels differ in colour only, so a mark always has a text name for assistive technology.",
+    "dot": { "size": 8, "slot": 10, "gap": 2, "edge": 11, "rim": 1 },
     "levels": {
-      "1": { "mark": "bars-1", "role": "priority.low" },
-      "2": { "mark": "bars-2", "role": "priority.medium" },
-      "3": { "mark": "bars-3", "role": "priority.high" },
-      "4": { "mark": "square-bang", "role": "priority.urgent" },
-      "5": { "mark": "square-bang", "role": "priority.urgent" }
+      "1": { "mark": "dot", "role": "priority.low", "fill": "priority.dot.low", "rim": "priority.rim.low" },
+      "2": { "mark": "dot", "role": "priority.medium", "fill": "priority.dot.medium", "rim": "priority.rim.medium" },
+      "3": { "mark": "dot", "role": "priority.high", "fill": "priority.dot.high", "rim": "priority.rim.high" },
+      "4": { "mark": "dot", "role": "priority.urgent", "fill": "priority.dot.urgent", "rim": "priority.rim.urgent" },
+      "5": { "mark": "dot", "role": "priority.urgent", "fill": "priority.dot.urgent", "rim": "priority.rim.urgent" }
     }
   },
   "identity": {
@@ -182,7 +195,8 @@
     "comfortable": { "titleLines": 3, "notesLines": 1 }
   },
   "rowDates": {
-    "about": "Where a row's date phrases sit (design-system section 4). A phrase has a form: day says only a day, time only a time of day, dayAndTime both, block the start and end of a time block. A row with only day and time phrases keeps them in the trailing cluster, beside the title; a row with a dayAndTime or a block has them all at the start of the meta line (below). The title and the widths decide nothing. forms gives the form of a due phrase per date context (cross-app semantics 8.3): days is the due day counted from today, hasTime whether it has a time of day, form null when the context says nothing.",
+    "about": "Where a row's trailing cluster sits (design-system section 4): the avatars, icons, reminder bell and date phrases, always right aligned. place is title for the right end of the title's last line, next for the right end of the line under the title. A title takes lines lines at the full width line, without the limit maxLines of the row density; its last line is last wide; cluster is the width of the cluster, 0 for none, and gap the least space before it. It stands on the title's last line when the title is not cut off and last + gap + cluster <= line. On a row with one title line (maxLines 1) a cluster that says only a day or a time stays there too, and the title is cut off before it. phrases are the forms of the date phrases: day says only a day, time only a time of day, dayAndTime both, block the start and end of a time block. forms gives the form of a due phrase per date context (cross-app semantics 8.3): days is the due day counted from today, hasTime whether it has a time of day, form null when the context says nothing.",
+    "gap": 6,
     "forms": [
       { "context": "row", "days": 0, "hasTime": false, "form": "day" },
       { "context": "row", "days": 0, "hasTime": true, "form": "dayAndTime" },
@@ -204,14 +218,28 @@
       { "context": "logbook.time", "days": 0, "hasTime": true, "form": "time" }
     ],
     "vectors": [
-      { "name": "no date", "phrases": [], "below": false },
-      { "name": "a day", "phrases": ["day"], "below": false },
-      { "name": "a time on its own", "phrases": ["time"], "below": false },
-      { "name": "a day and a time", "phrases": ["dayAndTime"], "below": true },
-      { "name": "a block", "phrases": ["block"], "below": true },
-      { "name": "a due day beside a block", "phrases": ["day", "block"], "below": true },
-      { "name": "a due time beside a block", "phrases": ["time", "block"], "below": true },
-      { "name": "a due day with a time beside a block", "phrases": ["dayAndTime", "block"], "below": true }
+      { "name": "no cluster", "maxLines": 3, "lines": 1, "last": 200, "line": 300, "cluster": 0, "phrases": [], "place": "title" },
+      { "name": "no cluster beside a full line", "maxLines": 3, "lines": 2, "last": 300, "line": 300, "cluster": 0, "phrases": [], "place": "title" },
+      { "name": "a day fits beside a one-line title", "maxLines": 3, "lines": 1, "last": 200, "line": 300, "cluster": 50, "phrases": ["day"], "place": "title" },
+      { "name": "a day fits exactly", "maxLines": 3, "lines": 1, "last": 244, "line": 300, "cluster": 50, "phrases": ["day"], "place": "title" },
+      { "name": "a day is one short of fitting", "maxLines": 3, "lines": 1, "last": 245, "line": 300, "cluster": 50, "phrases": ["day"], "place": "next" },
+      { "name": "a day fits on the last line of a title that wraps", "maxLines": 3, "lines": 2, "last": 90, "line": 300, "cluster": 50, "phrases": ["day"], "place": "title" },
+      { "name": "a day after a full last line", "maxLines": 3, "lines": 2, "last": 290, "line": 300, "cluster": 50, "phrases": ["day"], "place": "next" },
+      { "name": "a day after a title that is cut off", "maxLines": 3, "lines": 4, "last": 40, "line": 300, "cluster": 50, "phrases": ["day"], "place": "next" },
+      { "name": "a block fits beside a short title", "maxLines": 3, "lines": 1, "last": 80, "line": 300, "cluster": 120, "phrases": ["block"], "place": "title" },
+      { "name": "a block does not fit beside a longer title", "maxLines": 3, "lines": 1, "last": 220, "line": 300, "cluster": 120, "phrases": ["block"], "place": "next" },
+      { "name": "a day and a time follow the same rule", "maxLines": 3, "lines": 2, "last": 100, "line": 300, "cluster": 110, "phrases": ["dayAndTime"], "place": "title" },
+      { "name": "icons without a date follow the same rule", "maxLines": 3, "lines": 1, "last": 290, "line": 300, "cluster": 14, "phrases": [], "place": "next" },
+      { "name": "two title lines, as on a subtask", "maxLines": 2, "lines": 2, "last": 120, "line": 300, "cluster": 50, "phrases": ["day"], "place": "title" },
+      { "name": "two title lines, cut off", "maxLines": 2, "lines": 3, "last": 120, "line": 300, "cluster": 50, "phrases": ["day"], "place": "next" },
+      { "name": "one title line, a day beside a short title", "maxLines": 1, "lines": 1, "last": 200, "line": 300, "cluster": 50, "phrases": ["day"], "place": "title" },
+      { "name": "one title line, a day cuts the title off", "maxLines": 1, "lines": 1, "last": 280, "line": 300, "cluster": 50, "phrases": ["day"], "place": "title" },
+      { "name": "one title line, a time cuts a long title off", "maxLines": 1, "lines": 2, "last": 120, "line": 300, "cluster": 50, "phrases": ["time"], "place": "title" },
+      { "name": "one title line, icons cut the title off", "maxLines": 1, "lines": 2, "last": 120, "line": 300, "cluster": 14, "phrases": [], "place": "title" },
+      { "name": "one title line, a block beside a short title", "maxLines": 1, "lines": 1, "last": 100, "line": 300, "cluster": 120, "phrases": ["block"], "place": "title" },
+      { "name": "one title line, a block that does not fit", "maxLines": 1, "lines": 1, "last": 200, "line": 300, "cluster": 120, "phrases": ["block"], "place": "next" },
+      { "name": "one title line, a day and a time beside a long title", "maxLines": 1, "lines": 2, "last": 120, "line": 300, "cluster": 110, "phrases": ["dayAndTime"], "place": "next" },
+      { "name": "one title line, a day and a block that do not fit", "maxLines": 1, "lines": 1, "last": 180, "line": 300, "cluster": 150, "phrases": ["day", "block"], "place": "next" }
     ]
   },
   "android": {
@@ -442,6 +470,30 @@
         "fg": "role.priority.urgent",
         "bg": ["colorScheme.surface", "colorScheme.surfaceContainerLowest", "colorScheme.surfaceContainerLow", "colorScheme.surfaceContainer"],
         "min": 4.5
+      },
+      {
+        "name": "priority.rim.low on surface, Lowest, Low and Container",
+        "fg": "role.priority.rim.low",
+        "bg": ["colorScheme.surface", "colorScheme.surfaceContainerLowest", "colorScheme.surfaceContainerLow", "colorScheme.surfaceContainer"],
+        "min": 3
+      },
+      {
+        "name": "priority.rim.medium on surface, Lowest, Low and Container",
+        "fg": "role.priority.rim.medium",
+        "bg": ["colorScheme.surface", "colorScheme.surfaceContainerLowest", "colorScheme.surfaceContainerLow", "colorScheme.surfaceContainer"],
+        "min": 3
+      },
+      {
+        "name": "priority.rim.high on surface, Lowest, Low and Container",
+        "fg": "role.priority.rim.high",
+        "bg": ["colorScheme.surface", "colorScheme.surfaceContainerLowest", "colorScheme.surfaceContainerLow", "colorScheme.surfaceContainer"],
+        "min": 3
+      },
+      {
+        "name": "priority.rim.urgent on surface, Lowest, Low and Container",
+        "fg": "role.priority.rim.urgent",
+        "bg": ["colorScheme.surface", "colorScheme.surfaceContainerLowest", "colorScheme.surfaceContainerLow", "colorScheme.surfaceContainer"],
+        "min": 3
       },
       { "name": "custom.dueToday onColor on color", "fg": "custom.dueToday.on", "bg": ["custom.dueToday"], "min": 4.5 },
       { "name": "custom.dueToday onContainer on container", "fg": "custom.dueToday.onContainer", "bg": ["custom.dueToday.container"], "min": 4.5 },
