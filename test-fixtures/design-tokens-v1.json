@@ -182,13 +182,36 @@
     "comfortable": { "titleLines": 3, "notesLines": 1 }
   },
   "rowDates": {
-    "about": "Where a row's date phrases sit (design-system section 4): in the trailing cluster while the title takes as many lines beside them (titleLinesBeside) as with the rest of the trailing cluster alone (titleLinesAlone), else at the start of the meta line (below). The lines are counted before the row density's limit.",
+    "about": "Where a row's date phrases sit (design-system section 4). A phrase has a form: day says only a day, time only a time of day, dayAndTime both, block the start and end of a time block. A row with only day and time phrases keeps them in the trailing cluster, beside the title; a row with a dayAndTime or a block has them all at the start of the meta line (below). The title and the widths decide nothing. forms gives the form of a due phrase per date context (cross-app semantics 8.3): days is the due day counted from today, hasTime whether it has a time of day, form null when the context says nothing.",
+    "forms": [
+      { "context": "row", "days": 0, "hasTime": false, "form": "day" },
+      { "context": "row", "days": 0, "hasTime": true, "form": "dayAndTime" },
+      { "context": "row", "days": 1, "hasTime": false, "form": "day" },
+      { "context": "row", "days": 1, "hasTime": true, "form": "dayAndTime" },
+      { "context": "row", "days": 3, "hasTime": false, "form": "day" },
+      { "context": "row", "days": 3, "hasTime": true, "form": "dayAndTime" },
+      { "context": "row", "days": 20, "hasTime": false, "form": "day" },
+      { "context": "row", "days": 20, "hasTime": true, "form": "dayAndTime" },
+      { "context": "row", "days": -3, "hasTime": false, "form": "day" },
+      { "context": "row", "days": -3, "hasTime": true, "form": "dayAndTime" },
+      { "context": "row.inToday", "days": 0, "hasTime": false, "form": null },
+      { "context": "row.inToday", "days": 0, "hasTime": true, "form": "time" },
+      { "context": "row.inToday", "days": -3, "hasTime": false, "form": "day" },
+      { "context": "row.inToday", "days": -3, "hasTime": true, "form": "dayAndTime" },
+      { "context": "row.inDayGroup", "days": 3, "hasTime": false, "form": null },
+      { "context": "row.inDayGroup", "days": 3, "hasTime": true, "form": "time" },
+      { "context": "logbook.group", "days": -1, "hasTime": true, "form": "day" },
+      { "context": "logbook.time", "days": 0, "hasTime": true, "form": "time" }
+    ],
     "vectors": [
-      { "name": "a title that fits beside its dates", "titleLinesBeside": 1, "titleLinesAlone": 1, "below": false },
-      { "name": "a title only the dates would wrap", "titleLinesBeside": 2, "titleLinesAlone": 1, "below": true },
-      { "name": "a title that wraps either way", "titleLinesBeside": 2, "titleLinesAlone": 2, "below": false },
-      { "name": "a long title the dates would give a third line", "titleLinesBeside": 3, "titleLinesAlone": 2, "below": true },
-      { "name": "dates that leave the title almost no room", "titleLinesBeside": 9, "titleLinesAlone": 1, "below": true }
+      { "name": "no date", "phrases": [], "below": false },
+      { "name": "a day", "phrases": ["day"], "below": false },
+      { "name": "a time on its own", "phrases": ["time"], "below": false },
+      { "name": "a day and a time", "phrases": ["dayAndTime"], "below": true },
+      { "name": "a block", "phrases": ["block"], "below": true },
+      { "name": "a due day beside a block", "phrases": ["day", "block"], "below": true },
+      { "name": "a due time beside a block", "phrases": ["time", "block"], "below": true },
+      { "name": "a due day with a time beside a block", "phrases": ["dayAndTime", "block"], "below": true }
     ]
   },
   "android": {

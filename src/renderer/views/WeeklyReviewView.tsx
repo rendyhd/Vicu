@@ -20,6 +20,7 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { ReadingScroll } from '@/components/layout/ReadingScroll'
 import { NewTaskComposer } from '@/components/task-list/NewTaskComposer'
 import { TaskDueBadge } from '@/components/task-list/TaskDueBadge'
+import { dueGoesBelow } from '../../shared/row-dates'
 import { WeeklyProSteps } from '@/components/pro/WeeklyProSteps'
 import type { Task } from '@/lib/vikunja-types'
 import { ago, weeklyReviewAge, weeklySteps, type WeeklyStep, type WeeklyStepId } from '../../shared/guided'
@@ -171,9 +172,13 @@ export function WeeklyReviewView() {
                             return (
                               <li key={id}>
                                 <button type="button" onClick={() => openTask(id)} className="flex w-full items-center gap-2 py-2 text-left hover:bg-[var(--bg-hover)]">
-                                  <span className={cn('min-w-0 flex-1 truncate text-task-title text-[var(--text-primary)]', task.done && 'line-through text-[var(--text-secondary)]')}>{task.title}</span>
+                                  {/* A day with a time sits under the title, a day beside it, as on a task row (design system 4). */}
+                                  <span className="min-w-0 flex-1">
+                                    <span className={cn('block truncate text-task-title text-[var(--text-primary)]', task.done && 'line-through text-[var(--text-secondary)]')}>{task.title}</span>
+                                    {!task.done && dueGoesBelow(task.due_date) && <TaskDueBadge dueDate={task.due_date} className="-ml-1.5 inline-block" />}
+                                  </span>
                                   <span className="shrink-0 truncate text-meta text-[var(--text-secondary)]">{pathOf(ws, task.project_id)}</span>
-                                  {!task.done && <TaskDueBadge dueDate={task.due_date} />}
+                                  {!task.done && !dueGoesBelow(task.due_date) && <TaskDueBadge dueDate={task.due_date} />}
                                 </button>
                               </li>
                             )

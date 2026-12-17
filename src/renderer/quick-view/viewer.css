@@ -381,7 +381,7 @@ textarea {
   color: var(--status-overdue);
 }
 
-/* The date phrases: trailing, level with the title, or under it when they would crowd it (design system 4) */
+/* The date phrases: a day trails, level with the title; a day with a time and a time block sit under it (design system 4) */
 .task-dates {
   display: flex;
   flex-shrink: 0;

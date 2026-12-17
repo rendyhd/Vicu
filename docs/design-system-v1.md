@@ -113,15 +113,19 @@ A task row, left to right:
 - the trailing cluster: the assignee avatars, the due phrase (a time or the overdue age), the
   reminder bell, and the priority mark last.
 
-**Date phrases never cost the title a line.** The due phrase and the block phrase sit in the trailing
-cluster while the title takes as many lines beside them as it takes with the rest of the trailing
-cluster alone. When they would give the title another line, they move, in the same order and style,
-to the start of the meta line, which then shows even when it held nothing else. The lines are counted
-as the title wraps at the two widths, before the row density's limit, so with Compact rows a title
-that only the dates would cut off gets the whole line. A title that takes as many lines either way
-keeps its dates beside it. The avatars, the reminder bell and the priority mark stay trailing. The
-width of the dates alone decides nothing: a short title keeps a long time range beside it. The
-vectors are `rowDates` in the fixture (issues rendyhd/Vicu#98 and rendyhd/Vicu-Mobile#137).
+**What a date says decides where it sits.** Each date phrase of a row has a form: a **day** ("Today",
+"Fri", "Oct 14", "3 days ago"), a **time** ("3:00 PM"), a **day and time** ("Tomorrow, 3:00 PM") or a
+**block** (a start and an end: "3:00 PM–3:30 PM"). A row that says only a day or only a time keeps it
+in the trailing cluster, beside the title, which wraps or is cut off by the row density's limit. A row
+with a day and time or a block has all its date phrases, in the same order and style, at the start of
+the meta line, which then shows even when it held nothing else. The length of the title, the width of
+the row and the width of the phrase decide nothing, so a date of one form is always in the same place,
+on a phone and in a wide window. The avatars, the reminder bell and the priority mark stay trailing.
+Below the title the text of the phrase starts where the title starts; the overdue tint reaches past
+it. On Android a phrase has the line height of `caption` (16 sp), not the title's. The short task rows
+of the reviews follow the same rule. The vectors are `rowDates` in the fixture: `forms` for the form of
+a due phrase per date context, `vectors` for the place (issues rendyhd/Vicu#98 and
+rendyhd/Vicu-Mobile#137).
 
 A row never repeats what the view already says: no "Today" in Today, no day under a day header, no
 current tag in a Tag view, no project inside its own project.

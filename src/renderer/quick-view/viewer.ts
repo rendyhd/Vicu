@@ -82,7 +82,7 @@ import { initLanguage, subscribeLanguageInfo } from '@/lib/language'
 import { t } from '../../shared/i18n'
 import { priorityMarkSvg } from '../../shared/priority-mark-svg'
 import { blockOf, rowDates } from '../../shared/time-blocks'
-import { rowDatesBelow } from '@/lib/row-dates'
+import { datesGoBelow, dueDateForm, type RowDateForm } from '../../shared/row-dates'
 import { formatBlockRow } from '../../shared/date-display'
 import {
   hasRichDescriptionBody,
@@ -312,27 +312,6 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
   }
 
   item.appendChild(content)
-  // The date phrases sit in the trailing cluster, level with the title, and step down under it when
-  // they would cost it a line (design system, section 4; placeRowDates). A date-only due date on the
-  // block's own day is left out, and the block is overdue in its place (contract 16.4).
-  const block = blockOf({ start_date: task.start_date as string | undefined, end_date: task.end_date as string | undefined })
-  const blockDates = block ? rowDates(task.due_date, block) : null
-  const dueInfo = blockDates?.showsDue === false ? null : formatDueDate(task.due_date)
-  const dates = document.createElement('div')
-  dates.className = 'task-dates'
-  if (dueInfo) {
-    const due = document.createElement('div')
-    due.className = `task-due ${dueInfo.cssClass}`
-    due.textContent = dueInfo.label
-    dates.appendChild(due)
-  }
-  if (block) {
-    const when = document.createElement('div')
-    when.className = `task-due task-block${blockDates?.blockOverdue ? ' overdue' : ''}`
-    when.textContent = formatBlockRow(block.start, block.end, new Date(), getDateFormat())
-    dates.appendChild(when)
-  }
-  if (dates.childElementCount > 0) item.appendChild(dates)
   // The priority mark closes the row (the shared SVG, drawn in the priority role colour).
   const markSvg = priorityMarkSvg(task.priority)
   if (markSvg) {
@@ -341,7 +320,47 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
     mark.innerHTML = markSvg
     item.appendChild(mark)
   }
+  showRowDates(item, task)
   return item
+}
+
+/**
+ * Draws a row's date phrases, in place of the ones it has. A day on its own sits in the trailing
+ * cluster, level with the title; a day with a time and a time block sit under the title (design
+ * system, section 4). A date-only due date on the block's own day is left out, and the block is
+ * overdue in its place (contract 16.4).
+ */
+function showRowDates(item: HTMLElement, task: TaskData): void {
+  item.querySelector('.task-dates')?.remove()
+  const block = blockOf({ start_date: task.start_date as string | undefined, end_date: task.end_date as string | undefined })
+  const blockDates = block ? rowDates(task.due_date, block) : null
+  const dueInfo = blockDates?.showsDue === false ? null : formatDueDate(task.due_date)
+  const dates = document.createElement('div')
+  dates.className = 'task-dates'
+  const forms: RowDateForm[] = []
+  if (dueInfo) {
+    const due = document.createElement('div')
+    due.className = `task-due ${dueInfo.cssClass}`
+    due.textContent = dueInfo.label
+    dates.appendChild(due)
+    forms.push(dueDateForm(task.due_date) ?? 'day')
+  }
+  if (block) {
+    const when = document.createElement('div')
+    when.className = `task-due task-block${blockDates?.blockOverdue ? ' overdue' : ''}`
+    when.textContent = formatBlockRow(block.start, block.end, new Date(), getDateFormat())
+    dates.appendChild(when)
+    forms.push('block')
+  }
+  if (forms.length === 0) return
+  const content = item.querySelector('.task-content')
+  if (content && datesGoBelow(forms)) {
+    // Under the title row, before the notes.
+    content.insertBefore(dates, content.querySelector('.task-title-row')?.nextSibling ?? null)
+  } else {
+    // Before the priority mark, which closes the row.
+    item.insertBefore(dates, item.querySelector(':scope > .task-priority'))
+  }
 }
 
 function toggleSelectedDescription(): void {
@@ -371,36 +390,9 @@ function renderTasks(tasks: TaskData[]): void {
   for (const task of tasks) {
     taskList.appendChild(buildTaskItemDOM(task))
   }
-  placeRowDates()
 
   updateSelection(0)
 }
-
-/**
- * Puts each row's date phrases in the trailing cluster, or under the title when beside it they
- * would cost the title a line (design system, section 4). The answer is worked out the same way
- * from either place, so it cannot flip back and forth.
- */
-function placeRowDates(): void {
-  for (const item of taskList.querySelectorAll<HTMLElement>('.task-item')) {
-    const dates = item.querySelector<HTMLElement>('.task-dates')
-    const content = item.querySelector<HTMLElement>('.task-content')
-    const title = item.querySelector<HTMLElement>('.task-title')
-    if (!dates || !content || !title) continue
-    // Beside the title the phrases take their width and one of the row's gaps.
-    const beside = dates.parentElement === item
-    const room = dates.offsetWidth + (parseFloat(getComputedStyle(item).columnGap) || 0)
-    const down = rowDatesBelow(title, beside, room)
-    if (down && dates.parentElement !== content) {
-      // Under the title row, before the notes.
-      content.insertBefore(dates, content.querySelector('.task-title-row')?.nextSibling ?? null)
-    } else if (!down && dates.parentElement === content) {
-      item.insertBefore(dates, item.querySelector(':scope > .task-priority'))
-    }
-  }
-}
-
-window.addEventListener('resize', placeRowDates)
 
 function showCompletedMessage(item: HTMLElement, taskId: number | string, wasCached: boolean): void {
   item.innerHTML = ''
@@ -483,8 +475,7 @@ async function toggleDueDate(): Promise<void> {
       lastFetchResult = null
       taskData.due_date = '0001-01-01T00:00:00Z'
       item.dataset.task = JSON.stringify(taskData)
-      const dueEl = item.querySelector('.task-due')
-      if (dueEl) dueEl.remove()
+      showRowDates(item, taskData)
     } else {
       showError(result.error || t('quickView.errors.removeDueDate'))
     }
@@ -494,14 +485,7 @@ async function toggleDueDate(): Promise<void> {
       lastFetchResult = null
       taskData.due_date = dueToday()
       item.dataset.task = JSON.stringify(taskData)
-      let dueEl = item.querySelector('.task-due')
-      if (!dueEl) {
-        // Before the priority mark, which closes the row.
-        dueEl = document.createElement('div')
-        item.insertBefore(dueEl, item.querySelector('.task-priority'))
-      }
-      dueEl.textContent = 'Today' // i18n-ignore: the row date text of contract section 8 (formatDateDisplay), dates are not translated yet
-      dueEl.className = 'task-due today'
+      showRowDates(item, taskData)
     } else {
       showError(result.error || t('quickView.errors.schedule'))
     }

@@ -51,13 +51,18 @@ export function TaskBlockBadge({ block, overdue = false, className }: { block: T
 const DueDateContextValue = createContext<DueDateContext>('row')
 export const DueDateContextProvider = DueDateContextValue.Provider
 
+/** How the rows here phrase a due date. */
+export function useDueDateContext(): DueDateContext {
+  return useContext(DueDateContextValue)
+}
+
 interface TaskDueBadgeProps {
   dueDate: string
   className?: string
 }
 
 export function TaskDueBadge({ dueDate, className }: TaskDueBadgeProps) {
-  const context = useContext(DueDateContextValue)
+  const context = useDueDateContext()
   const fmt = useDateFormat()
   if (isNullDate(dueDate)) return null
 

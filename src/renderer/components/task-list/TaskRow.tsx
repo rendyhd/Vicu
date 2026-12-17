@@ -14,7 +14,6 @@ import { isTempTaskId } from '@/lib/pending-cache'
 import { useUpdateTask, useCompleteTask, useDeleteTask, useUploadAttachmentFromDrop, useAddLabel, useCreateLabel } from '@/hooks/use-task-mutations'
 import { useCompletionHoldEngagement } from '@/hooks/use-completion-hold'
 import { useCompletionCollapse } from '@/hooks/use-completion-collapse'
-import { useRowDatesStepDown } from '@/hooks/use-row-dates-step-down'
 import { useCompletionPlay } from '@/hooks/use-completion-play'
 import { useConfirmDelete } from '@/hooks/use-confirm-delete'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
@@ -28,8 +27,9 @@ import type { Task, TaskReminder } from '@/lib/vikunja-types'
 import { TaskCheckbox } from './TaskCheckbox'
 import { FoldedNotes } from '../rich-text/FoldedNotes'
 import { TaskCardBar, type CardPopover } from './TaskCardBar'
-import { TaskBlockBadge, TaskDoneDay, TaskDueBadge } from './TaskDueBadge'
+import { TaskBlockBadge, TaskDoneDay, TaskDueBadge, useDueDateContext } from './TaskDueBadge'
 import { blockOf, rowDates } from '../../../shared/time-blocks'
+import { datesGoBelow, dueDateForm, type RowDateForm } from '../../../shared/row-dates'
 import { useRowView } from './RowViewContext'
 import { PriorityMark } from '@/components/shared/PriorityMark'
 import { SubtaskList } from './SubtaskList'
@@ -812,29 +812,20 @@ function TaskRowInner({
   // date on the block's own day is left out, and the block is overdue in its place (contract 16.4).
   const blockDates = block ? rowDates(task.due_date, block) : null
   const showsDoneDay = (rowView.doneDay || rowView.logbook) && task.done
-  const rowTitle = useRef<HTMLSpanElement | null>(null)
-  const rowDatesBox = useRef<HTMLSpanElement | null>(null)
-  const rowTrailing = useRef<HTMLDivElement | null>(null)
-  // They leave the trailing cluster for the meta line when they would cost the title a line (design system 4).
-  const datesDown = useRowDatesStepDown(
-    rowElement,
-    rowTitle,
-    rowDatesBox,
-    rowTrailing,
-    [
-      isExpanded, task.title, comfortable, flagged, task.due_date, task.start_date, task.end_date, task.done, task.done_at,
-      task.priority, task.reminders?.length ?? 0, hasPlaceReminder, assignees.length, task.description?.length ?? 0,
-    ].join('|')
-  )
+  const showsDue = rowFieldShown(rowView, 'due') && (blockDates?.showsDue ?? true)
+  // A day with a time and a time block go to the meta line; a day or a time stays beside the title (design system 4).
+  const dueForm = dueDateForm(task.due_date, useDueDateContext())
+  const dateForms: RowDateForm[] = showsDoneDay ? [] : [...(showsDue && dueForm ? [dueForm] : []), ...(block ? (['block'] as const) : [])]
+  const datesDown = datesGoBelow(dateForms)
   const datePhrases = (
-    <span ref={rowDatesBox} className="inline-flex shrink-0 items-center gap-2 empty:hidden">
+    <span data-row-dates className="inline-flex shrink-0 items-center gap-2 empty:hidden">
       {showsDoneDay ? (
         // A project's Completed list says the day of the completion instead (contract 12.6); the
         // Logbook, grouped by that day already, its time.
         <TaskDoneDay doneAt={task.done_at} format={rowView.logbook ? 'logbook.time' : 'logbook.group'} />
       ) : (
         <>
-          {rowFieldShown(rowView, 'due') && (blockDates?.showsDue ?? true) && <TaskDueBadge dueDate={task.due_date} />}
+          {showsDue && <TaskDueBadge dueDate={task.due_date} />}
           {block && <TaskBlockBadge block={block} overdue={blockDates?.blockOverdue ?? false} />}
         </>
       )}
@@ -958,7 +949,6 @@ function TaskRowInner({
         {/* Line 1 is the title, level with the checkbox; line 2 is the meta line, when there is one. */}
         <div className="min-w-0">
           <span
-            ref={rowTitle}
             className={cn(
               'text-task-title',
               comfortable ? 'line-clamp-3 break-words' : 'block truncate',
@@ -977,7 +967,13 @@ function TaskRowInner({
           </span>
           {notesLine && <p className="mt-0.5 truncate text-meta font-normal text-text-secondary">{notesLine}</p>}
           {hasMeta && (
-            <div className="mt-0.5 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-meta text-text-secondary">
+            <div
+              className={cn(
+                'mt-0.5 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-meta text-text-secondary',
+                // The text of the dates starts where the title starts; the room for their tint hangs out.
+                datesDown && '-ml-1.5'
+              )}
+            >
               {datesDown && datePhrases}
               {workMark && <WorkMark task={task} />}
               {isNext && (
@@ -1088,7 +1084,7 @@ function TaskRowInner({
         </div>
 
         {/* Trailing cluster, level with the title: assignees, the due phrase, the reminder bell, the priority last. */}
-        <div ref={rowTrailing} className="flex h-5 shrink-0 items-center gap-2">
+        <div className="flex h-5 shrink-0 items-center gap-2">
           {assignees.length > 0 && (
             <span role="img" aria-label={assignedLabel(assignees, me?.id)} className="inline-flex">
               <AvatarStack people={assignees} size={18} max={2} surface="page" />
