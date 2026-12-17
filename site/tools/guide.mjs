@@ -129,8 +129,18 @@ function image(alt, srcIn, caption, ctx) {
   const dark = /-light\.webp$/.test(src) ? src.replace(/-light\.webp$/, '-dark.webp') : src.replace(/\.webp$/, '-dark.webp')
   const hasDark = dark !== src && existsSync(here(dark))
   const img = (s, cls) => `<img${cls ? ` class="${cls}"` : ''} src="${esc(s)}" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy" />`
-  const pics = hasDark ? img(src, 'only-light') + img(dark, 'only-dark') : img(src, '')
-  return `<span class="g-figure${h > w ? ' g-figure--tall' : ''}">${pics}${caption ? `<span class="g-caption">${inline(caption, ctx)}</span>` : ''}</span>`
+  let pics = hasDark ? img(src, 'only-light') + img(dark, 'only-dark') : img(src, '')
+  let kind = h > w ? ' g-figure--tall' : ''
+  const phone = /^screen:(android|ios)-(?!widget)/.exec(srcIn)
+  if (phone) {
+    // A phone screen stands in the site's phone frame.
+    kind = ''
+    pics = `<span class="phone${phone[1] === 'android' ? ' phone--android' : ''}">${pics}</span>`
+  } else if (srcIn.startsWith('screen:desktop-quick-')) {
+    // The popup captures carry their own window edge and shadow on a see-through margin.
+    kind = ' g-figure--popup'
+  }
+  return `<span class="g-figure${kind}">${pics}${caption ? `<span class="g-caption">${inline(caption, ctx)}</span>` : ''}</span>`
 }
 
 /**
@@ -390,7 +400,7 @@ function render({ slug, meta, body }, problems) {
           <img src="${up}assets/img/brand/vicu-64.png" alt="" width="32" height="32" />
           <span>Vicu</span>
         </a>
-        <nav class="nav" aria-label="Site">
+        <nav class="nav" id="site-nav" aria-label="Site">
           <a href="${up}">Home</a>
           <a href="${pageUrl('', slug)}"${slug === '' ? ' aria-current="page"' : ''}>Guide</a>
           <a href="${pageUrl('pro', slug)}">Vicu Pro</a>
@@ -404,6 +414,10 @@ function render({ slug, meta, body }, problems) {
           <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark">
             <svg class="icon-moon" aria-hidden="true"><use href="#i-moon" /></svg>
             <svg class="icon-sun" aria-hidden="true"><use href="#i-sun" /></svg>
+          </button>
+          <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu">
+            <svg class="icon-menu" aria-hidden="true"><use href="#i-menu" /></svg>
+            <svg class="icon-close" aria-hidden="true"><use href="#i-close" /></svg>
           </button>
         </div>
       </div>
@@ -595,7 +609,7 @@ ${renderRelease(r, problems)}
           <img src="../assets/img/brand/vicu-64.png" alt="" width="32" height="32" />
           <span>Vicu</span>
         </a>
-        <nav class="nav" aria-label="Site">
+        <nav class="nav" id="site-nav" aria-label="Site">
           <a href="../">Home</a>
           <a href="../guide/">Guide</a>
           <a href="../guide/pro/">Vicu Pro</a>
@@ -606,6 +620,10 @@ ${renderRelease(r, problems)}
           <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark">
             <svg class="icon-moon" aria-hidden="true"><use href="#i-moon" /></svg>
             <svg class="icon-sun" aria-hidden="true"><use href="#i-sun" /></svg>
+          </button>
+          <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu">
+            <svg class="icon-menu" aria-hidden="true"><use href="#i-menu" /></svg>
+            <svg class="icon-close" aria-hidden="true"><use href="#i-close" /></svg>
           </button>
         </div>
       </div>

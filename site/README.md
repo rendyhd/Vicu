@@ -36,7 +36,8 @@ missing from the contents.
 - **Syntax** beyond plain Markdown: links between pages as `[text](guide:slug#heading)`, platform
   badges `{desktop}` `{android}` `{ios}` `{phone}` `{all}` `{pro}`, callouts (`> [!NOTE]`, `TIP`,
   `PRO`, `WARNING`, `PHONE`, `DESKTOP`), `:::cards` and `:::steps` blocks, and screens as
-  `![alt](screen:desktop-today.webp "caption")` (the dark twin is found by name).
+  `![alt](screen:desktop-today.webp "caption")` (the dark twin is found by name,
+  and a phone screen gets the phone frame).
 - **Writing**: plain words, second person, the app's own labels in bold, no emojis. Say where each
   feature works.
 

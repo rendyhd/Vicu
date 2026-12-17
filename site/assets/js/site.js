@@ -1,4 +1,4 @@
-// vicu.app: theme toggle, header border, tour tabs, the quick-add demo and scroll reveals.
+// vicutodo.app: theme toggle, header border, small-screen menu, tour tabs, the quick-add demo and scroll reveals.
 // Makes no requests.
 (function () {
   var root = document.documentElement;
@@ -27,6 +27,26 @@
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+
+  // The menu on small screens: closes on a link, Escape or a click beside it.
+  var menu = document.querySelector('.nav-toggle');
+  function openMenu(open) {
+    header.classList.toggle('nav-open', open);
+    menu.setAttribute('aria-expanded', String(open));
+  }
+  if (header && menu) {
+    menu.addEventListener('click', function () {
+      openMenu(!header.classList.contains('nav-open'));
+    });
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('.nav a') || !header.contains(e.target)) openMenu(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !header.classList.contains('nav-open')) return;
+      openMenu(false);
+      menu.focus();
+    });
+  }
 
   // Tour tabs (arrow keys, Home and End move between them).
   var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));

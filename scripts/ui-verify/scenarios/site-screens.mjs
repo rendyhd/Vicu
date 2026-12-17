@@ -12,7 +12,12 @@ export const meta = {
 export default async function run(h) {
   const { page, ids } = h
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
-  const shot = (name) => h.capture(name)
+  // The pointer rests beside the list, so no row is captured with its hover colour.
+  const shot = async (name) => {
+    await page.mouse.move(1240, 420)
+    await h.wait(200)
+    await h.capture(name)
+  }
   const row = (title) => page.locator('[data-task-id]', { hasText: title }).first()
   const dark = h.options.theme === 'dark'
 
@@ -24,13 +29,17 @@ export default async function run(h) {
   // The captures paint web content only: give the sidebar the opaque colour instead of the vibrancy
   // that would show through it in the real window.
   await page.evaluate((c) => document.documentElement.style.setProperty('--bg-sidebar', c), dark ? '#2C2C2E' : '#F5F5F7')
+  // macOS shows scrollbars only while something scrolls.
+  await page.addStyleTag({ content: '::-webkit-scrollbar-thumb { background: transparent !important; }' })
 
   // Two custom lists in the sidebar (made once; the server keeps them until the next seed)
   for (const [name, setup] of [
     ['This week', async (d) => d.locator('select').nth(3).selectOption('this_week')],
     ['Waiting on others', async (d) => d.getByLabel('Assigned').selectOption('others')],
   ]) {
-    if (await page.getByRole('button', { name, exact: true }).count()) continue
+    // A list from an earlier run arrives with the first sync: give it time, or the sidebar gets it twice.
+    const listed = page.getByRole('button', { name, exact: true }).first()
+    if (await listed.waitFor({ timeout: 20000 }).then(() => true, () => false)) continue
     await page.getByRole('button', { name: 'New list' }).click()
     const d = page.locator('dialog[open]')
     await d.waitFor({ timeout: 5000 })
@@ -73,7 +82,7 @@ export default async function run(h) {
   await h.dismiss()
 
   // An open card with a checklist and subtasks
-  await h.goto('/today')
+  await h.goto(`/project/${ids.q4}`)
   await h.click('Draft Q4 roadmap')
   await h.wait(900)
   await shot('card')
@@ -132,8 +141,10 @@ export default async function run(h) {
 
   // Quick Entry with parsed text, and Quick View
   const qe = await h.showQuick('entry')
+  await qe.emulateMedia({ colorScheme: dark ? 'dark' : 'light' })
   await h.wait(800)
-  await qe.keyboard.type('Pick up dry cleaning friday @errand', { delay: 25 })
+  // The space closes the label suggestions
+  await qe.keyboard.type('Pick up dry cleaning friday @errand ', { delay: 25 })
   await h.wait(900)
   await h.capture('quick-entry', { page: qe, transparent: true })
   await qe.keyboard.press('Escape')

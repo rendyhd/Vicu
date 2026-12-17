@@ -89,7 +89,7 @@ docker run -d --name vicu-web -p 8080:8080 \
 
 `VIKUNJA_URL` is where the container reaches Vikunja; an internal address is fine. Put a reverse proxy with HTTPS in front of port 8080, at the root of its own address. `latest` is the newest release, a version such as `3.0` stays on that line, and `edge` follows development.
 
-Everything else, from HTTPS and single sign-on to compose files, is in the [hosting guide](https://github.com/rendyhd/Vicu/blob/main/docs/web.md) and the [Vicu web section of the README](https://github.com/rendyhd/Vicu#vicu-in-a-browser).
+Everything else, from HTTPS and single sign-on to compose files, is in the [hosting guide](https://github.com/rendyhd/Vicu/blob/main/docs/web.md).
 
 ## Related
 

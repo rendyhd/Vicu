@@ -86,6 +86,9 @@
       <symbol id="i-android" viewBox="0 0 24 24"><path d="M5 16V11a7 7 0 0 1 14 0v5Z" /><path d="M8 5 6.5 2.8M16 5l1.5-2.2" /><path d="M9 10h.01M15 10h.01" /><path d="M5 16h14v1.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" /></symbol>
       <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.3-4-2-5.6-2.5M14.6 21v-3.3a2.9 2.9 0 0 0-.8-2.2c2.7-.3 5.6-1.3 5.6-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.5 2.8 5.5 3.1 5.5 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.9 5.7 5.6 6a2.9 2.9 0 0 0-.8 2.2V21" /></symbol>
       <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4.5 9.5h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5Z" /><path d="M16.5 11h1a2.5 2.5 0 0 1 0 5h-1.3" /><path d="M8.5 3.5v2.5M12.5 3.5v2.5" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.2v15.6a1 1 0 0 0 1.5.9l12.6-7.8a1 1 0 0 0 0-1.8L8.5 3.3A1 1 0 0 0 7 4.2Z" /></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13.5 6.5 19 12l-5.5 5.5" /></symbol>
     </svg>
 
@@ -97,7 +100,7 @@
           <img src="assets/img/brand/vicu-64.png" alt="" width="32" height="32" />
           <span>Vicu</span>
         </a>
-        <nav class="nav" aria-label="Sections">
+        <nav class="nav" id="site-nav" aria-label="Sections">
           <a href="#tour">Tour</a>
           <a href="#capture">Capture</a>
           <a href="#plan">Plan</a>
@@ -113,6 +116,10 @@
             <svg class="icon-sun" aria-hidden="true"><use href="#i-sun" /></svg>
           </button>
           <a class="btn btn--primary btn--small" href="#download">Get Vicu</a>
+          <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu">
+            <svg class="icon-menu" aria-hidden="true"><use href="#i-menu" /></svg>
+            <svg class="icon-close" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
         </div>
       </div>
     </header>
@@ -140,7 +147,7 @@
               <span class="pill"><svg aria-hidden="true"><use href="#i-phone" /></svg>iPhone and iPad</span>
               <span class="pill"><svg aria-hidden="true"><use href="#i-monitor" /></svg>A browser</span>
             </div>
-            <p class="hero-note">Free and open source. Works with any <a href="https://vikunja.io/">Vikunja</a> 2.4 server, your own or Vikunja Cloud.</p>
+            <p class="hero-note">Free and open source. Works with any <a href="https://vikunja.io/">Vikunja</a> server from version 2.4, your own or Vikunja Cloud.</p>
           </div>
           <div class="hero-visual">
             <div class="window">
@@ -150,9 +157,9 @@
                 alt="Vicu on the desktop in dark mode: the sidebar and the Today list with overdue tasks, today's tasks, projects, labels and priorities." />
             </div>
             <div class="phone">
-              <img class="only-light" src="assets/img/screens/ios-today-light.webp" width="780" height="1696"
+              <img class="only-light" src="assets/img/screens/ios-today-light.webp" width="780" height="1695"
                 alt="Vicu on iPhone: Today with overdue and today's tasks and the New task button." />
-              <img class="only-dark" src="assets/img/screens/ios-today-dark.webp" width="780" height="1696" loading="lazy"
+              <img class="only-dark" src="assets/img/screens/ios-today-dark.webp" width="780" height="1695" loading="lazy"
                 alt="Vicu on iPhone in dark mode: the Today list." />
             </div>
           </div>
@@ -189,7 +196,7 @@
             <li class="flow-step" style="--k: var(--c-anytime)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-layers" /></svg></span>
               <h3>Anytime</h3>
-              <p>Your open backlog outside the Inbox — everything, or only tasks without a day.</p>
+              <p>Your open backlog outside the Inbox: everything, or only tasks without a day.</p>
             </li>
             <li class="flow-step" style="--k: var(--c-logbook)">
               <span class="ic"><svg class="i" aria-hidden="true"><use href="#i-check" /></svg></span>
@@ -223,24 +230,24 @@
 
           <div class="tab-panel" role="tabpanel" id="panel-today" aria-labelledby="tab-today">
             <div class="window">
-              <img class="only-light" src="assets/img/screens/desktop-today.webp" width="1600" height="1000" loading="lazy" alt="Today on the desktop: Overdue, then today's tasks grouped by area, each with its project, labels, time and priority." />
+              <img class="only-light" src="assets/img/screens/desktop-today.webp" width="1600" height="1000" loading="lazy" alt="Today on the desktop: Overdue, then today's tasks, grouped by project, each with its labels, time and priority." />
               <img class="only-dark" src="assets/img/screens/desktop-today-dark.webp" width="1600" height="1000" loading="lazy" alt="Today on the desktop in dark mode." />
             </div>
-            <div class="phone">
-              <img class="only-light" src="assets/img/screens/android-today-light.webp" width="780" height="1733" loading="lazy" alt="Today on Android: overdue and today's tasks with the bottom bar." />
-              <img class="only-dark" src="assets/img/screens/android-today-dark.webp" width="780" height="1733" loading="lazy" alt="Today on Android in dark mode." />
+            <div class="phone phone--android">
+              <img class="only-light" src="assets/img/screens/android-today-light.webp" width="780" height="1751" loading="lazy" alt="Today on Android: overdue and today's tasks with the bottom bar." />
+              <img class="only-dark" src="assets/img/screens/android-today-dark.webp" width="780" height="1751" loading="lazy" alt="Today on Android in dark mode." />
             </div>
             <p class="caption"><span><strong>Today</strong> shows what is due, an Overdue section for what slipped, and your routines. It follows your own calendar day and rolls over at midnight.</span><span>Android</span></p>
           </div>
 
           <div class="tab-panel" role="tabpanel" id="panel-upcoming" aria-labelledby="tab-upcoming" hidden>
             <div class="window">
-              <img class="only-light" src="assets/img/screens/desktop-upcoming.webp" width="1600" height="1000" loading="lazy" alt="Upcoming on the desktop: tasks grouped by day, from tomorrow to December." />
+              <img class="only-light" src="assets/img/screens/desktop-upcoming.webp" width="1600" height="1000" loading="lazy" alt="Upcoming on the desktop: tasks grouped by day, from tomorrow to the end of January." />
               <img class="only-dark" src="assets/img/screens/desktop-upcoming-dark.webp" width="1600" height="1000" loading="lazy" alt="Upcoming on the desktop in dark mode." />
             </div>
             <div class="phone">
-              <img class="only-light" src="assets/img/screens/ios-upcoming-light.webp" width="780" height="1696" loading="lazy" alt="Upcoming on iPhone: tasks grouped by day." />
-              <img class="only-dark" src="assets/img/screens/ios-upcoming-dark.webp" width="780" height="1696" loading="lazy" alt="Upcoming on iPhone in dark mode." />
+              <img class="only-light" src="assets/img/screens/ios-upcoming-light.webp" width="780" height="1695" loading="lazy" alt="Upcoming on iPhone: tasks grouped by day." />
+              <img class="only-dark" src="assets/img/screens/ios-upcoming-dark.webp" width="780" height="1695" loading="lazy" alt="Upcoming on iPhone in dark mode." />
             </div>
             <p class="caption"><span><strong>Upcoming</strong> lists everything from tomorrow on, day by day. Dates read the same everywhere: Today, Tomorrow, weekdays, then dates.</span><span>iPhone</span></p>
           </div>
@@ -250,19 +257,19 @@
               <img class="only-light" src="assets/img/screens/desktop-project-website.webp" width="1600" height="1000" loading="lazy" alt="A project on the desktop: Website redesign with its tasks, labels and subtask counts; the sidebar shows areas and projects with progress rings." />
               <img class="only-dark" src="assets/img/screens/desktop-project-website-dark.webp" width="1600" height="1000" loading="lazy" alt="A project on the desktop in dark mode." />
             </div>
-            <div class="phone">
-              <img src="assets/img/screens/android-project-light.webp" width="780" height="1733" loading="lazy" alt="A shared project on Android: Trip to Lisbon with who is assigned and comment counts." />
+            <div class="phone phone--android">
+              <img src="assets/img/screens/android-project-light.webp" width="780" height="1751" loading="lazy" alt="A shared project on Android: Trip to Lisbon with who is assigned and comment counts." />
             </div>
             <p class="caption"><span><strong>Areas and projects</strong>, grouped under categories if you like, with progress rings, sections, and a sort order per project that syncs to your other devices.</span><span>Android</span></p>
           </div>
 
           <div class="tab-panel" role="tabpanel" id="panel-task" aria-labelledby="tab-task" hidden>
             <div class="window">
-              <img class="only-light" src="assets/img/screens/desktop-card.webp" width="1600" height="1000" loading="lazy" alt="An open task on the desktop: the row has grown into a card with notes, a checklist and chips for date, priority, label, subtasks, reminder, repeat and project." />
+              <img class="only-light" src="assets/img/screens/desktop-card.webp" width="1600" height="1000" loading="lazy" alt="An open task on the desktop: the row has grown into a card with notes, a list of subtasks and chips for date, priority, label, subtasks, reminder, repeat and project." />
               <img class="only-dark" src="assets/img/screens/desktop-card-dark.webp" width="1600" height="1000" loading="lazy" alt="An open task card on the desktop in dark mode." />
             </div>
             <div class="phone">
-              <img src="assets/img/screens/ios-task-editor-light.webp" width="780" height="1696" loading="lazy" alt="The task editor on iPhone: title, notes and the task's properties in one card." />
+              <img src="assets/img/screens/ios-task-editor-light.webp" width="780" height="1695" loading="lazy" alt="The task editor on iPhone: title, notes and the task's properties in one card." />
             </div>
             <p class="caption"><span><strong>Open a task</strong> and it grows from its row into a card. What is set shows as chips; what is not waits as a quiet button.</span><span>iPhone</span></p>
           </div>
@@ -272,8 +279,8 @@
               <img class="only-light" src="assets/img/screens/desktop-custom-list.webp" width="1600" height="1000" loading="lazy" alt="A custom list on the desktop called This week, with overdue tasks first and then this week's tasks." />
               <img class="only-dark" src="assets/img/screens/desktop-custom-list-dark.webp" width="1600" height="1000" loading="lazy" alt="A custom list on the desktop in dark mode." />
             </div>
-            <div class="phone">
-              <img src="assets/img/screens/android-drawer-light.webp" width="780" height="1733" loading="lazy" alt="The Android drawer with smart lists, custom lists, projects and labels." />
+            <div class="phone phone--android">
+              <img src="assets/img/screens/android-drawer-light.webp" width="780" height="1751" loading="lazy" alt="The Android drawer with smart lists, custom lists, projects and labels." />
             </div>
             <p class="caption"><span><strong>Custom lists</strong> filter by project, label, due window, priority, recent changes and shared work. They are stored on your server, so every device shows the same lists.</span><span>Android</span></p>
           </div>
@@ -284,7 +291,7 @@
               <img class="only-dark" src="assets/img/screens/desktop-comments-dark.webp" width="1600" height="1000" loading="lazy" alt="The comments pane on the desktop in dark mode." />
             </div>
             <div class="phone">
-              <img src="assets/img/screens/ios-comments-light.webp" width="780" height="1696" loading="lazy" alt="Comments on iPhone: the thread on Book flights to Lisbon, visible to you, Maya and Sam." />
+              <img src="assets/img/screens/ios-comments-light.webp" width="780" height="1695" loading="lazy" alt="Comments on iPhone: the thread on Book flights to Lisbon, visible to you, Maya and Sam." />
             </div>
             <p class="caption"><span><strong>Share a project</strong> with the people you live or work with: assign tasks, talk in comments, mention people. If you share nothing, none of it shows.</span><span>iPhone</span></p>
           </div>
@@ -314,7 +321,10 @@
             <div class="capture-visual reveal">
               <figure>
                 <p class="label"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>V</kbd> <span>Quick Entry</span></p>
-                <div class="popup"><img src="assets/img/screens/desktop-quick-entry.webp" width="1200" height="412" loading="lazy" alt="Quick Entry: the text Pick up dry cleaning friday @errand, with friday and @errand highlighted and chips for Fri 23 Oct and errand." /></div>
+                <div class="popup">
+                  <img class="only-light" src="assets/img/screens/desktop-quick-entry.webp" width="1200" height="354" loading="lazy" alt="Quick Entry: the text Pick up dry cleaning friday @errand, with friday and @errand highlighted and chips for Tomorrow, 18 Dec and errand." />
+                  <img class="only-dark" src="assets/img/screens/desktop-quick-entry-dark.webp" width="1200" height="354" loading="lazy" alt="Quick Entry in dark mode." />
+                </div>
               </figure>
               <figure class="popup--view">
                 <p class="label"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>B</kbd> <span>Quick View</span></p>
@@ -400,8 +410,8 @@
               <button class="example" type="button" aria-pressed="false" data-demo="3">Call mom when I get home</button>
             </div>
             <div class="crop" style="margin-top: 18px">
-              <img class="only-light" src="assets/img/screens/crop-composer.webp" width="1200" height="419" loading="lazy" alt="The new-task composer in the desktop app: tomorrow at 3pm, @call and !high are highlighted, with chips for Fri 23 Oct 15:00, High and call." />
-              <img class="only-dark" src="assets/img/screens/crop-composer-dark.webp" width="1200" height="419" loading="lazy" alt="The new-task composer in dark mode." />
+              <img class="only-light" src="assets/img/screens/crop-composer.webp" width="1200" height="500" loading="lazy" alt="The new-task composer in the desktop app: tomorrow at 3pm, @call and !high are highlighted, with chips for Tomorrow, 18 Dec, 15:00, High and call." />
+              <img class="only-dark" src="assets/img/screens/crop-composer-dark.webp" width="1200" height="500" loading="lazy" alt="The new-task composer in dark mode." />
             </div>
           </div>
         </div>
@@ -546,7 +556,7 @@
           <div class="shot-pair reveal" style="margin-top: 32px">
             <figure>
               <div class="window">
-                <img class="only-light" src="assets/img/screens/desktop-list-editor.webp" width="1600" height="1000" loading="lazy" alt="The custom list editor: name, icon, sort, due date window, changed, projects to include or exclude, where new tasks go, priority and labels." />
+                <img class="only-light" src="assets/img/screens/desktop-list-editor.webp" width="1600" height="1000" loading="lazy" alt="The custom list editor: name, icon, colour, sort order, due date, changed, reminder and the projects to include or exclude." />
                 <img class="only-dark" src="assets/img/screens/desktop-list-editor-dark.webp" width="1600" height="1000" loading="lazy" alt="The custom list editor in dark mode." />
               </div>
               <figcaption>Build a custom list</figcaption>
@@ -583,8 +593,8 @@
             </ul>
           </div>
           <div class="crop reveal">
-            <img class="only-light" src="assets/img/screens/crop-when.webp" width="1100" height="800" loading="lazy" alt="The When panel over an open task: a date field, quick choices Today, Tomorrow, This weekend and Next week, a month calendar, times, and Repeat every 3 days." />
-            <img class="only-dark" src="assets/img/screens/crop-when-dark.webp" width="1100" height="800" loading="lazy" alt="The When panel in dark mode." />
+            <img class="only-light" src="assets/img/screens/crop-when.webp" width="1100" height="956" loading="lazy" alt="The When panel over an open task: a date field, quick choices from Today to Next week, steps to move the task by, a month calendar, times, and Repeat every 3 days." />
+            <img class="only-dark" src="assets/img/screens/crop-when-dark.webp" width="1100" height="956" loading="lazy" alt="The When panel in dark mode." />
           </div>
         </div>
       </section>
@@ -693,12 +703,10 @@
                 <a class="btn btn--ghost" href="guide/pro/">What Pro does</a>
               </div>
             </div>
-            <figure class="reveal">
-              <a class="window" href="guide/pro/#watch-the-tour">
-                <img src="assets/video/pro-getting-started.webp" width="1280" height="800" loading="lazy" alt="The start of the Vicu Pro tour video." />
-              </a>
-              <figcaption class="muted" style="font-size: 13.5px; margin-top: 10px; text-align: center">Watch the tour in the guide</figcaption>
-            </figure>
+            <a class="window video-link reveal" href="guide/pro/#watch-the-tour">
+              <img src="assets/img/screens/pro-tour.webp" width="1280" height="800" loading="lazy" alt="" />
+              <span class="video-play"><svg aria-hidden="true"><use href="#i-play" /></svg><span>Watch the Pro tour <small>5 min</small></span></span>
+            </a>
           </div>
           <div class="cards reveal" style="margin-top: 40px">
             <article class="card" style="--k: var(--c-logbook)">
@@ -735,27 +743,27 @@
           </div>
           <div class="phones reveal">
             <figure>
-              <div class="phone"><img src="assets/img/screens/android-quick-add-light.webp" width="780" height="1733" loading="lazy" alt="Quick add on Android: a compact sheet above the keyboard with chips for project, labels, date and priority." /></div>
+              <div class="phone phone--android"><img src="assets/img/screens/android-quick-add-light.webp" width="780" height="1751" loading="lazy" alt="Quick add on Android: a compact sheet above the keyboard that has read the date, the label and the project from the text." /></div>
               <figcaption>Quick add above the keyboard</figcaption>
             </figure>
             <figure>
-              <div class="phone"><img src="assets/img/screens/android-swipe-light.webp" width="780" height="1733" loading="lazy" alt="Swiping a task right on Android: the row shows Complete on a green background." /></div>
+              <div class="phone phone--android"><img src="assets/img/screens/android-swipe-light.webp" width="780" height="1751" loading="lazy" alt="Swiping a task right on Android: the row shows Complete on a green background." /></div>
               <figcaption>Swipe to complete or schedule</figcaption>
             </figure>
             <figure>
-              <div class="phone"><img src="assets/img/screens/ios-project-light.webp" width="780" height="1696" loading="lazy" alt="A project on iPhone." /></div>
+              <div class="phone"><img src="assets/img/screens/ios-project-light.webp" width="780" height="1695" loading="lazy" alt="A project on iPhone." /></div>
               <figcaption>Projects on iPhone</figcaption>
             </figure>
             <figure>
-              <div class="phone"><img src="assets/img/screens/ios-shared-light.webp" width="780" height="1696" loading="lazy" alt="A shared project on iPhone: Trip to Lisbon with avatars of who is assigned and comment counts." /></div>
+              <div class="phone"><img src="assets/img/screens/ios-shared-light.webp" width="780" height="1695" loading="lazy" alt="A shared project on iPhone: Trip to Lisbon with avatars of who is assigned and comment counts." /></div>
               <figcaption>Shared projects</figcaption>
             </figure>
             <figure>
-              <div class="phone"><img src="assets/img/screens/android-upcoming-dark.webp" width="780" height="1733" loading="lazy" alt="Upcoming on Android in dark mode." /></div>
+              <div class="phone phone--android"><img src="assets/img/screens/android-upcoming-dark.webp" width="780" height="1751" loading="lazy" alt="Upcoming on Android in dark mode." /></div>
               <figcaption>Light, dark or your wallpaper colours</figcaption>
             </figure>
           </div>
-          <div class="cards cards--3 reveal" style="margin-top: 40px">
+          <div class="cards cards--feature reveal" style="margin-top: 40px">
             <article class="card" style="--k: var(--c-inbox)">
               <img class="widget-shot" src="assets/img/screens/ios-widget.webp" width="900" height="396" loading="lazy" alt="The Vicu Tasks widget on an iPhone home screen: Today with four tasks, their due dates and priority, and a + button." />
               <h3>Widgets</h3>
@@ -792,7 +800,7 @@
               </ul>
             </div>
             <div class="window reveal">
-              <img class="only-light" src="assets/img/screens/desktop-palette.webp" width="1600" height="1000" loading="lazy" alt="The command palette over Today: New task, Say a task, Refresh, Toggle theme, Settings and every list." />
+              <img class="only-light" src="assets/img/screens/desktop-palette.webp" width="1600" height="1000" loading="lazy" alt="The command palette over Today: New task, Say a task, Dictate tasks, Refresh, Toggle theme and more." />
               <img class="only-dark" src="assets/img/screens/desktop-palette-dark.webp" width="1600" height="1000" loading="lazy" alt="The command palette in dark mode." />
             </div>
           </div>
@@ -902,9 +910,9 @@
               <li><strong>Priority you can see without colour</strong>: one to three bars, and a square for urgent.</li>
             </ul>
           </div>
-          <div class="shot-pair reveal">
-            <div class="window"><img src="assets/img/screens/desktop-upcoming.webp" width="1600" height="1000" loading="lazy" alt="Upcoming in light mode." /></div>
-            <div class="window"><img src="assets/img/screens/desktop-upcoming-dark.webp" width="1600" height="1000" loading="lazy" alt="Upcoming in dark mode." /></div>
+          <div class="window theme-split reveal">
+            <img src="assets/img/screens/desktop-upcoming.webp" width="1600" height="1000" loading="lazy" alt="Upcoming on the desktop, the left half in light mode and the right half in dark mode." />
+            <img src="assets/img/screens/desktop-upcoming-dark.webp" width="1600" height="1000" loading="lazy" alt="" />
           </div>
         </div>
       </section>
@@ -940,14 +948,13 @@
               <svg class="i" aria-hidden="true"><use href="#i-phone" /></svg>
               <h3>iPhone and iPad</h3>
               <p>iOS and iPadOS 17 or later, on the App Store.</p>
-              <a class="btn btn--primary btn--small" href="https://apps.apple.com/us/app/vicu-tasks/id6824149978">Get it on the App Store</a>
+              <a class="btn btn--primary btn--small" href="https://apps.apple.com/us/app/vicu-tasks/id6824149978">App Store</a>
             </div>
             <div class="dl">
               <svg class="i" aria-hidden="true"><use href="#i-android" /></svg>
               <h3>Android</h3>
-              <p>Android 8 or later. Google Play beta, or the APK.</p>
+              <p>Android 8 or later. Google Play beta, or <a href="https://github.com/rendyhd/Vicu-Mobile/releases/latest">the APK</a>.</p>
               <a class="btn btn--primary btn--small" href="https://github.com/rendyhd/Vicu-Mobile#get-vicu">Get the beta</a>
-              <a class="alt" href="https://github.com/rendyhd/Vicu-Mobile/releases/latest">Download the APK</a>
             </div>
             <div class="dl">
               <svg class="i" aria-hidden="true"><use href="#i-monitor" /></svg>
