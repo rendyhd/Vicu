@@ -2,7 +2,7 @@
 
 This document defines the exact parser behavior that BOTH Vicu (desktop) and Vicu Android must implement identically. Both apps must produce the same `ParseResult` for the same input string and the same `ParserConfig`.
 
-The date and recurrence rules are the contract in `docs/cross-app-semantics-v1.md` section 5, and the test is the shared corpus `test-fixtures/nlp-corpus-v1.json` (301 cases, reference time Tue 2026-10-06 10:00 local; both apps run the same file). If this document and the corpus disagree, the corpus wins. The desktop implementation is `src/renderer/lib/task-parser/`: there is one parser (the main window, the task title editor and Quick Entry all call it), and the date work is done by chrono-node plus the rules below.
+The date and recurrence rules are the contract in `docs/cross-app-semantics-v1.md` section 5, and the test is the shared corpus `test-fixtures/nlp-corpus-v1.json` (319 cases, reference time Tue 2026-10-06 10:00 local; both apps run the same file). If this document and the corpus disagree, the corpus wins. The desktop implementation is `src/renderer/lib/task-parser/`: there is one parser (the main window, the task title editor and Quick Entry all call it), and the date work is done by chrono-node plus the rules below.
 
 ---
 
@@ -161,22 +161,23 @@ Each extractor receives the appropriate prefix and builds its regex dynamically:
 
 ### Labels extractor
 ```typescript
-// Todoist: /@"([^"]+)"|@(\S+)/g
-// Vikunja: /\*"([^"]+)"|\*(\S+)/g
+// Todoist: /@"([^"]+)"|@(\p{L}[\p{L}\p{M}\p{N}_-]*)/gu
+// Vikunja: /\*"([^"]+)"|\*(\p{L}[\p{L}\p{M}\p{N}_-]*)/gu
+// Unquoted labels start with a Unicode letter and may continue with letters, combining marks, digits, `_` or `-`
 function buildLabelRegex(prefix: string): RegExp {
   const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`${escaped}"([^"]+)"|${escaped}(\\S+)`, 'g')
+  return new RegExp(`(?:^|(?<=\\s))${escaped}"([^"]+)"|(?:^|(?<=\\s))${escaped}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`, 'gu')
 }
 ```
 
 ### Projects extractor
 ```typescript
-// Todoist: /#"([^"]+)"|#([a-zA-Z][a-zA-Z0-9_-]*)/g
-// Vikunja: /\+"([^"]+)"|\+([a-zA-Z][a-zA-Z0-9_-]*)/g
-// CRITICAL: Only match prefix followed by a LETTER (not digit) — prevents #142 or +5 from matching
+// Todoist: /#"([^"]+)"|#(\p{L}[\p{L}\p{M}\p{N}_-]*)/gu
+// Vikunja: /\+"([^"]+)"|\+(\p{L}[\p{L}\p{M}\p{N}_-]*)/gu
+// CRITICAL: Only match prefix followed by a Unicode LETTER (not digit) — prevents #142 or +5 from matching
 function buildProjectRegex(prefix: string): RegExp {
   const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`${escaped}"([^"]+)"|${escaped}([a-zA-Z][a-zA-Z0-9_-]*)`, 'g')
+  return new RegExp(`(?:^|(?<=\\s))${escaped}"([^"]+)"|(?:^|(?<=\\s))${escaped}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`, 'gu')
 }
 ```
 

@@ -86,7 +86,10 @@ export function repeatFromParsed(recurrence: ParsedRecurrence, day: LocalDate): 
 export function readEventText(text: string, options: { day: LocalDate; reference: Date; locale?: string }): EventText {
   // "every Tue" reads as "every tuesday"; "every weekday" is Monday to Friday, which the task parser
   // does not have (a task repeats by an interval only).
-  let input = text.replace(/(?<![\p{L}\p{N}_])every\s+(mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)(?![\p{L}\p{N}_])\.?/giu, (_match, short: string) => `every ${SHORT_WEEKDAYS[short.toLowerCase()]}`)
+  let input = text.replace(
+    /(?<![\p{L}\p{M}\p{N}_])every\s+(mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)(?:\.(?![\p{L}\p{M}\p{N}_])|(?![\p{L}\p{M}\p{N}_.]))/giu,
+    (_match, short: string) => `every ${SHORT_WEEKDAYS[short.toLowerCase()]}`,
+  )
   let weekdays = false
   input = input.replace(/(^|\s)every\s+weekdays?(?=\s|$)/i, (_match, before: string) => {
     weekdays = true

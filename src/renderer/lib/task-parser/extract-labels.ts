@@ -39,7 +39,7 @@ export function extractLabels(
 
   // Unquoted labels: @word (must start after whitespace or beginning of string)
   const unquotedRe = new RegExp(
-    `(?:^|(?<=\\s))${escapedPrefix}(\\p{L}[\\p{L}\\p{N}_-]*)`,
+    `(?:^|(?<=\\s))${escapedPrefix}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
     'gu',
   )
   while ((match = unquotedRe.exec(input)) !== null) {

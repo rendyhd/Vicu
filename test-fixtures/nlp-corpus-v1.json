@@ -327,6 +327,25 @@
     { "input": "Submit expenses last working day of the month", "title": "Submit expenses last working day of the month" },
     { "input": "Every last day counts", "title": "Every last day counts" },
     { "input": "Plan every second day", "title": "Plan every second day" },
-    { "input": "Fix every 15th row", "title": "Fix every 15th row" }
+    { "input": "Fix every 15th row", "title": "Fix every 15th row" },
+
+    { "input": "Купить хлеб @продукты", "title": "Купить хлеб", "labels": ["продукты"] },
+    { "input": "@работа_2 важно-срочно @важно-срочно", "title": "важно-срочно", "labels": ["работа_2", "важно-срочно"] },
+    { "mode": "vikunja", "input": "Купить хлеб *продукты", "title": "Купить хлеб", "labels": ["продукты"] },
+    { "input": "Купить хлеб #продукты", "title": "Купить хлеб", "project": "продукты" },
+    { "mode": "vikunja", "input": "Купить хлеб +работа_2", "title": "Купить хлеб", "project": "работа_2" },
+    { "input": "काम @काम #काम", "title": "काम", "labels": ["काम"], "project": "काम" },
+    { "input": "งาน @บ้าน", "title": "งาน", "labels": ["บ้าน"] },
+    { "input": "Задача @е\u0308жик", "title": "Задача", "labels": ["е\u0308жик"] },
+    { "input": "Call mon 9:30am", "title": "Call", "due": "2026-10-12T09:30:00" },
+    { "input": "Call wed 3:30pm", "title": "Call", "due": "2026-10-07T15:30:00" },
+    { "input": "Call fri at 7:30pm", "title": "Call", "due": "2026-10-09T19:30:00" },
+    { "input": "Call tue 11:15a.m.", "title": "Call", "due": "2026-10-06T11:15:00" },
+    { "input": "mon 9amвстреча", "title": "mon 9amвстреча" },
+    { "input": "mon 9:30встреча", "title": "mon 9:30встреча" },
+    { "input": "mon 9:30amвстреча", "title": "mon 9:30amвстреча" },
+    { "input": "mon 9:30a.m.встреча", "title": "mon 9:30a.m.встреча" },
+    { "input": "Планlast friday", "title": "Планlast", "due": "2026-10-09T23:59:59" },
+    { "input": "friday last weekвстреча", "title": "last weekвстреча", "due": "2026-10-09T23:59:59" }
   ]
 }

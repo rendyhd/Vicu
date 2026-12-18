@@ -57,7 +57,7 @@ const DAY_LIST = `(?:${WEEKDAY_WORDS})(?:(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+|\\
 const WEEKS: Record<string, number> = { first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4, last: -1 }
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 const weekdayOfWord = (word: string): number => WEEKDAYS.indexOf(word.slice(0, 3).toLowerCase())
-const weekdaysIn = (list: string): number[] => [...list.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_])(?:${WEEKDAY_WORDS})(?![\\p{L}\\p{N}_])`, 'giu'))].map((m) => weekdayOfWord(m[0]))
+const weekdaysIn = (list: string): number[] => [...list.matchAll(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(?:${WEEKDAY_WORDS})(?![\\p{L}\\p{M}\\p{N}_])`, 'giu'))].map((m) => weekdayOfWord(m[0]))
 const everyOf = (digits: string | undefined): number => (digits ? Number(digits) : 1)
 
 /** "first monday", "last working day", or null ("second working day" is nothing). */

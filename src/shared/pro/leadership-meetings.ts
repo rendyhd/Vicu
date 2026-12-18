@@ -309,7 +309,7 @@ function escapeHtml(value: string): string {
 }
 
 function slug(name: string): string {
-  return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'meeting'
+  return name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'meeting'
 }
 
 export function printableMeetingHtml(title: string, bodyHtml: string): string {

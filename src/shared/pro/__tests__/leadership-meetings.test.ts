@@ -131,6 +131,19 @@ describe('Leadership Meetings prep, live capture, and export', () => {
       },
     )
     expect(russian.filename).toMatch(/^планёрка-команды-\d{4}-\d{2}-\d{2}-minutes\.md$/)
+
+    const decomposed = exportMeetingDocument(
+      resolveMeetingWeek({ id: 'm1', value: { ...meeting, name: 'Cafe\u0301 & काम' } }, '2026-12-01', prep, prevPrep),
+      {
+        kind: 'agenda',
+        includeNotes: false,
+        includeTimeboxes: false,
+        includePrivate: false,
+        weekLabel: 'W49',
+        labels: { agenda: 'Agenda', minutes: 'Minutes', decisions: 'Decisions', actions: 'Actions', privatePrefix: 'Private', duePrefix: 'due' },
+      },
+    )
+    expect(decomposed.filename).toMatch(/^café-काम-\d{4}-\d{2}-\d{2}-agenda\.md$/)
     const promoted = promoteTopicToStanding(meeting, prep, 'tp1', 'st3')
     expect(promoted).not.toBeNull()
     expect(promoted!.meeting.chapters[1].standing.map((s) => s.id)).toEqual(['st2', 'st3'])

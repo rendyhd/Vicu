@@ -39,7 +39,7 @@ export function extractProject(
 
   // Unquoted project: #word (prefix + letter, not digit)
   const unquotedRe = new RegExp(
-    `(?:^|(?<=\\s))${escapedPrefix}(\\p{L}[\\p{L}\\p{N}_-]*)`,
+    `(?:^|(?<=\\s))${escapedPrefix}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
     'gu',
   )
   let match: RegExpExecArray | null

@@ -91,5 +91,26 @@ describe('quick-add text for an Event', () => {
       minutes: null,
       repeat: null,
     })
+    expect(read('Встреча every monвстреча')).toEqual({
+      title: 'Встреча every monвстреча',
+      day: null,
+      startMinute: null,
+      minutes: null,
+      repeat: null,
+    })
+  })
+
+  it('expands a trailing dot after a short weekday without rewriting dotted words', () => {
+    expect(read('Standup every Tue. 10:00')).toEqual({
+      title: 'Standup',
+      day: '2026-11-17',
+      startMinute: 600,
+      minutes: null,
+      repeat: { kind: 'weekly', every: 1, days: [2] },
+    })
+    expect(read('Check every mon.встреча').title).not.toContain('monday')
+    expect(read('Check every mon.встреча').repeat).toBeNull()
+    expect(read('Check every mon.foo').title).not.toContain('monday')
+    expect(read('Check every mon.foo').repeat).toBeNull()
   })
 })

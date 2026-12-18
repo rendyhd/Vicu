@@ -70,6 +70,12 @@ describe('labels', () => {
     expect(r.labels).toEqual(['продукты'])
     expect(r.title).toBe('Купить хлеб')
   })
+
+  it('extracts labels with Unicode combining marks (Indic, Thai, NFD)', () => {
+    expect(parse('काम @काम', todoist)).toMatchObject({ labels: ['काम'], title: 'काम' })
+    expect(parse('งาน @บ้าน', todoist)).toMatchObject({ labels: ['บ้าน'], title: 'งาน' })
+    expect(parse('Задача @е\u0308жик', todoist)).toMatchObject({ labels: ['е\u0308жик'], title: 'Задача' })
+  })
 })
 
 // ─── Projects ───────────────────────────────────────────────
@@ -116,6 +122,12 @@ describe('projects', () => {
     const r = parse('Купить хлеб +работа_2', vikunja)
     expect(r.project).toBe('работа_2')
     expect(r.title).toBe('Купить хлеб')
+  })
+
+  it('extracts a project with Unicode combining marks', () => {
+    const r = parse('काम #काम', todoist)
+    expect(r.project).toBe('काम')
+    expect(r.title).toBe('काम')
   })
 })
 
