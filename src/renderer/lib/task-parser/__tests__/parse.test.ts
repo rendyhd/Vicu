@@ -52,6 +52,30 @@ describe('labels', () => {
     expect(r.labels).toEqual(['follow-up'])
     expect(r.title).toBe('task')
   })
+
+  it('extracts a Cyrillic label', () => {
+    const r = parse('Купить хлеб @продукты', todoist)
+    expect(r.labels).toEqual(['продукты'])
+    expect(r.title).toBe('Купить хлеб')
+  })
+
+  it('extracts a Cyrillic label at the start of the input with digits, underscores and hyphens', () => {
+    const r = parse('@работа_2 важно-срочно @важно-срочно', todoist)
+    expect(r.labels).toEqual(['работа_2', 'важно-срочно'])
+    expect(r.title).toBe('важно-срочно')
+  })
+
+  it('extracts a Cyrillic label with the Vikunja prefix', () => {
+    const r = parse('Купить хлеб *продукты', vikunja)
+    expect(r.labels).toEqual(['продукты'])
+    expect(r.title).toBe('Купить хлеб')
+  })
+
+  it('extracts labels with Unicode combining marks (Indic, Thai, NFD)', () => {
+    expect(parse('काम @काम', todoist)).toMatchObject({ labels: ['काम'], title: 'काम' })
+    expect(parse('งาน @บ้าน', todoist)).toMatchObject({ labels: ['บ้าน'], title: 'งาน' })
+    expect(parse('Задача @е\u0308жик', todoist)).toMatchObject({ labels: ['е\u0308жик'], title: 'Задача' })
+  })
 })
 
 // ─── Projects ───────────────────────────────────────────────
@@ -86,6 +110,24 @@ describe('projects', () => {
     expect(r.project).toBe('work')
     // Second # stays in title
     expect(r.title).toBe('task #personal')
+  })
+
+  it('extracts a Cyrillic project', () => {
+    const r = parse('Купить хлеб #продукты', todoist)
+    expect(r.project).toBe('продукты')
+    expect(r.title).toBe('Купить хлеб')
+  })
+
+  it('extracts a Cyrillic project with the Vikunja prefix', () => {
+    const r = parse('Купить хлеб +работа_2', vikunja)
+    expect(r.project).toBe('работа_2')
+    expect(r.title).toBe('Купить хлеб')
+  })
+
+  it('extracts a project with Unicode combining marks', () => {
+    const r = parse('काम #काम', todoist)
+    expect(r.project).toBe('काम')
+    expect(r.title).toBe('काम')
   })
 })
 

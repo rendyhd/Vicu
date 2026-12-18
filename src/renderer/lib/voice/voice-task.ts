@@ -166,7 +166,7 @@ export function voiceConfirmation(
   const phrase = start && end
     ? formatBlockRow(new Date(start), new Date(end), now, fmt)
     : due ? formatDateDisplay('row', new Date(due), now, isDateOnly(due), fmt) : ''
-  const when = phrase ? (/^(Today|Tomorrow)\b/.test(phrase) ? phrase[0].toLowerCase() + phrase.slice(1) : phrase) : ''
+  const when = phrase ? (/^(Today|Tomorrow)(?![\p{L}\p{M}\p{N}_])/u.test(phrase) ? phrase[0].toLowerCase() + phrase.slice(1) : phrase) : ''
   const { title, projectTitle: project } = draft
   if (project) return when ? t('voice.messages.addedToWhen', { title, project, when }) : t('voice.messages.addedTo', { title, project })
   return when ? t('voice.messages.addedWhen', { title, when }) : t('voice.messages.added', { title })
