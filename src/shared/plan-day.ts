@@ -64,6 +64,25 @@ export function leftoversQueue<T extends PlanSessionTask>(tasks: readonly T[], n
     .map(({ task }) => task)
 }
 
+/**
+ * The Leftovers list: the queue, and every task that got an action in the place it had.
+ * `handledBefore` holds those tasks as they were before the action, which is what orders them: an
+ * action takes a task off the queue or gives it another date, and its row must not move for it.
+ * A handled task that is still in the queue is listed as the queue has it.
+ */
+export function leftoverRows<T extends PlanSessionTask>(queue: readonly T[], handledBefore: readonly T[], now: Date): T[] {
+  const before = new Map(handledBefore.map((task) => [task.id, task] as const))
+  const queued = new Map(queue.map((task) => [task.id, task] as const))
+  const rows = [
+    ...queue.filter((task) => !before.has(task.id)).map((task) => ({ task, since: leftSince(task, now) })),
+    ...[...before.values()].map((task) => ({ task: queued.get(task.id) ?? task, since: leftSince(task, now) })),
+  ]
+  // A task that was no leftover before its action has no place to keep: it goes last.
+  return rows
+    .sort((a, b) => (a.since ?? Infinity) - (b.since ?? Infinity) || a.task.id - b.task.id)
+    .map(({ task }) => task)
+}
+
 export type PlanChanges = BlockChanges & { done?: boolean }
 
 /** What an action on a leftover writes. Its old block does not follow the date: that time has passed. */

@@ -109,11 +109,18 @@ export default async function run(h) {
     await h.assert('A: leftovers are listed', (await page.locator(`[data-plan-leftover="${late.id}"]`).count()) === 1)
     await h.capture('leftovers')
 
+    // A handled row keeps its place (contract 14.10): the list's order is the same after the action.
+    const leftoverOrder = () =>
+      page.locator('[data-plan-leftover]').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-plan-leftover')).join(','))
+    const orderBefore = await leftoverOrder()
     await page.locator(`[data-plan-leftover="${late.id}"] [data-plan-leftover-action="tomorrow"]`).click()
     let task = await waitFor(late.id, (t) => dayOf(t.due_date) === tomorrow)
     await h.assert('A: a leftover action is written at once', dayOf(task.due_date) === tomorrow)
     await h.wait(300)
     await h.assert('A: the row says what happened', (await page.locator(`[data-plan-leftover="${late.id}"]`).innerText()).includes('Moved to tomorrow'))
+    const orderAfter = await leftoverOrder()
+    await h.assert('A: and keeps its place in the list', orderAfter === orderBefore && orderBefore.split(',').length > 1, { before: orderBefore, after: orderAfter })
+    await h.capture('leftover-handled')
 
     await page.locator('[data-plan-target="tomorrow"]').click()
     await h.wait(700)

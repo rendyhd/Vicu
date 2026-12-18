@@ -9,6 +9,7 @@ import {
   foundTasks,
   inboxCandidates,
   leftoverChanges,
+  leftoverRows,
   leftoversQueue,
   nextSevenTasks,
   noDateTasks,
@@ -45,6 +46,7 @@ const fixture = JSON.parse(
   tasks: FixtureTask[]
   leftovers: number[]
   leftoverActions: { name: string; task: number; action: LeftoverAction; expect: { due?: string | null; start?: string | null; end?: string | null; done?: boolean } }[]
+  leftoverRows: { name: string; handled: number[]; after?: Record<string, string>; expect: number[] }[]
   groups: { name: string; day: string; expect: { onDay: number[]; inbox: number[]; comingUp: number[] } }[]
   addMore: { name: string; day: string; list?: 'no_date' | 'next7' | 'project'; project?: number; find?: string; expect: number[]; in?: Record<string, string> }[]
   added: { name: string; day: string; ticked: number[]; shown: number[]; expect: number[] }[]
@@ -108,6 +110,22 @@ export function runPlanDaySuite({ zone }: { zone: string }): void {
         expect(wall(changes.due_date)).toBe(vector.expect.due)
         expect(changes.start_date).toBeNull()
         expect(changes.end_date).toBeNull()
+      })
+    }
+
+    for (const vector of fixture.leftoverRows) {
+      it(`a handled leftover keeps its place: ${vector.name}`, () => {
+        // What the tasks are once the actions are written: gone from the queue, or with the date they got.
+        const written = tasks().flatMap((task) => {
+          if (!vector.handled.includes(task.id)) return [task]
+          const due = vector.after?.[String(task.id)]
+          return due ? [{ ...task, due_date: iso(due) }] : []
+        })
+        const queue = leftoversQueue(written, now())
+        const rows = leftoverRows(queue, vector.handled.map(byId), now())
+        expect(rows.map((task) => task.id)).toEqual(vector.expect)
+        // A handled task that is still a leftover is listed as it is now.
+        for (const task of queue) expect(rows.find((row) => row.id === task.id)).toBe(task)
       })
     }
 
