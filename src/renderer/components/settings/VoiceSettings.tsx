@@ -5,6 +5,7 @@ import { HotkeyRecorder } from './HotkeyRecorder'
 import type { AppConfig } from '@/lib/vikunja-types'
 import { voiceHotkeyConflict } from '@/lib/voice/shortcut-conflicts'
 import type { VoiceAvailability } from '../../../shared/voice-types'
+import { paletteShortcutHint } from '@/lib/host-shortcuts'
 
 const isMac = window.api.platform === 'darwin'
 
@@ -42,7 +43,7 @@ export function VoiceSettings({ config, onChange }: VoiceSettingsProps) {
     <div className="rounded-card border border-[var(--border-color)] bg-[var(--bg-primary)] p-5">
       <h2 className="text-sm font-semibold text-[var(--text-primary)]">{t('settings.voice.title')}</h2>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
-        {t('settings.voice.intro')}
+        {t('settings.voice.intro', { shortcut: paletteShortcutHint() })}
       </p>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
         {t('settings.voice.smart')}

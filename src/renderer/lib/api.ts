@@ -478,6 +478,8 @@ export const api = {
     window.api.onNewTask?.(cb) ?? (() => {}),
   onRefreshView: (cb: () => void) =>
     window.api.onRefreshView?.(cb) ?? (() => {}),
+  onCommandPalette: (cb: () => void) =>
+    window.api.onCommandPalette?.(cb) ?? (() => {}),
   onAppResumed: (cb: () => void) =>
     window.api.onAppResumed?.(cb) ?? (() => {}),
   onInPageNotification: (cb: (notice: InPageNotice) => void) =>

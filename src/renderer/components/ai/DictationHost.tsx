@@ -9,7 +9,7 @@ import { useDateFormat } from '@/hooks/use-date-format'
 import { useCreateProject, useDeleteProject, useDeleteTask } from '@/hooks/use-task-mutations'
 import { useAddDrafts } from '@/hooks/use-add-drafts'
 import { api } from '@/lib/api'
-import { addBrainDump, addedMessage, undoBrainDump } from '@/lib/ai/add-brain-dump'
+import { addBrainDump, addButtonLabel, addedMessage, undoBrainDump } from '@/lib/ai/add-brain-dump'
 import { cancelOpenMic, stopOpenMic, useOpenMicStore } from '@/lib/ai/open-mic'
 import { contextProjects, defaultProjectFor, listInfoOf, pathOf } from '@/lib/ai/workspace'
 import { formatDateChip, midSentence } from '@/lib/date-utils'
@@ -278,7 +278,7 @@ function DictationPanel() {
     : brainDump && projects.length > 0 ? t('ai.dictationPanel.projectsAndTasks', { projects: t('ai.counts.newProjects', { count: projects.length }), tasks: taskCount })
     : taskCount
   const addLabel = brainDump && projects.length > 0
-    ? addedMessage(projects.length, cards.length).replace(/^Added/, 'Add')
+    ? addButtonLabel(projects.length, cards.length)
     : t('ai.dictationPanel.addTask', { count: cards.length })
   const newProjects = useMemo(
     () => projects.map((project) => ({ ref: project.ref, label: planProjectPath(project.ref, projects, (id) => pathOf(ws, id)) })),

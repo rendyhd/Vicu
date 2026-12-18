@@ -66,8 +66,12 @@ const ICONS: Record<PaletteKind, typeof Circle> = {
   Task: Circle,
 }
 
+/** Two calls to open or close the palette this close together are one key press. */
+const SAME_PRESS_MS = 150
+
 /**
- * The command palette (Ctrl+Shift+P, Command+Shift+P): one field that finds tasks, projects,
+ * The command palette (`paletteShortcut`: Ctrl+Shift+P, Command+Shift+P; also View, Command
+ * palette in the application menu): one field that finds tasks, projects,
  * labels and smart lists and runs the few actions (New task, Toggle theme, Settings). Matching is
  * fuzzy. Arrow keys move through the list, Enter runs the highlighted entry, Escape closes it and
  * focus returns to where it was. It sits on the modal Dialog.
@@ -78,14 +82,28 @@ export function CommandPalette() {
   const toggle = useUIStore((s) => s.toggleCommandPalette)
 
   useEffect(() => {
+    // The key reaches the page, and on macOS the View menu lists it too (app-menu.ts). One press
+    // is one toggle, whichever of the two hears it, so a second call right after the first is the
+    // same press.
+    let last = -Infinity
+    const toggleOnce = () => {
+      const now = performance.now()
+      if (now - last < SAME_PRESS_MS) return
+      last = now
+      toggle()
+    }
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'p') {
         event.preventDefault()
-        toggle()
+        toggleOnce()
       }
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    const offMenu = api.onCommandPalette(toggleOnce)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      offMenu()
+    }
   }, [toggle])
 
   return (

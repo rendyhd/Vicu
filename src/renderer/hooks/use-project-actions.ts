@@ -15,7 +15,7 @@ import { announce } from '@/stores/announcer-store'
 import { toast, UNDO_TOAST_MS } from '@/stores/toast-store'
 import type { AppConfig, Project } from '@/lib/vikunja-types'
 import { sharedRoutineNamesIn } from '@/hooks/use-routines'
-import { SHARED_ROUTINE_ARCHIVE_NOTE, projectDeleteQuestion } from '@/lib/routine-sharing'
+import { projectDeleteQuestion, questionWithNote, sharedRoutineArchiveNote } from '@/lib/routine-sharing'
 import { hasVicuMetadataMarker } from '@/lib/metadata-tasks'
 import { projectDoneFilter, withoutSubtasksOfOpenParents } from '@/lib/project-completed'
 import { useSetSyncedPreference } from '@/hooks/use-synced-prefs'
@@ -29,12 +29,12 @@ const REVIEW_TOAST_KEY = 'project-review'
 
 /** The archive question, the same wherever a project is archived. */
 export function archiveMessage(title: string): string {
-  return `Archive “${title}”? Its tasks are kept. You can restore it from Archived, below your projects.`
+  return t('projects.actions.archiveQuestion', { title })
 }
 
 /** The delete question, the same wherever a project is deleted. */
 export function deleteMessage(title: string): string {
-  return `Delete “${title}”? All tasks in it will be deleted. This cannot be undone.`
+  return t('projects.actions.deleteQuestion', { title })
 }
 
 /** What a move did, in words: for the toast and for screen readers. */
@@ -43,10 +43,10 @@ export function moveDescription(
   placement: ProjectPlacement,
   projects: readonly Pick<Project, 'id' | 'title'>[],
 ): string {
-  if (!placement.parentChanged) return `Moved “${title}”`
-  if (placement.parentId === TOP_LEVEL) return `Moved “${title}” to the top level`
+  if (!placement.parentChanged) return t('projects.actions.moved', { title })
+  if (placement.parentId === TOP_LEVEL) return t('projects.actions.movedToTop', { title })
   const parent = projects.find((p) => p.id === placement.parentId)
-  return parent ? `Moved “${title}” into “${parent.title}”` : `Moved “${title}”`
+  return parent ? t('projects.actions.movedInto', { title, parent: parent.title }) : t('projects.actions.moved', { title })
 }
 
 function activeProjects(qc: ReturnType<typeof useQueryClient>): Project[] {
@@ -113,7 +113,7 @@ export function useProjectActions() {
     async (project: Project, returnFocusTo?: HTMLElement | null) => {
       // A shared routine in it becomes read only while it is archived (section 6.9).
       const shared = await sharedRoutineNamesIn(qc, project.id)
-      const message = shared.length > 0 ? `${archiveMessage(project.title)} ${SHARED_ROUTINE_ARCHIVE_NOTE}` : archiveMessage(project.title)
+      const message = shared.length > 0 ? questionWithNote(archiveMessage(project.title), sharedRoutineArchiveNote()) : archiveMessage(project.title)
       const ok = await confirmDelete(message, {
         force: true,
         confirmLabel: t('projects.actions.archive'),

@@ -1,4 +1,5 @@
 import { isWebHost } from './capabilities'
+import { shortcutHint } from './shortcut-hint'
 
 // A browser keeps a few shortcuts for itself and never shows them to a page: Ctrl+N (new window),
 // Ctrl+Shift+N (private window) and Ctrl+T (new tab). The web version uses Alt in place of Ctrl or
@@ -10,6 +11,12 @@ export const newTaskShortcut = (): string => (isWebHost() ? 'Alt+N' : 'Mod+N')
 
 /** New event, on the Plan screen. */
 export const newEventShortcut = (): string => (isWebHost() ? 'Alt+Shift+N' : 'Mod+Shift+N')
+
+/** The command palette, the same key on every host. Firefox has it for a private window, so the web version may not get it there (not tested). */
+export const paletteShortcut = (): string => 'Mod+Shift+P'
+
+/** That key as the page writes it, for a text that sends someone to the palette. */
+export const paletteShortcutHint = (): string => shortcutHint(paletteShortcut(), window.api.platform === 'darwin')
 
 /** Whether the host lets the page see Mod+T. */
 export const hasModT = (): boolean => !isWebHost()

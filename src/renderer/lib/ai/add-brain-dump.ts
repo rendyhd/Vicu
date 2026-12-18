@@ -9,6 +9,7 @@ import type { AddDraftsResult } from './add-drafts'
 import type { BrainDumpDraft, CheckedProject } from '../../../shared/ai/brain-dump'
 import type { CheckedDraft } from '../../../shared/ai/dictation'
 import type { Project, Task } from '../vikunja-types'
+import { t } from '../../../shared/i18n'
 
 export interface AddBrainDumpDeps {
   /** The app's New project path, under `parentId` (null: the top level). */
@@ -109,11 +110,21 @@ export async function undoBrainDump(
   }
 }
 
+/** How many projects and tasks, as the two parts of a sentence that names both. */
+function countParts(projects: number, tasks: number): { projects: string; tasks: string } {
+  return { projects: t('ai.counts.projects', { count: projects }), tasks: t('ai.counts.tasks', { count: tasks }) }
+}
+
 /** "Added 2 projects and 14 tasks", with the singular for one (4.8.5); dictation's "Added 3 tasks" without projects. */
 export function addedMessage(projects: number, tasks: number): string {
-  const projectText = projects === 1 ? '1 project' : `${projects} projects`
-  const taskText = tasks === 1 ? '1 task' : `${tasks} tasks`
-  if (projects === 0) return `Added ${taskText}`
-  if (tasks === 0) return `Added ${projectText}`
-  return `Added ${projectText} and ${taskText}`
+  if (projects === 0) return t('ai.ask.addedTasks', { count: tasks })
+  if (tasks === 0) return t('ai.dictationPanel.addedProjects', { count: projects })
+  return t('ai.dictationPanel.addedProjectsAndTasks', countParts(projects, tasks))
+}
+
+/** The Add button of a plan: "Add 2 projects and 14 tasks", "Add 3 tasks" without projects. */
+export function addButtonLabel(projects: number, tasks: number): string {
+  if (projects === 0) return t('ai.dictationPanel.addTask', { count: tasks })
+  if (tasks === 0) return t('ai.dictationPanel.addProjects', { count: projects })
+  return t('ai.dictationPanel.addProjectsAndTasks', countParts(projects, tasks))
 }

@@ -103,7 +103,7 @@ The window can be as narrow as 360 pixels, which suits a column of a tiling wind
 
 ![The command palette](screen:desktop-palette.webp "The command palette")
 
-Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> on a Mac) and type. One field finds tasks, projects, labels and lists, and runs actions. Use <kbd>Up</kbd> and <kbd>Down</kbd> to choose, <kbd>Enter</kbd> to run, <kbd>Esc</kbd> to close.
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> on a Mac) and type. One field finds tasks, projects, labels and lists, and runs actions. Use <kbd>Up</kbd> and <kbd>Down</kbd> to choose, <kbd>Enter</kbd> to run, <kbd>Esc</kbd> to close. The key is listed in **Settings, Keyboard Shortcuts**, and on a Mac the palette is also in the **View** menu.
 
 Actions include **New task**, **Say a task**, **Refresh**, **Toggle theme** and **Settings**. When the matching feature is on, you also find **New event**, **Dictate tasks**, **Brain dump**, **Ask Vicu**, **Make tasks from text**, and the guided sessions **Sort the Inbox**, **Sort out overdue**, **Waiting a long time**, **Start review** and **Weekly review**.
 

@@ -241,7 +241,7 @@ export function unusedKeys(root = ROOT) {
 /** JSX attributes whose value a person reads or hears. */
 const TEXT_ATTRIBUTES = new Set([
   'aria-label', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'aria-placeholder',
-  'title', 'placeholder', 'alt', 'label',
+  'title', 'placeholder', 'alt', 'label', 'emptyTitle', 'emptySubtitle',
 ])
 /** Object properties that usually hold text for a person (menus, options, dialogs, notifications). */
 const TEXT_PROPERTIES = new Set([

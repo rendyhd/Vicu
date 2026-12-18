@@ -123,6 +123,14 @@ export function LeadershipMeetingView() {
     return null
   }
 
+  /** What a standing topic follows, in words: the name its choice has in the list below. */
+  const liveName = (live: ResolvedTopic['live']): string | null => {
+    if (live === 'deviations') return t('pro.leadershipMeetings.template.liveDeviations')
+    if (live === 'overdue_actions') return t('pro.leadershipMeetings.template.liveOverdue')
+    if (live === 'initiatives') return t('pro.leadershipMeetings.template.liveInitiatives')
+    return null
+  }
+
   const kindLabel = (kind: MeetingTopicKind | null): string => {
     if (kind === 'decision') return t('pro.leadershipMeetings.kind.decision')
     if (kind === 'escalate') return t('pro.leadershipMeetings.kind.escalate')
@@ -749,7 +757,9 @@ export function LeadershipMeetingView() {
                       <div key={item.id} className="flex items-center justify-between gap-2 rounded-control px-2 py-1.5 text-meta hover:bg-bg-hover">
                         <span className="text-text">
                           {item.title}
-                          {item.live && <span className="ml-1.5 text-caption text-accent-blue">· {item.live}</span>}
+                          {liveName(item.live ?? null) && (
+                            <span className="ml-1.5 text-caption text-accent-blue">· {liveName(item.live ?? null)}</span>
+                          )}
                         </span>
                         <button
                           type="button"

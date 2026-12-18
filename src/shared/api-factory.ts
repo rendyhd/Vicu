@@ -520,6 +520,10 @@ export function createApi(bridge: ApiBridge) {
   onRefreshView: (cb: () => void) => {
     return on('refresh-view', cb as ApiListener)
   },
+  // View > Command palette (Mod+Shift+P), where the menu has the key and not the page.
+  onCommandPalette: (cb: () => void) => {
+    return on('command-palette', cb as ApiListener)
+  },
   // Main asks the window to show one task (a clicked reminder, Quick View's "open in app").
   onNavigateToTask: (cb: (taskId: number) => void) => {
     return on('navigate-to-task', cb as ApiListener)

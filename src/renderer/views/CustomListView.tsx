@@ -289,8 +289,8 @@ export function CustomListView() {
           )}
         </>
       ) : undefined}
-      emptyTitle="No matching tasks"
-      emptySubtitle="Try adjusting the list filters"
+      emptyTitle={t('views.customList.emptyTitle')}
+      emptySubtitle={t('views.customList.emptySubtitle')}
     >
       {table && shownTasks.length > 0 && (
         <TaskTable

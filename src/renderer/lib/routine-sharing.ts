@@ -2,6 +2,7 @@
 // shared with, through which project, and the texts that say so. Pure: the hooks feed it the
 // projects, their members and permissions, and the routines.
 import { createdById } from '../../shared/hidden-tasks'
+import { currentLanguage, t } from '../../shared/i18n'
 import { routineHidden } from '../../shared/synced-prefs'
 import { canMemberWrite, displayName, orderPeople } from './collaboration'
 import { isFinished, isSharedRoutine, loggedByUserId, type OccurrenceStatus, type RoutineCarrier, type RoutineOccurrenceRecord } from './routines'
@@ -17,7 +18,10 @@ export const SHARE_ROUTINE_EXPLANATION =
 export const SHARE_ROUTINE_OFFLINE = 'Connect to your server to share this routine.'
 
 /** What archiving a project that holds shared routines adds to the question. */
-export const SHARED_ROUTINE_ARCHIVE_NOTE = 'Shared routines in it can’t be ticked off until it is restored.'
+export const sharedRoutineArchiveNote = (): string => t('projects.actions.archiveSharedRoutinesNote')
+
+/** A question and the note after it, each a sentence of its own, as the language puts two sentences. */
+export const questionWithNote = (question: string, note: string): string => t('projects.actions.withNote', { question, note })
 
 /** The access of a project as the collaboration provider knows it (`ProjectAccess`). */
 export interface ShareAccess {
@@ -184,10 +188,11 @@ export function sharedRoutinesIn(projectId: number, carriers: ReadonlyArray<Rout
  */
 export function sharedRoutineDeleteNote(names: readonly string[]): string {
   if (names.length === 0) return ''
-  const quoted = names.map((name) => `“${name}”`)
-  return names.length === 1
-    ? `It also holds the shared routine ${quoted[0]}. Deleting the project deletes the routine and its history for everyone.`
-    : `It also holds the shared routines ${joinNames(quoted)}. Deleting the project deletes the routines and their history for everyone.`
+  if (names.length === 1) return t('projects.actions.deleteSharedRoutine', { name: names[0] })
+  // The names as the language lists them ("A, B and C"), each in the language's quotation marks.
+  const language = currentLanguage()
+  const list = new Intl.ListFormat(language === 'en' ? 'en-GB' : language, { style: 'long', type: 'conjunction' })
+  return t('projects.actions.deleteSharedRoutines', { names: list.format(names.map((name) => t('projects.actions.quotedName', { name }))) })
 }
 
 /**
@@ -197,7 +202,7 @@ export function sharedRoutineDeleteNote(names: readonly string[]): string {
  */
 export function projectDeleteQuestion(message: string, names: readonly string[]): { message: string; force: boolean } {
   const note = sharedRoutineDeleteNote(names)
-  return note ? { message: `${message} ${note}`, force: true } : { message, force: false }
+  return note ? { message: questionWithNote(message, note), force: true } : { message, force: false }
 }
 
 /**

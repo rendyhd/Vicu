@@ -112,8 +112,9 @@ export default async function run(h) {
     const listed = await openToday(h, [taskId])
     await h.assert('the throwaway task is listed on Today', { ok: listed })
     await checkboxOf(h, taskId).click()
-    // The toast comes when the completed row leaves its list, 5 s after the pointer left it.
-    await page.mouse.move(640, 700)
+    // The toast comes when the completed row leaves its list, 5 s after the pointer left it. The
+    // title band is never a row; a point further down can be the completed row itself.
+    await page.mouse.move(640, 16)
     const toast = page.locator('[data-toast-kind]', { hasText: 'Voltooid' }).first()
     await h.assert('completing a task shows the Dutch toast with its Dutch Undo', async () => {
       await toast.waitFor({ timeout: 12000 }).catch(() => {})

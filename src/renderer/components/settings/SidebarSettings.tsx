@@ -17,6 +17,7 @@ import {
   type SidebarHideableList,
 } from '@/lib/vikunja-types'
 import { isSidebarBlock, movedEntry, type SidebarEntry } from '../../../shared/sidebar-layout'
+import { paletteShortcutHint } from '@/lib/host-shortcuts'
 
 interface SidebarSettingsProps {
   config: AppConfig
@@ -88,7 +89,7 @@ export function SidebarSettings({ config, onChange }: SidebarSettingsProps) {
     <div className="rounded-card border border-[var(--border-color)] bg-[var(--bg-primary)] p-5">
       <h2 className="mb-1 text-sm font-semibold text-[var(--text-primary)]">{t('settings.sidebar.title')}</h2>
       <p className="mb-4 text-xs text-[var(--text-secondary)]">
-        {t('settings.sidebar.arrange')}
+        {t('settings.sidebar.arrange', { shortcut: paletteShortcutHint() })}
       </p>
 
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>

@@ -7,6 +7,7 @@ import { Switch } from '@/components/shared/Switch'
 import { Dialog } from '@/components/overlay/Dialog'
 import { cn } from '@/lib/cn'
 import { shortcutHint } from '@/lib/shortcut-hint'
+import { paletteShortcutHint } from '@/lib/host-shortcuts'
 import {
   AI_SETTINGS_QUERY_KEY,
   SPEECH_STATUS_QUERY_KEY,
@@ -602,7 +603,7 @@ function FeaturesCard({ settings, tests }: { settings: AiSettingsView; tests: Mo
       <div className="space-y-3">
         <FeatureRow
           label={t('settings.assistant.features.dictation')}
-          how={t('settings.assistant.features.dictationHow')}
+          how={t('settings.assistant.features.dictationHow', { shortcut: paletteShortcutHint() })}
           blocked={dictation.blocked}
           testing={dictation.testing ? dictation.model : null}
           problem={dictation.problem}
@@ -612,7 +613,7 @@ function FeaturesCard({ settings, tests }: { settings: AiSettingsView; tests: Mo
         />
         <FeatureRow
           label={t('settings.assistant.features.brainDump')}
-          how={t('settings.assistant.features.brainDumpHow')}
+          how={t('settings.assistant.features.brainDumpHow', { shortcut: paletteShortcutHint() })}
           blocked={dictation.blocked ?? (!settings.features.dictation || !dictation.can ? t('settings.assistant.features.turnOnDictation') : null)}
           testing={null}
           problem={null}
@@ -620,7 +621,7 @@ function FeaturesCard({ settings, tests }: { settings: AiSettingsView; tests: Mo
         />
         <FeatureRow
           label={t('settings.assistant.features.notes')}
-          how={t('settings.assistant.features.notesHow')}
+          how={t('settings.assistant.features.notesHow', { shortcut: paletteShortcutHint() })}
           blocked={dictation.blocked ?? (!settings.features.dictation || !dictation.can ? t('settings.assistant.features.turnOnDictation') : null)}
           testing={null}
           problem={null}

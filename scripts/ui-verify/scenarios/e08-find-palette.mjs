@@ -7,6 +7,9 @@
 //   C. Ctrl+Shift+P opens the palette (a modal dialog); "logbook" + Enter goes to Logbook.
 //   D. The Toggle theme action flips the theme (and is flipped back).
 //   E. axe on both.
+//   F. The palette can be found (rendyhd/Vicu#92): View has "Command palette" with its key and the
+//      item opens it; Settings, Keyboard shortcuts lists it; a text that sends someone to the
+//      palette names the key (Settings, General, Sidebar).
 export const meta = {
   id: 'E8',
   wave: 3,
@@ -167,4 +170,51 @@ export default async function run(h) {
   p = await palette(page)
   await h.assert('Escape closes the palette', !p.open)
   await h.assert('focus returns to the row that had it', await page.evaluate((id) => document.activeElement?.closest(`[data-task-id="${id}"]`) != null, targetId))
+
+  // ---- F. The palette can be found ---------------------------------------------------------
+  const menuItem = await h.app.evaluate(({ Menu }) => {
+    const view = (Menu.getApplicationMenu()?.items ?? []).find((item) => item.label === 'View')
+    const item = (view?.submenu?.items ?? []).find((entry) => entry.label === 'Command palette')
+    return item ? { accelerator: item.accelerator ?? null } : null
+  })
+  await h.assert('the View menu has Command palette with its key', {
+    ok: menuItem?.accelerator === 'CmdOrCtrl+Shift+P',
+    detail: JSON.stringify(menuItem),
+  })
+  await h.app.evaluate(({ Menu }) => {
+    const view = (Menu.getApplicationMenu()?.items ?? []).find((item) => item.label === 'View')
+    view?.submenu?.items.find((entry) => entry.label === 'Command palette')?.click()
+  })
+  await h.wait(400)
+  p = await palette(page)
+  await h.assert('the menu item opens the palette', { ok: p.open && p.focused, detail: JSON.stringify(p) })
+  await h.key('Control+Shift+P')
+  await h.wait(400)
+  p = await palette(page)
+  await h.assert('and the key closes it again', !p.open)
+
+  await h.goto('/settings')
+  await h.wait(600)
+  const settingsNav = page.getByRole('navigation', { name: 'Settings' })
+  await settingsNav.getByRole('button', { name: 'Keyboard Shortcuts', exact: true }).click()
+  await h.wait(500)
+  const paletteRow = await page.evaluate(() => {
+    const label = [...document.querySelectorAll('span')].find((el) => el.children.length === 0 && (el.textContent ?? '').trim() === 'Command palette')
+    const row = label?.parentElement
+    return row ? [...row.querySelectorAll('kbd')].map((key) => (key.textContent ?? '').trim()) : null
+  })
+  await h.assert('Settings, Keyboard shortcuts lists the command palette with its keys', {
+    ok: Array.isArray(paletteRow) && paletteRow.join('+') === 'Ctrl+Shift+P',
+    detail: JSON.stringify(paletteRow),
+  })
+  await h.capture('shortcut-list')
+
+  await settingsNav.getByRole('button', { name: 'General', exact: true }).click()
+  await h.wait(500)
+  const arrange = await page.evaluate(() =>
+    [...document.querySelectorAll('p')].map((el) => (el.textContent ?? '').trim()).find((text) => text.startsWith('Choose what the sidebar lists')) ?? null)
+  await h.assert('the Sidebar setting names the palette\'s key', {
+    ok: !!arrange && arrange.includes('command palette (Ctrl+Shift+P)'),
+    detail: String(arrange),
+  })
 }

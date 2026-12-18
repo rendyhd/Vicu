@@ -7,6 +7,7 @@
  */
 import { isNullDate } from './date-utils'
 import { isTempTaskId } from './pending-cache'
+import { t } from '../../shared/i18n'
 import type { RepeatPattern } from '../../shared/repeat-pattern'
 import type { CreateTaskPayload, Label, PersonRef, Task } from './vikunja-types'
 
@@ -59,7 +60,7 @@ export async function duplicateTask(task: Task, deps: DuplicateDeps): Promise<Du
         try {
           await deps.addLabel(copy, label)
         } catch {
-          problems.push(`A label could not be added to “${copy.title}”.`)
+          problems.push(t('taskActions.duplicateLabelFailed', { title: copy.title }))
         }
       }
     }
@@ -68,14 +69,14 @@ export async function duplicateTask(task: Task, deps: DuplicateDeps): Promise<Du
         try {
           await deps.assign(copy, person)
         } catch {
-          problems.push(`${person.name || person.username} could not be assigned to “${copy.title}”.`)
+          problems.push(t('taskActions.duplicateAssignFailed', { name: person.name || person.username, title: copy.title }))
         }
       }
     }
     const children = (await deps.subtasksOf(original)).filter((child) => !visited.has(child.id))
     if (children.length === 0) return copy
     if (isTempTaskId(copy.id)) {
-      problems.push(`“${copy.title}” was saved offline, so its subtasks were not copied.`)
+      problems.push(t('taskActions.duplicateOfflineSubtasks', { title: copy.title }))
       return copy
     }
     for (const child of children) {
@@ -83,12 +84,12 @@ export async function duplicateTask(task: Task, deps: DuplicateDeps): Promise<Du
       try {
         const childCopy = await copyOf(child)
         if (isTempTaskId(childCopy.id)) {
-          problems.push(`A subtask of “${copy.title}” was saved offline and could not be linked.`)
+          problems.push(t('taskActions.duplicateSubtaskOffline', { title: copy.title }))
         } else {
           await deps.createSubtaskRelation(copy.id, childCopy.id)
         }
       } catch {
-        problems.push(`A subtask of “${copy.title}” could not be copied.`)
+        problems.push(t('taskActions.duplicateSubtaskFailed', { title: copy.title }))
       }
     }
     return copy
@@ -103,8 +104,8 @@ export async function duplicateTask(task: Task, deps: DuplicateDeps): Promise<Du
  * otherwise how many, or the first problem.
  */
 export function duplicateMessage(results: readonly DuplicateResult[], problems: readonly string[]): string {
-  if (problems.length > 0) return problems.length === 1 ? problems[0] : `${problems[0]} (and ${problems.length - 1} more)`
-  return results.length === 1 ? `Duplicated “${results[0].copy.title}”` : `${results.length} tasks duplicated`
+  if (problems.length > 0) return problems.length === 1 ? problems[0] : t('taskActions.duplicateAndMore', { problem: problems[0], count: problems.length - 1 })
+  return results.length === 1 ? t('taskActions.duplicatedOne', { title: results[0].copy.title }) : t('taskActions.duplicatedMany', { count: results.length })
 }
 
 /**

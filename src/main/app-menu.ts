@@ -113,6 +113,17 @@ export function setupApplicationMenu(getMainWindow: () => BrowserWindow | null):
           if (win && win.isVisible()) win.webContents.send('refresh-view')
         },
       },
+      {
+        // The page has this key itself (CommandPalette.tsx); the item is here to be found. Where
+        // the menu is not on screen (Windows, Linux) the key stays with the page.
+        label: t('palette.title'),
+        accelerator: 'CmdOrCtrl+Shift+P',
+        registerAccelerator: false,
+        click: () => {
+          const win = getMainWindow()
+          if (win && win.isVisible()) win.webContents.send('command-palette')
+        },
+      },
       { role: 'forceReload', label: t('menu.reloadWindow') },
       { role: 'toggleDevTools', label: t('menu.toggleDevTools') },
       { type: 'separator' },

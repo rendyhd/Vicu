@@ -468,6 +468,7 @@ export interface ElectronAPI {
   onNavigateToTask(cb: (taskId: number) => void): () => void
   onNewTask(cb: () => void): () => void
   onRefreshView(cb: () => void): () => void
+  onCommandPalette(cb: () => void): () => void
   onAppResumed(cb: () => void): () => void
   /** The web version: a reminder that could not be a browser notification, shown inside the page. */
   onInPageNotification(cb: (notice: { title: string; body: string; taskId?: number; route?: string }) => void): () => void

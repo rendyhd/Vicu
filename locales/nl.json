@@ -333,7 +333,7 @@
       "onDevice": "Gebruikt {{engine}}, op deze computer: wat je zegt wordt nergens naartoe gestuurd.",
       "servers": "Gebruikt {{engine}}. Je taal wordt herkend door de servers van Apple.",
       "title": "Spraakinvoer",
-      "intro": "Houd de +-knop ingedrukt en zeg een taak, zoals “Call mom tomorrow 3pm” (datums en tijden in het Engels). Laat los om hem toe te voegen, druk op Esc om te annuleren. Hij komt terecht waar de lijst die je bekijkt nieuwe taken neerzet, tenzij je een project of datum noemt. Met hieronder een sneltoets ingesteld houd je die op dezelfde manier ingedrukt, of tik je erop om te blijven luisteren tot je nogmaals drukt of op Enter drukt. “Zeg een taak” in het opdrachtenpalet werkt zonder iets ingedrukt te houden.",
+      "intro": "Houd de +-knop ingedrukt en zeg een taak, zoals “Call mom tomorrow 3pm” (datums en tijden in het Engels). Laat los om hem toe te voegen, druk op Esc om te annuleren. Hij komt terecht waar de lijst die je bekijkt nieuwe taken neerzet, tenzij je een project of datum noemt. Met hieronder een sneltoets ingesteld houd je die op dezelfde manier ingedrukt, of tik je erop om te blijven luisteren tot je nogmaals drukt of op Enter drukt. “Zeg een taak” in het opdrachtenpalet ({{shortcut}}) werkt zonder iets ingedrukt te houden.",
       "smart": "Als slim dicteren aan staat (Instellingen, Assistent), start tikken op de sneltoets of omhoog schuiven vanaf een ingedrukte + in plaats daarvan slim dicteren: blijf praten en de taken verschijnen als kaarten.",
       "shortcut": "Sneltoets (terwijl Vicu op de voorgrond staat)",
       "notSet": "Niet ingesteld",
@@ -432,9 +432,9 @@
         "title": "Functies",
         "intro": "De + (of de spraaksneltoets) ingedrukt houden en loslaten voegt altijd direct één taak toe, zonder het model.",
         "dictation": "Slim dicteren",
-        "dictationHow": "Tik op de spraaksneltoets, of houd + ingedrukt en schuif omhoog naar de fonkeling, en blijf dan praten: taken verschijnen als kaarten terwijl je praat. Ook Opdelen in stappen (rechtsklik op een taak) en Taken maken uit tekst (opdrachtenpalet).",
+        "dictationHow": "Tik op de spraaksneltoets, of houd + ingedrukt en schuif omhoog naar de fonkeling, en blijf dan praten: taken verschijnen als kaarten terwijl je praat. Ook Opdelen in stappen (rechtsklik op een taak) en Taken maken uit tekst (opdrachtenpalet, {{shortcut}}).",
         "brainDump": "Brain dump",
-        "brainDumpHow": "Schuif omhoog vanaf een ingedrukte + of tik op de spraaksneltoets, en zet dan Brain dump aan in het venster (of kies Brain dump in het opdrachtenpalet). Praat of typ zo lang je wilt; Organiseren sorteert alles in projecten, subprojecten, taken, subtaken en notities, zodat jij het kunt controleren.",
+        "brainDumpHow": "Schuif omhoog vanaf een ingedrukte + of tik op de spraaksneltoets, en zet dan Brain dump aan in het venster (of kies Brain dump in het opdrachtenpalet, {{shortcut}}). Praat of typ zo lang je wilt; Organiseren sorteert alles in projecten, subprojecten, taken, subtaken en notities, zodat jij het kunt controleren.",
         "ask": "Ask",
         "askHow": "Druk op de Ask-knop naast Zoeken, of op {{keys}}. Wijzigingen worden voorgesteld op kaarten die je toepast.",
         "talk": "Talk",
@@ -443,7 +443,7 @@
         "tryLabel": "{{label}} proberen",
         "tryIt": "Probeer het",
         "notes": "Taken maken uit notities",
-        "notesHow": "Getypte notities, pdf’s en foto’s van pagina’s, vanuit het opdrachtenpalet of door bestanden op Vicu te slepen. Afbeeldingen hebben een model nodig dat ze kan lezen."
+        "notesHow": "Getypte notities, pdf’s en foto’s van pagina’s, vanuit het opdrachtenpalet ({{shortcut}}) of door bestanden op Vicu te slepen. Afbeeldingen hebben een model nodig dat ze kan lezen."
       },
       "result": {
         "passed": "Geslaagd:",
@@ -837,7 +837,7 @@
     },
     "sidebar": {
       "title": "Zijbalk",
-      "arrange": "Kies wat de zijbalk toont en sleep het in je eigen volgorde. Een verborgen lijst blijft werken en blijft in het opdrachtenpalet. Lijsten onder het laatste blok blijven onderaan de zijbalk in beeld.",
+      "arrange": "Kies wat de zijbalk toont en sleep het in je eigen volgorde. Een verborgen lijst blijft werken en blijft in het opdrachtenpalet ({{shortcut}}). Lijsten onder het laatste blok blijven onderaan de zijbalk in beeld.",
       "projects": "Projecten",
       "lists": "Eigen lijsten",
       "labels": "Labels",

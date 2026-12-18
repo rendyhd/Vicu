@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  SHARED_ROUTINE_ARCHIVE_NOTE,
+  sharedRoutineArchiveNote,
   defaultShareProject,
   hiddenForMe,
   eligibleShareProjects,
@@ -154,7 +154,7 @@ describe('project questions', () => {
       force: true,
     })
     expect(projectDeleteQuestion('Delete “Lisbon”?', [])).toEqual({ message: 'Delete “Lisbon”?', force: false })
-    expect(SHARED_ROUTINE_ARCHIVE_NOTE).toBe('Shared routines in it can’t be ticked off until it is restored.')
+    expect(sharedRoutineArchiveNote()).toBe('Shared routines in it can’t be ticked off until it is restored.')
   })
 })
 
