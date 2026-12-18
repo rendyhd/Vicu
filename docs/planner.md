@@ -52,7 +52,7 @@ off in the gear.
 Four steps, today or tomorrow. It works fully without the assistant.
 
 1. **Leftovers.** Unfinished tasks from before: Today, Tomorrow, No date or Done, one at a time, or skip
-   them. Each is written at once.
+   them. Each is written at once, and the task stays where it was in the list, saying what happened.
 2. **Choose.** Tick what you will do, from the day, the Inbox and what is coming up. Under Add more,
    pick No date, Next 7 days or a project, or find any open task by its title; it shows ten at a time.
    A tick stays when you pick another list: those tasks wait under Added. A meter compares what is

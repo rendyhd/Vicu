@@ -2122,6 +2122,10 @@ person decides, and each can be skipped. An action is written at once:
 | No date | `due_date` null, and the time removed |
 | Done | `{ "done": true }` and nothing else |
 
+A task that got an action stays in the list for the rest of the session, in the place it had: it is
+ordered by what it was before the action, among the tasks still to decide, and says what happened
+in place of the actions.
+
 **Choose.** The person ticks what they will do. The groups hold no task twice, in this order:
 
 - *On the day*, ticked to start with: due on the day or with a block on it, and on today also the
@@ -2182,7 +2186,9 @@ around it.
 
 Vectors: `planSession` in `cross-app-semantics-v1.json`, with `now`, `hours`, `defaultLength`,
 `inboxProjectId` and `tasks` (local wall-clock times; absent fields are done false, due, start and
-end null, priority 0, project 2); `leftovers`, `leftoverActions`, `groups` (`onDay`, `inbox`,
+end null, priority 0, project 2); `leftovers`, `leftoverActions`, `leftoverRows` (`handled`: the
+tasks that got an action, in the order handled; `after`: the due date such a task has now when it is
+still a leftover, else it has left the queue; `expect` the ids listed), `groups` (`onDay`, `inbox`,
 `comingUp`), `addMore` (a `list`: `no_date`, `next7` or `project` with the tasks of `project` in the
 order given, or a `find` text; `expect` the ids listed and, for found tasks, `in`: the group that
 holds each, `onDay`, `inbox` or `comingUp`), `added` (`ticked` in the order ticked, `shown`),

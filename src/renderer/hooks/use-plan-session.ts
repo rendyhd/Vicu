@@ -31,6 +31,7 @@ import {
   foundTasks,
   inboxCandidates,
   leftoverChanges,
+  leftoverRows as listLeftoverRows,
   leftoversQueue,
   nextSevenTasks,
   noDateTasks,
@@ -454,12 +455,11 @@ export function usePlanSession() {
   const nudgeOn = typeof config?.planner_nudge === 'string'
   const setNudge = (on: boolean) => saveConfig({ planner_nudge: on ? (config?.planner_nudge ?? '21:30') : null })
 
-  const leftoverRows = useMemo(() => {
-    const rows = [...leftovers]
-    const present = new Set(rows.map((task) => task.id))
-    for (const [id, { task }] of handled) if (!present.has(id)) rows.push(task)
-    return rows
-  }, [leftovers, handled])
+  // An action takes a task off the queue; its row stays where it was and says what happened (14.10).
+  const leftoverRows = useMemo(
+    () => listLeftoverRows(leftovers, [...handled.values()].map(({ task }) => task), now),
+    [leftovers, handled, today],
+  )
 
   return {
     step,

@@ -2871,6 +2871,13 @@
       { "name": "Done is the completion and nothing else", "task": 1, "action": "done", "expect": { "done": true } },
       { "name": "A past block does not follow to today", "task": 3, "action": "today", "expect": { "due": "2026-10-27T23:59:59", "start": null, "end": null } }
     ],
+    "leftoverRows": [
+      { "name": "nothing handled yet", "handled": [], "expect": [1, 3, 2] },
+      { "name": "a handled task has left the queue and keeps its place", "handled": [3], "expect": [1, 3, 2] },
+      { "name": "in whatever order they were handled", "handled": [2, 1], "expect": [1, 3, 2] },
+      { "name": "all of them handled", "handled": [3, 2, 1], "expect": [1, 3, 2] },
+      { "name": "a repeating task completed, its next date still overdue", "handled": [1], "after": { "1": "2026-10-26T23:59:59" }, "expect": [1, 3, 2] }
+    ],
     "groups": [
       { "name": "today", "day": "2026-10-27", "expect": { "onDay": [2, 1, 5, 4, 7, 6, 8], "inbox": [14], "comingUp": [10, 15, 3, 11] } },
       { "name": "tomorrow", "day": "2026-10-28", "expect": { "onDay": [10, 15, 16], "inbox": [14], "comingUp": [3, 11, 12] } }
