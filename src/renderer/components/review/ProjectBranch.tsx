@@ -298,7 +298,7 @@ function ProjectRowMenu({ node }: { node: ReviewTreeNode }) {
                 setOpen(false)
               }}
             >
-              {t('review.branch.cancel')}
+              {t('common.cancel')}
             </button>
           </div>
         </div>

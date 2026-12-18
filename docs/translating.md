@@ -87,7 +87,7 @@ npm run i18n:check
 npm run i18n:status
 ```
 
-`i18n:check` lists every problem with the file and the name it is in. `i18n:status` shows how much of the source each language has.
+`i18n:check` lists every problem with the file and the name it is in. `i18n:status` shows how much of the source each language has, and how many of the missing texts have the same English as a text you translated already. `node scripts/i18n.mjs fill <language>` copies your wording to those, and lists the English you word in more than one way: that is right where the meaning differs, so look at the others. When a name you translated was merged or renamed, the check says what it is now, and `node scripts/i18n.mjs migrate <language>` moves your texts there.
 
 **See it in the app.** `npm run dev` starts Vicu. Choose your language under Settings, General, Language. The change shows at once, without a restart.
 
@@ -133,6 +133,8 @@ It writes the language into the two lists Android and iOS read (`app/src/main/re
 ```bash
 ./gradlew :shared:testAndroidHostTest --tests "*TranslationsTest"
 ```
+
+`./gradlew fillStrings -Plang=<language>` copies your wording to the strings with the same English that you have not translated yet, and lists the English you word in more than one way (add `-PdryRun` to only list). When a string you translated was merged or renamed, the check says what it is now, and `./gradlew moveStrings` moves your texts there.
 
 **See it in the app.** The mobile app follows the language the system keeps for it. On Android 13 and later: Settings, Apps, Vicu, Language. On iPhone and iPad: Settings, Vicu, Language (the row appears when the device has more than one preferred language). Vicu's own Settings has a Language row that takes you there. On Android 12 and older the app follows the language of the device.
 
@@ -186,6 +188,7 @@ By sending a translation you agree that it is published under the same license a
 
 - **Formats.** The desktop catalog is i18next JSON (version 4: nested keys, plural forms as `_one` and `_other` endings). The mobile catalog is Android string resources as Compose Multiplatform reads them. Hosted translation services such as Weblate and Crowdin read and write both, so the repositories can be connected to one later without changing the files: one component per app, English as the source.
 - **Adding text** is a developer's job and is described in each repository's `CLAUDE.md` under "Translations": new text goes into the English catalog, never into the code, and the tests refuse text that is written into the code.
+- **Texts with the same English.** Where the meaning is the same they share one name: the button words (`common` on the desktop, `common_` on mobile), one set of priority names, and on the desktop `auth` for the sign-in screens. Merge only where every translation already words them alike; where one does not, the meaning probably differs. A merge or rename goes into the moves table (`scripts/i18n-moves.json` on the desktop, `scripts/i18n-moves.txt` on mobile) and is applied to every catalog with `node scripts/i18n.mjs migrate` or `./gradlew moveStrings`. Its entries stay, so a translation begun before the move can catch up with the same command, and the check names the new name. Do it just after a release, when no translation pull request is open, or bring the open ones up to date the same way.
 - **Changing English text.** When the meaning changes, give the string a new name, so that old translations are not shown for a new meaning; the check then reports the old name in each translation. A fix of a typo keeps its name.
 - **Removing text.** Remove the name from the English file and from every translation; the check reports names that no longer exist.
 - **A new language** on mobile needs `./gradlew syncLanguages`. Before a language with right-to-left script (Arabic, Hebrew, Persian) ships, the layouts need a pass of their own: the framework sets the direction, but the screens have not been checked in it.

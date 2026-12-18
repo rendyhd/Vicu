@@ -47,7 +47,6 @@
     "undo": "Undo",
     "redo": "Redo",
     "cut": "Cut",
-    "copy": "Copy",
     "paste": "Paste",
     "pasteAndMatchStyle": "Paste and Match Style",
     "selectAll": "Select All",
@@ -172,7 +171,6 @@
         "devNotice": "<notice>Dev build notice:</notice> the command below points at the unpackaged source tree and won't work outside this dev session. Use this feature from the installed AppImage for real keybinds.",
         "entryCommand": "Quick Entry command:",
         "viewCommand": "Quick View command:",
-        "copy": "Copy",
         "copied": "Copied"
       },
       "entry": {
@@ -186,7 +184,6 @@
         },
         "secondary": {
           "label": "Secondary Projects (cycle with modifier + arrow keys)",
-          "remove": "Remove",
           "archivedHidden_one": "{{count}} archived project hidden from the project cycle.",
           "archivedHidden_other": "{{count}} archived projects hidden from the project cycle.",
           "addAria": "Add a project to the cycle",
@@ -350,8 +347,6 @@
     "assistant": {
       "testFailed": "The test failed.",
       "address": "Address",
-      "remove": "Remove",
-      "cancel": "Cancel",
       "cleartext": "This address is not encrypted (http) and is outside your local network: your key and what you send can be read on the way. Use https.",
       "languages": {
         "auto": "Detect per phrase",
@@ -493,7 +488,6 @@
         "downloading": "Downloading {{percent}}%",
         "pausedAt": "Paused at {{percent}}%",
         "deleteLabel": "Delete {{label}}",
-        "delete": "Delete",
         "pause": "Pause",
         "resume": "Resume",
         "download": "Download",
@@ -687,7 +681,6 @@
       "reset": "Reset",
       "order": {
         "manual": "Manual",
-        "priority": "Priority",
         "title": "Title",
         "newest": "Newest first",
         "oldest": "Oldest first",
@@ -751,7 +744,6 @@
       "notNow": "Not now",
       "review": "Review",
       "importButton": "Import saved filters and views",
-      "close": "Close",
       "sheetNote": "Each becomes a custom list in Vicu. Changes you make to these lists won't change anything on your server.",
       "reading": "Reading the saved filters...",
       "readingViews": "Reading the project views...",
@@ -760,7 +752,6 @@
       "filtersHeading": "Saved filters",
       "viewsHeading": "Project views",
       "noViews": "No project has a view of its own yet. A view with its own filter or sort shows up here.",
-      "cancel": "Cancel",
       "import": "Import",
       "importCount": "Import {{count}}",
       "updateTitle": "Update “{{name}}” from Vikunja?",
@@ -1031,7 +1022,6 @@
       "allChanges_other": "All {{count}} changes in {{version}}",
       "allReleaseNotes": "All release notes on GitHub",
       "noNotes": "This build has no release notes.",
-      "close": "Close",
       "help": "Help and details",
       "server": "Server",
       "vikunjaVersion": "Vikunja version",
@@ -1046,7 +1036,6 @@
   },
   "notes": {
     "pickTitle": "Add notes",
-    "pickButton": "Add",
     "pickFilter": "Notes, PDFs and pictures",
     "title": "Make tasks from notes",
     "intro": "Add typed notes, PDFs or photos of pages. Nothing is sent until you read the pictures or choose Organize, and nothing is added until you choose Add.",
@@ -1082,7 +1071,6 @@
     "unread": "Not read yet",
     "reading": "Reading…",
     "failed": "Could not be read: {{error}}",
-    "retry": "Retry",
     "read_one": "Read {{count}} picture",
     "read_other": "Read {{count}} pictures",
     "readingProgress": "Reading {{done}} of {{total}}…",
@@ -1098,7 +1086,6 @@
     "nothing": "The model found nothing to do in these notes.",
     "readFirst": "Read the pictures first, or remove them.",
     "discard": "Discard",
-    "close": "Close",
     "tooManyPages": "At most {{count}} pages: the rest were left out.",
     "morePdfPages": "{{name}}: only the first pages were added.",
     "fileProblem": {
@@ -1138,7 +1125,6 @@
       "pageOnly": "Page {{page}}",
       "decisions": "Decisions",
       "questions": "Open questions",
-      "copy": "Copy",
       "copied": "Copied",
       "toLog": "Keep in Pro’s log",
       "backToPages": "Back to the pages",
@@ -1173,7 +1159,6 @@
       "emptySubtitle": "Write down the best known way to perform a recurring leadership task today, verify it at Gemba, and improve it through PDCA.",
       "edit": "Edit",
       "done": "Done",
-      "add": "Add",
       "todayAll": "All",
       "flagDeviation": "Flag deviation",
       "addPdca": "Add PDCA idea",
@@ -1227,8 +1212,6 @@
         "steps": "Current best method (steps)",
         "addStepPlaceholder": "Add a step…",
         "removeStep": "Remove step",
-        "delete": "Delete",
-        "cancel": "Cancel",
         "save": "Save"
       },
       "deviation": {
@@ -1294,7 +1277,6 @@
       "promotedStanding": "Added to every-week template",
       "carryNextWeek": "Carry to next week",
       "carriedNextWeek": "Copied to next week",
-      "remove": "Remove",
       "addTopic": "Add topic",
       "newTopicPlaceholder": "Topic title…",
       "capture": {
@@ -1334,8 +1316,6 @@
         "linkedGroup": "Linked Pro group (optional)",
         "noGroup": "None (standalone)",
         "linkedGroupHint": "Captured actions and decisions automatically tag this group.",
-        "delete": "Delete",
-        "cancel": "Cancel",
         "save": "Save"
       },
       "defaults": {
@@ -1443,7 +1423,6 @@
         "noGroup": "None",
         "unknownGroup": "A group that is no longer there",
         "remove": "Remove the plan",
-        "cancel": "Cancel",
         "save": "Save"
       },
       "close": {
@@ -1491,7 +1470,6 @@
       "stops": "Stopped",
       "addStop": "Add what the group stops doing",
       "noStops": "Nothing stopped.",
-      "close": "Close",
       "closeAria": "Close: {{text}}",
       "closed": "Closed: {{text}}",
       "undo": "Undo"
@@ -1586,7 +1564,6 @@
         "addQuestion": "Add a question",
         "noQuestions": "No open questions.",
         "answered": "Answered: {{text}}",
-        "add": "Add",
         "makeAction": "Make an action: {{text}}"
       },
       "dialog": {
@@ -1607,7 +1584,6 @@
         "language": "Language of copied text",
         "languageDefault": "The default (Settings, Pro)",
         "unmark": "No longer a group",
-        "cancel": "Cancel",
         "save": "Save"
       },
       "withoutOwner": "Without an owner",
@@ -1674,7 +1650,6 @@
         "missing": "This session has no recap.",
         "note": "Copy it into a mail or a chat. Copying marks the actions in it as sent.",
         "later": "Later",
-        "copy": "Copy",
         "copyMarkdown": "Copy as Markdown",
         "copied_one": "Recap copied; {{count}} action marked as sent",
         "copied_other": "Recap copied; {{count}} actions marked as sent",
@@ -1686,16 +1661,12 @@
       "language": "Language",
       "loading": "Reading the week...",
       "hint": "Counts and lines per group, never a score. Copying records the day, so the next note starts after it.",
-      "close": "Close",
-      "copy": "Copy",
       "copyMarkdown": "Copy as Markdown",
       "copied": "Weekly note copied",
       "undo": "Undo"
     },
     "common": {
-      "cancel": "Cancel",
       "save": "Save",
-      "close": "Close",
       "someone": "Someone",
       "noOne": "No one"
     },
@@ -1729,7 +1700,6 @@
       "empty": "Nothing recorded this quarter. Value notes, decisions and verdicts show here.",
       "growth": "Growth (only in the copy)",
       "growthPlaceholder": "One thing you learned or got better at",
-      "copy": "Copy",
       "print": "Print"
     },
     "import": {
@@ -1779,7 +1749,6 @@
       "taskFallback": "Task {{id}}",
       "addCount_one": "Add {{count}} item",
       "addCount_other": "Add {{count}} items",
-      "add": "Add",
       "problems": {
         "notDocument": "The text is not a vicu-import/1 document.",
         "noFormat": "No format given; read as vicu-import/1.",
@@ -1835,7 +1804,6 @@
       "someone": "Someone",
       "earlier": "Earlier",
       "later": "Later",
-      "remove": "Remove",
       "addPerson": "Add a person",
       "meets": "Meets",
       "rhythm": {
@@ -2001,8 +1969,7 @@
       "you": "You:",
       "person": "{{name}}:",
       "quoted": "“{{words}}”",
-      "added": "Added",
-      "add": "Add"
+      "added": "Added"
     },
     "recap": {
       "copiedSent_one": "Recap copied; {{count}} marked as sent",
@@ -2013,8 +1980,7 @@
       "to": "to",
       "whatIOwe": "What I owe",
       "theirWords": "Their words",
-      "people": "People",
-      "copy": "Copy"
+      "people": "People"
     },
     "repeat": {
       "badge": "PRO",
@@ -2256,7 +2222,6 @@
       "decision": "Decision",
       "onAgendaMessage": "On the sponsor agenda",
       "putOnAgenda": "Put on the agenda",
-      "copy": "Copy",
       "copiedShort": "Copied",
       "resolved": "Resolved",
       "dismissedMessage": "Dismissed",
@@ -2291,7 +2256,6 @@
       "theyPromise": "{{name}} promises...",
       "newPromise": "New promise",
       "mine": "Mine",
-      "add": "Add",
       "keys": "Enter: next. S: skip. A: absent. On a promise: keys 1 to 6 give the verdict.",
       "everyone": "Everyone had a turn. End the meeting to write the recap."
     },
@@ -2982,7 +2946,6 @@
       "needsDictation": "This needs the assistant’s dictation: choose a provider and turn on Smart dictation in Settings, Assistant.",
       "intro": "Paste or type notes, an email or a list. The text is sent to your model, which suggests tasks you can check before they are added.",
       "textLabel": "Text to make tasks from",
-      "cancel": "Cancel",
       "submit": "Make tasks"
     },
     "undo": "Undo",
@@ -3133,10 +3096,6 @@
       "fieldPlace": "place",
       "fieldSubtasks": "subtasks",
       "priorityNone": "No priority",
-      "priorityLow": "Low",
-      "priorityMedium": "Medium",
-      "priorityHigh": "High",
-      "priorityUrgent": "Urgent",
       "nothing": "nothing",
       "needsConnection": "New projects need a connection. Add again once you are online.",
       "projectNotCreated": "The project “{{title}}” could not be created, so nothing was added. {{message}}",
@@ -3160,7 +3119,6 @@
       "addedProjectsAndTasks": "Added {{projects}} and {{tasks}}",
       "dialogBrainDump": "Brain dump",
       "dialogDictated": "Dictated tasks",
-      "close": "Close",
       "pauseHint": "Pause and the tasks appear as cards; keep talking to add more or change them.",
       "micHint": "Turn on the microphone to say your tasks.",
       "noTasksFound": "The model found no tasks in what you said.",
@@ -3169,10 +3127,8 @@
       "discard": "Discard",
       "edit": "Edit",
       "addAsOne": "Add as one task",
-      "retry": "Retry",
       "backToDumpTitle": "Stop organizing and go back to the dump",
       "backToDump": "Back to the dump",
-      "cancel": "Cancel",
       "organize": "Organize",
       "done": "Done",
       "adding": "Adding…",
@@ -3196,7 +3152,6 @@
       "inbox": "Inbox",
       "newProjects": "New projects",
       "newProjectOption": "{{name}} (new)",
-      "priority": "Priority",
       "newLabel": "(new)",
       "removeLabel": "Remove label {{title}}",
       "addLabel": "Add a label",
@@ -3259,9 +3214,7 @@
       "shortcutOrEnter": "{{shortcut}} or Enter to add · Esc to cancel",
       "enterToAdd": "Enter to add · Esc to cancel",
       "releaseToAdd": "Release to add · Esc to cancel",
-      "letGoToAdd": "Let go to add · Esc to cancel",
-      "cancel": "Cancel",
-      "add": "Add"
+      "letGoToAdd": "Let go to add · Esc to cancel"
     },
     "messages": {
       "unavailable": "Voice input is not available on this system",
@@ -3452,7 +3405,6 @@
       "askAgain": "Ask again",
       "focusBlock": "Focus block · {{length}}",
       "added": "Added",
-      "add": "Add",
       "focusNote": "For the work that moves your top initiatives: {{tasks}}",
       "nothingYet": "Nothing yet.",
       "suggested": "Suggested",
@@ -3612,7 +3564,6 @@
       "namePlaceholder": "Work",
       "whereToFind": "Where to find the secret link",
       "linkWarning": "Anyone with the link can read the calendar. For a work calendar, add it only if your organisation allows publishing it, and prefer a free/busy share.",
-      "cancel": "Cancel",
       "reading": "Reading...",
       "provider": "Provider",
       "serverAddress": "Server address",
@@ -3630,7 +3581,6 @@
       "adminNote": "An administrator of your Microsoft 365 organisation can allow it for everyone.",
       "adminPage": "The page for your IT team",
       "usingOwn": "Using your own client <id>{{clientId}}</id>",
-      "remove": "Remove",
       "clientId": "Client id",
       "clientSecret": "Client secret",
       "registerMicrosoft": "A Microsoft Entra app registration with the \"Mobile and desktop applications\" platform, redirect URI http://localhost.",
@@ -3724,7 +3674,6 @@
     }
   },
   "setup": {
-    "loginFailed": "Login failed unexpectedly. Please try again.",
     "welcome": "Welcome to Vicu",
     "intro": {
       "url": "Enter your Vikunja server URL to get started.",
@@ -3744,29 +3693,11 @@
     "retry": "Try again",
     "continue": "Continue",
     "noAccount": "Don't have an account? <signUp>Sign up</signUp>",
-    "waitingForSignIn": "Waiting for sign-in...",
-    "signInWith": "Sign in with {{provider}}",
-    "passkeyBrowser": "Uses a passkey? Sign in through your browser",
     "or": "or",
     "signInWithPassword": "Sign in with username & password",
     "useApiToken": "Use API Token instead",
-    "back": "Back",
     "provider": "Provider",
-    "twoFactorCode": "Two-Factor Code",
     "totpHintSso": "Enter the 6-digit code from your authenticator app. Vikunja requires a fresh SSO authorization after the challenge.",
-    "totpHint": "Enter the 6-digit code from your authenticator app.",
-    "continueWithSso": "Continue with SSO",
-    "cancel": "Cancel",
-    "usernameOrEmail": "Username or Email",
-    "usernamePlaceholder": "Enter your username or email",
-    "password": "Password",
-    "passwordPlaceholder": "Enter your password",
-    "hide": "Hide",
-    "show": "Show",
-    "signingIn": "Signing in...",
-    "signIn": "Sign In",
-    "verifying": "Verifying...",
-    "verify": "Verify",
     "apiToken": "API Token",
     "apiTokenPlaceholder": "Enter your API token",
     "testing": "Testing...",
@@ -3786,9 +3717,7 @@
       "addressUnnamed": "Your browser returns to Vicu at the address below. Add it once as a redirect URL (callback URL) of the Vikunja client in your identity provider:",
       "copyLabel": "Copy the redirect URL",
       "copied": "Copied",
-      "copy": "Copy",
       "waiting": "Finish signing in in your browser. Vicu continues once you're done.",
-      "cancel": "Cancel",
       "continue": "Continue in browser"
     }
   },
@@ -3802,7 +3731,6 @@
       "saturday": "S",
       "sunday": "S"
     },
-    "close": "Close",
     "editor": {
       "editTitle": "Edit routine",
       "newTitle": "New routine",
@@ -3831,7 +3759,6 @@
       "followUp15": "15 min",
       "followUp30": "30 min",
       "followUp60": "1 hour",
-      "cancel": "Cancel",
       "saving": "Saving...",
       "saveChanges": "Save changes",
       "create": "Create routine"
@@ -3971,30 +3898,11 @@
     }
   },
   "reauth": {
-    "loginFailed": "Login failed unexpectedly. Please try again.",
     "title": "Session Expired",
     "intro": "Please sign in again to continue.",
-    "waitingForSignIn": "Waiting for sign-in...",
-    "signInWith": "Sign in with {{provider}}",
     "signInWithSso": "Sign in with SSO",
-    "passkeyBrowser": "Uses a passkey? Sign in through your browser",
     "useWindow": "Sign in in Vicu's window instead",
-    "twoFactorCode": "Two-Factor Code",
     "totpHintSso": "Enter the 6-digit code from your authenticator app, then complete SSO once more.",
-    "totpHint": "Enter the 6-digit code from your authenticator app.",
-    "continueWithSso": "Continue with SSO",
-    "cancel": "Cancel",
-    "back": "Back",
-    "usernameOrEmail": "Username or Email",
-    "usernamePlaceholder": "Enter your username or email",
-    "password": "Password",
-    "passwordPlaceholder": "Enter your password",
-    "hide": "Hide",
-    "show": "Show",
-    "signingIn": "Signing in...",
-    "signIn": "Sign In",
-    "verifying": "Verifying...",
-    "verify": "Verify",
     "differentAccount": "Use a different account"
   },
   "weeklyReview": {
@@ -4013,7 +3921,6 @@
     "title": "Weekly review",
     "doneForWeek": "Done for this week",
     "nothingChanged": "Nothing was changed in the sessions.",
-    "close": "Close",
     "next": "Next: {{title}}",
     "finish": "Finish",
     "loading": "Loading your tasks…",
@@ -4062,7 +3969,6 @@
       "exclude": "Exclude from review",
       "cadenceLabel": "Cadence in days (blank = default)",
       "save": "Save",
-      "cancel": "Cancel",
       "loading": "Loading…",
       "noOpenTasks": "No open tasks.",
       "addTask": "Add task",
@@ -4198,9 +4104,7 @@
     "project": "Project",
     "title": "Title",
     "complete": "Complete",
-    "delete": "Delete",
     "suggested": "Suggested",
-    "close": "Close",
     "sort": {
       "titles": {
         "inbox": "Sort the Inbox",
@@ -4254,7 +4158,6 @@
       "noOpenTask": "No open task yet.",
       "newTaskFor": "A new task for {{title}}",
       "newTaskPlaceholder": "Or name a new task",
-      "add": "Add",
       "changedAsSuggested": "Changed as suggested",
       "useSuggestion": "Use suggestion",
       "movedTo": "Moved to {{path}}"
@@ -4342,10 +4245,6 @@
       "saveAsTemplate": "Save as template",
       "deleteTask_one": "Delete task",
       "deleteTask_other": "Delete tasks"
-    },
-    "common": {
-      "close": "Close",
-      "retry": "Retry"
     },
     "viewer": {
       "position": "{{current}} of {{total}}",
@@ -4490,7 +4389,6 @@
     },
     "attachments": {
       "removeNamed": "Remove {{name}}",
-      "remove": "Remove",
       "uploadingNamed": "Uploading {{name}}",
       "title": "Attachments",
       "view": "View",
@@ -4520,8 +4418,6 @@
       "customTitle": "Custom repeat",
       "presets": "Presets",
       "dontRepeat": "Don't repeat",
-      "remove": "Remove",
-      "cancel": "Cancel",
       "save": "Save",
       "repeatEvery": "Repeat every",
       "decreaseInterval": "Decrease interval",
@@ -4631,7 +4527,6 @@
       "tag": "Tag",
       "assign": "Assign",
       "inspector": "Inspector",
-      "delete": "Delete",
       "clear": "Clear selection",
       "clearEsc": "Clear selection (Esc)"
     },
@@ -4665,7 +4560,6 @@
       "schedule": "Schedule",
       "scheduleDate": "Schedule date",
       "date": "Date",
-      "priority": "Priority",
       "labels": "Labels",
       "addLabel": "Add label",
       "label": "Label",
@@ -4723,7 +4617,6 @@
       "addTask": "Add task to section",
       "menu": "Section menu",
       "rename": "Rename",
-      "delete": "Delete",
       "moveToUnsectioned": "Move to unsectioned"
     },
     "calendar": {
@@ -4745,7 +4638,6 @@
       "start": "Start",
       "reminder": "Reminder",
       "estimate": "Estimate",
-      "priority": "Priority",
       "flag": "Flag",
       "tasks": "Tasks",
       "sortTipInOrder": "Click to sort. Columns you click next sort after it; a third click stops sorting by a column.",
@@ -4756,7 +4648,6 @@
       "edit": "Edit template",
       "editOrRemove": "Edit or remove {{title}}",
       "editItem": "Edit",
-      "remove": "Remove",
       "title": "Templates",
       "subtaskCount_one": "{{count}} subtask",
       "subtaskCount_other": "{{count}} subtasks"
@@ -4775,7 +4666,6 @@
       "completeTasksSubtasks": "Complete {{tasks}} tasks and {{subtasks}} unfinished subtasks?",
       "completeAll": "Complete all",
       "selectionHasParent": "This selection includes a parent task. Open that parent to choose whether its subtasks should be deleted or kept.",
-      "close": "Close",
       "deleteTasks_one": "Delete {{count}} task? This cannot be undone.",
       "deleteTasks_other": "Delete {{count}} tasks? This cannot be undone.",
       "deleteTask": "Delete this task? This cannot be undone.",
@@ -4803,7 +4693,6 @@
   "composer": {
     "date": "Date",
     "project": "Project",
-    "priority": "Priority",
     "templateReminders": "A template keeps only reminders that count from its due date.",
     "personNotMade": "{{name}} could not be made a person ({{error}}), so the name stays in the title.",
     "savedOfflineNoReminder": "Saved offline, so no reminder at {{place}}: add it once the task has synced.",
@@ -4832,18 +4721,12 @@
     "fileCount_other": "{{count}} files",
     "template": "Template",
     "removeFile": "Remove {{name}}",
-    "retry": "Retry",
     "detailsNotSaved": "Some task details still could not be saved.",
     "labelsFailed": "Task created, but some labels or attachments failed. Retry will not create another task.",
     "detailsFailed": "Task created, but some details failed. Retry will not create another task.",
     "createFailed": "Could not create task",
     "noSuchProject": "{{project}} (no such project)",
     "chip": {
-      "priorityLow": "Low",
-      "priorityMedium": "Medium",
-      "priorityHigh": "High",
-      "priorityUrgent": "Urgent",
-      "priorityDoNow": "Do now",
       "everyDay": "Every day",
       "everyWeek": "Every week",
       "everyMonth": "Every month",
@@ -4899,8 +4782,6 @@
       "url": "URL",
       "enterUrl": "Enter a URL",
       "badScheme": "Use an http://, https://, or mailto: link.",
-      "cancel": "Cancel",
-      "remove": "Remove",
       "apply": "Apply"
     }
   },
@@ -4915,10 +4796,6 @@
       "all": "All",
       "open": "Open",
       "completed": "Completed",
-      "low": "Low",
-      "medium": "Medium",
-      "high": "High",
-      "urgent": "Urgent",
       "doNow": "Do now",
       "clearNamed": "Clear {{name}} filter",
       "dateRange": "{{from}} to {{to}}",
@@ -4933,8 +4810,7 @@
       "to": "To",
       "status": "Status",
       "labels": "Labels",
-      "noLabelsYet": "No labels yet",
-      "priority": "Priority"
+      "noLabelsYet": "No labels yet"
     }
   },
   "customLists": {
@@ -4945,7 +4821,6 @@
       "created": "Created",
       "updated": "Updated",
       "doneAt": "Completed",
-      "priority": "Priority",
       "percentDone": "Progress",
       "title": "Title",
       "done": "Done",
@@ -4991,14 +4866,8 @@
       "reminderAny": "Any task",
       "reminderHas": "Has a reminder",
       "reminderNone": "No reminder",
-      "priorityNone": "None",
-      "priorityLow": "Low",
-      "priorityMedium": "Medium",
-      "priorityHigh": "High",
-      "priorityUrgent": "Urgent",
       "editTitle": "Edit List",
       "newTitle": "New List",
-      "close": "Close",
       "importedFromView": "Imported from a Vikunja project view. Changes here stay in Vicu and won't update the view on your server.",
       "importedFromFilter": "Imported from a Vikunja saved filter. Changes here stay in Vicu and won't update the saved filter on your server.",
       "name": "Name",
@@ -5031,7 +4900,6 @@
       "addTasksTo": "Add tasks to",
       "inbox": "Inbox",
       "unavailableProject": "Unavailable project (uses Inbox)",
-      "priority": "Priority",
       "priorityAny": "Priority (any)",
       "labels": "Labels",
       "labelsAny": "Labels (any)",
@@ -5047,7 +4915,6 @@
       "includeDone": "Include completed tasks",
       "excludeSubtasks": "Exclude subtasks",
       "includeTodayAll": "Include tasks due today from all projects",
-      "cancel": "Cancel",
       "save": "Save",
       "create": "Create"
     },
@@ -5117,7 +4984,6 @@
       "readOnly": "You can read comments in this project.",
       "edit": "Edit comment",
       "delete": "Delete comment",
-      "cancel": "Cancel",
       "save": "Save",
       "waitingToSync": "Waiting to sync",
       "edited": "edited",
@@ -5154,7 +5020,6 @@
       "noAccess": "{{name}} no longer has access",
       "hasAccessAgain": "{{name}} has access again",
       "title": "Share “{{title}}”",
-      "close": "Close",
       "intro": "People you add see every task in this project. Assignees and comments appear on its tasks once it is shared. Your other projects stay private.",
       "inboxWarning": "This is your Inbox, which also holds Vicu’s own synced settings and lists: the people you share it with can read and change them.",
       "username": "Username",
@@ -5182,7 +5047,6 @@
       "newCategory": "New category",
       "actions": "{{title}} actions",
       "restore": "Restore",
-      "delete": "Delete",
       "rename": "Rename",
       "edit": "Edit",
       "share": "Share",
@@ -5206,7 +5070,6 @@
       "editProject": "Edit Project",
       "newSubproject": "New Subproject",
       "newProject": "New Project",
-      "close": "Close",
       "name": "Name",
       "namePlaceholder": "Project name",
       "parent": "Parent project",
@@ -5218,7 +5081,6 @@
       "iconFolder": "Folder",
       "iconNone": "None",
       "iconNote": "With None the name starts where the icon would be, for a name that begins with an emoji.",
-      "cancel": "Cancel",
       "saving": "Saving…",
       "save": "Save",
       "create": "Create"
@@ -5228,13 +5090,11 @@
       "every": "Review every (days)",
       "help": "Leave empty to use the default of {{days}} days.",
       "invalid": "Enter a number from 1 to 365.",
-      "cancel": "Cancel",
       "save": "Save"
     },
     "categoryDialog": {
       "name": "Name",
       "enterName": "Enter a name",
-      "cancel": "Cancel",
       "rename": "Rename category",
       "new": "New category",
       "save": "Save",
@@ -5320,7 +5180,6 @@
         "tokenPermission": "Your API token is not allowed to make this change.",
         "noWriteAccess": "You no longer have write access to this project, so the server refused this change."
       },
-      "retry": "Retry",
       "discard": "Discard",
       "serverSaid": "Server said: {{error}}",
       "failedAction": "{{action}}: {{error}}",
@@ -5333,7 +5192,6 @@
       "confirmDiscardWaiting_one": "Discard {{count}} waiting change? They will not be sent.",
       "confirmDiscardWaiting_other": "Discard {{count}} waiting changes? They will not be sent.",
       "title": "Sync status",
-      "close": "Close",
       "signInAgainTitle": "Sign in again to sync your changes",
       "sessionExpired": "Your session has expired.",
       "signInAgainNote": "{{reason}} Waiting changes are kept and are sent once you are signed in.",
@@ -5434,12 +5292,10 @@
     "dialog": {
       "edit": "Edit Label",
       "new": "New Label",
-      "close": "Close",
       "name": "Name",
       "namePlaceholder": "Label name",
       "color": "Color",
       "clear": "Clear",
-      "cancel": "Cancel",
       "save": "Save",
       "create": "Create"
     },
@@ -5450,7 +5306,6 @@
       "putOnHold": "Put on hold",
       "notPerson": "Not a person",
       "isPerson": "This is a person",
-      "delete": "Delete",
       "confirmDelete": "Delete this label? It will be removed from all tasks. This cannot be undone."
     }
   },
@@ -5463,13 +5318,10 @@
     "window": {
       "minimize": "Minimize",
       "restore": "Restore",
-      "maximize": "Maximize",
-      "close": "Close"
+      "maximize": "Maximize"
     },
     "confirm": {
-      "delete": "Delete",
-      "label": "Confirm {{action}}",
-      "cancel": "Cancel"
+      "label": "Confirm {{action}}"
     },
     "loading": "Loading {{title}}",
     "toastDismiss": "Dismiss",
@@ -5488,8 +5340,7 @@
       "newList": "New list",
       "customLists": "Custom lists",
       "none": "No custom lists yet",
-      "edit": "Edit",
-      "delete": "Delete"
+      "edit": "Edit"
     },
     "pro": {
       "standardWork": "Standard Work",
@@ -5579,7 +5430,6 @@
     "keepSubtasksQuestion_other": "Keep the subtasks as standalone tasks and delete only the parent?",
     "keepSubtasks": "Keep subtasks",
     "selectionHasParent": "This selection includes a parent task. Open that parent to choose whether its subtasks should be deleted or kept.",
-    "close": "Close",
     "deleteManyQuestion_one": "Delete {{count}} task? This cannot be undone.",
     "deleteManyQuestion_other": "Delete {{count}} tasks? This cannot be undone.",
     "deleteOneQuestion": "Delete this task? This cannot be undone.",
@@ -5666,5 +5516,34 @@
     "commentsNew_one": "{{count}} comment, new",
     "commentsNew_other": "{{count}} comments, new",
     "couldNotReadUser": "Could not read the signed-in user"
+  },
+  "common": {
+    "copy": "Copy",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "close": "Close",
+    "add": "Add",
+    "retry": "Retry"
+  },
+  "auth": {
+    "loginFailed": "Login failed unexpectedly. Please try again.",
+    "waitingForSignIn": "Waiting for sign-in...",
+    "signInWith": "Sign in with {{provider}}",
+    "passkeyBrowser": "Uses a passkey? Sign in through your browser",
+    "back": "Back",
+    "twoFactorCode": "Two-Factor Code",
+    "totpHint": "Enter the 6-digit code from your authenticator app.",
+    "continueWithSso": "Continue with SSO",
+    "usernameOrEmail": "Username or Email",
+    "usernamePlaceholder": "Enter your username or email",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "hide": "Hide",
+    "show": "Show",
+    "signingIn": "Signing in...",
+    "signIn": "Sign In",
+    "verifying": "Verifying...",
+    "verify": "Verify"
   }
 }

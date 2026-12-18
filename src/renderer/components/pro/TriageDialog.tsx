@@ -124,7 +124,7 @@ export function TriageDialog({ task, onClose }: { task: Task; onClose: () => voi
       )}
       <p className="mt-3 rounded-control bg-bg-hover p-2 text-meta text-text" data-pro-triage-reply>{reply()}</p>
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('pro.common.cancel')}</button>
+        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('common.cancel')}</button>
         <button type="button" disabled={!canApply} className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent disabled:opacity-40" onClick={() => void apply()}>{t('pro.triage.apply')}</button>
       </div>
     </Dialog>

@@ -57,7 +57,7 @@ export function MeetingDialog({ meeting, id, onClose }: { meeting?: MeetingValue
             <span className="min-w-0 flex-1 truncate">{people.get(personId)?.title ?? t('pro.meeting.someone')}</span>
             <button type="button" aria-label={t('pro.meeting.earlier')} disabled={index === 0} onClick={() => move(index, -1)} className="rounded-control p-0.5 hover:bg-bg-hover disabled:opacity-30"><ArrowUp className="h-3 w-3" /></button>
             <button type="button" aria-label={t('pro.meeting.later')} disabled={index === order.length - 1} onClick={() => move(index, 1)} className="rounded-control p-0.5 hover:bg-bg-hover disabled:opacity-30"><ArrowDown className="h-3 w-3" /></button>
-            <button type="button" aria-label={t('pro.meeting.remove')} onClick={() => setOrder(order.filter((entry) => entry !== personId))} className="rounded-control p-0.5 hover:bg-bg-hover"><X className="h-3 w-3" /></button>
+            <button type="button" aria-label={t('common.remove')} onClick={() => setOrder(order.filter((entry) => entry !== personId))} className="rounded-control p-0.5 hover:bg-bg-hover"><X className="h-3 w-3" /></button>
           </li>
         ))}
       </ul>
@@ -93,7 +93,7 @@ export function MeetingDialog({ meeting, id, onClose }: { meeting?: MeetingValue
         </select>
       </label>
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('pro.common.cancel')}</button>
+        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('common.cancel')}</button>
         <button type="button" disabled={!name.trim() || order.length === 0} className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent disabled:opacity-40" onClick={save}>{t('pro.common.save')}</button>
       </div>
     </Dialog>

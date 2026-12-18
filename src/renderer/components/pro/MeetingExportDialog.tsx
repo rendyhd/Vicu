@@ -238,7 +238,7 @@ export function MeetingExportDialog({
           </Button>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="quiet" onClick={onClose}>{t('pro.leadershipMeetings.dialog.cancel')}</Button>
+          <Button variant="quiet" onClick={onClose}>{t('common.cancel')}</Button>
           <Button variant="primary" onClick={() => void copy()}>
             <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden />
             {format === 'markdown'

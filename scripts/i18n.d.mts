@@ -2,6 +2,7 @@
 export const ROOT: string
 export const SOURCE_LANGUAGE: string
 export const BASELINE_FILE: string
+export const MOVES_FILE: string
 
 export type CatalogTree = { [key: string]: unknown }
 
@@ -13,9 +14,16 @@ export function pluralForms(tag: string): string[]
 export function readJson(path: string): CatalogTree
 export function catalogLanguages(root?: string): string[]
 export function checkSource(source: unknown): string[]
-export function checkTranslation(tag: string, translation: unknown, source: unknown): string[]
+export function checkTranslation(tag: string, translation: unknown, source: unknown, moves?: Map<string, string>): string[]
 export function checkCatalogs(root?: string): string[]
-export function catalogStatus(root?: string): Array<{ tag: string; translated: number; total: number; missing: string[] }>
+export function catalogStatus(root?: string): Array<{ tag: string; translated: number; total: number; missing: string[]; fillable?: number; differ?: number }>
+export function readMoves(root?: string): Map<string, string>
+export function catalogJson(tree: unknown): string
+export function applyMoves(tree: CatalogTree, moves: Map<string, string>): string[]
+export function fillSameEnglish(
+  translation: CatalogTree,
+  source: unknown,
+): { filled: string[]; differ: Array<{ english: string; wordings: string[]; keys: string[] }> }
 export function unusedKeys(root?: string): string[]
 
 export interface HardcodedText {

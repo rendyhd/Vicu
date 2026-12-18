@@ -27,11 +27,11 @@ export const TABLE_HEADERS: Record<TableColumn, TranslationKey> = {
   start: 'task.table.start',
   reminder: 'task.table.reminder',
   estimate: 'task.table.estimate',
-  priority: 'task.table.priority',
+  priority: 'task.priority.label',
   flag: 'task.table.flag',
 }
 
-const PRIORITY: ReadonlyArray<TranslationKey | ''> = ['', 'composer.chip.priorityLow', 'composer.chip.priorityMedium', 'composer.chip.priorityHigh', 'composer.chip.priorityUrgent', 'composer.chip.priorityDoNow']
+const PRIORITY: ReadonlyArray<TranslationKey | ''> = ['', 'task.priority.low', 'task.priority.medium', 'task.priority.high', 'task.priority.urgent', 'task.priority.doNow']
 
 /**
  * The task table (plan 7.7.2): a list's tasks in sortable columns. Columns sort in the order their

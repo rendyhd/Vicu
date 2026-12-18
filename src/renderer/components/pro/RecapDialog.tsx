@@ -108,9 +108,9 @@ export function RecapDialog({ onClose, personId, round }: RecapDialogProps) {
         {recap.text}
       </pre>
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('pro.common.cancel')}</button>
+        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('common.cancel')}</button>
         <button type="button" className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent" onClick={() => void copy()} data-pro-recap-copy>
-          {t('pro.recap.copy')}
+          {t('common.copy')}
         </button>
       </div>
     </Dialog>

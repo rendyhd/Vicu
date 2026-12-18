@@ -19,7 +19,7 @@ const DATE_CHOICES: Array<[SearchDate, TranslationKey]> = [
   ['no_due_date', 'search.filters.noDate'],
 ]
 const STATUS_CHOICES: Array<[SearchStatus, TranslationKey]> = [['all', 'search.filters.all'], ['open', 'search.filters.open'], ['done', 'search.filters.completed']]
-const PRIORITY_CHOICES: Array<[number, TranslationKey]> = [[1, 'search.filters.low'], [2, 'search.filters.medium'], [3, 'search.filters.high'], [4, 'search.filters.urgent'], [5, 'search.filters.doNow']]
+const PRIORITY_CHOICES: Array<[number, TranslationKey]> = [[1, 'task.priority.low'], [2, 'task.priority.medium'], [3, 'task.priority.high'], [4, 'task.priority.urgent'], [5, 'search.filters.doNow']]
 
 interface FilterButtonProps {
   name: string
@@ -144,7 +144,7 @@ export function SearchFilterBar({ filters, onChange }: { filters: SearchFilters;
         )}
       </FilterButton>
 
-      <FilterButton name={t('search.filters.priority')} value={priorityText} onClear={() => onChange({ ...filters, priorities: [] })}>
+      <FilterButton name={t('task.priority.label')} value={priorityText} onClear={() => onChange({ ...filters, priorities: [] })}>
         {() => PRIORITY_CHOICES.map(([value, label]) => (
           <label key={value} className={cn(ROW, 'cursor-pointer')}>
             <input type="checkbox" checked={priorities.includes(value)} onChange={() => onChange({ ...filters, priorities: toggle(priorities, value) })} />

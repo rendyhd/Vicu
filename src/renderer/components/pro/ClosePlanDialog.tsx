@@ -99,7 +99,7 @@ export function ClosePlanDialog({ project, plan, data, onClose }: ClosePlanDialo
       )}
       {problem && <p className="mb-3 text-meta text-danger" role="alert">{problem}</p>}
       <div className="flex items-center justify-end gap-2">
-        <Button variant="quiet" onClick={onClose}>{t('pro.plan.dialog.cancel')}</Button>
+        <Button variant="quiet" onClick={onClose}>{t('common.cancel')}</Button>
         <Button variant="primary" disabled={busy || (carry && moveCount > 0 && !name.trim())} onClick={() => void submit()} data-pro-plan-close-confirm>
           {t('pro.plan.close.confirm')}
         </Button>

@@ -342,7 +342,7 @@ export function StandardWorkView() {
                         className="flex-1 rounded-control border border-border bg-bg-page px-2.5 py-1 text-meta text-text focus:border-accent-blue focus:outline-none"
                       />
                       <Button variant="primary" onClick={() => void submitPdca(item.id)} disabled={!pdcaDraft.trim()}>
-                        {t('pro.standardWork.add')}
+                        {t('common.add')}
                       </Button>
                     </div>
                   )}

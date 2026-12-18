@@ -526,7 +526,7 @@ export function LeadershipMeetingView() {
                                     }}
                                     className="text-danger hover:underline"
                                   >
-                                    {t('pro.leadershipMeetings.remove')}
+                                    {t('common.remove')}
                                   </button>
                                 </>
                               )}
@@ -565,14 +565,14 @@ export function LeadershipMeetingView() {
                         <option value="fyi">{t('pro.leadershipMeetings.kind.fyi')}</option>
                       </select>
                       <Button variant="primary" onClick={() => void submitNewTopic(chapter.id)} disabled={!newTopicTitle.trim()}>
-                        {t('pro.standardWork.add')}
+                        {t('common.add')}
                       </Button>
                       <button
                         type="button"
                         onClick={() => setAddingTopicChId(null)}
                         className="px-2 py-1 text-meta text-text-secondary hover:text-text"
                       >
-                        {t('pro.leadershipMeetings.dialog.cancel')}
+                        {t('common.cancel')}
                       </button>
                     </div>
                   ) : (
@@ -672,11 +672,11 @@ export function LeadershipMeetingView() {
                             </span>
                             <button
                               type="button"
-                              aria-label={t('pro.leadershipMeetings.remove')}
+                              aria-label={t('common.remove')}
                               onClick={() => void view.removeDecision(decision.id)}
                               className="text-caption text-text-secondary opacity-0 hover:text-danger group-hover:opacity-100"
                             >
-                              {t('pro.leadershipMeetings.remove')}
+                              {t('common.remove')}
                             </button>
                           </div>
                         ))}
@@ -693,11 +693,11 @@ export function LeadershipMeetingView() {
                               {action.due && <span className="tabular-nums">{action.due}</span>}
                               <button
                                 type="button"
-                                aria-label={t('pro.leadershipMeetings.remove')}
+                                aria-label={t('common.remove')}
                                 onClick={() => void view.removeAction(action.id)}
                                 className="opacity-0 hover:text-danger group-hover:opacity-100"
                               >
-                                {t('pro.leadershipMeetings.remove')}
+                                {t('common.remove')}
                               </button>
                             </div>
                           </div>
@@ -766,7 +766,7 @@ export function LeadershipMeetingView() {
                           onClick={() => removeStandingTopic(chapter.id, item.id)}
                           className="text-caption text-text-secondary hover:text-danger"
                         >
-                          {t('pro.leadershipMeetings.remove')}
+                          {t('common.remove')}
                         </button>
                       </div>
                     ))}
@@ -800,7 +800,7 @@ export function LeadershipMeetingView() {
                       onClick={() => addStandingTopic(chapter.id)}
                       disabled={!(standingDrafts[chapter.id] ?? '').trim()}
                     >
-                      {t('pro.standardWork.add')}
+                      {t('common.add')}
                     </Button>
                   </div>
                 </section>
@@ -910,7 +910,7 @@ export function LeadershipMeetingView() {
                 className={cn(INPUT, 'flex-1')}
               />
               <Button variant="primary" onClick={() => void submitCapture()} disabled={capturing || !captureInput.trim()}>
-                {t('pro.standardWork.add')}
+                {t('common.add')}
               </Button>
             </div>
           </div>

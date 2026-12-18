@@ -44,7 +44,6 @@
     "undo": "撤销",
     "redo": "重做",
     "cut": "剪切",
-    "copy": "复制",
     "paste": "粘贴",
     "pasteAndMatchStyle": "粘贴并匹配样式",
     "selectAll": "全选",
@@ -169,7 +168,6 @@
         "devNotice": "<notice>开发版提示：</notice> 下方的命令指向未打包的源码目录，仅在当前开发会话中有效。如需长期使用快捷键，请改用已安装的 AppImage。",
         "entryCommand": "快速录入命令：",
         "viewCommand": "快速查看命令：",
-        "copy": "复制",
         "copied": "已复制"
       },
       "entry": {
@@ -183,7 +181,6 @@
         },
         "secondary": {
           "label": "次要项目（按住修饰键 + 方向键切换）",
-          "remove": "移除",
           "archivedHidden_other": "已归档的 {{count}} 个项目已从项目切换列表中隐藏。",
           "addAria": "将一个项目加入切换列表",
           "addPlaceholder": "添加项目…"
@@ -346,8 +343,6 @@
     "assistant": {
       "testFailed": "测试失败。",
       "address": "API 地址",
-      "remove": "移除",
-      "cancel": "取消",
       "cleartext": "此地址未加密（http）且不在本地网络内：你的密钥和发送的内容可能被中途读取。请使用 https。",
       "languages": {
         "auto": "逐句自动识别",
@@ -486,7 +481,6 @@
         "downloading": "正在下载 {{percent}}%",
         "pausedAt": "已暂停于 {{percent}}%",
         "deleteLabel": "删除 {{label}}",
-        "delete": "删除",
         "pause": "暂停",
         "resume": "继续",
         "download": "下载",
@@ -670,7 +664,6 @@
       "reset": "重置",
       "order": {
         "manual": "手动",
-        "priority": "优先级",
         "title": "标题",
         "newest": "最新在前",
         "oldest": "最旧在前",
@@ -710,7 +703,6 @@
       "notNow": "暂不",
       "review": "查看",
       "importButton": "导入已保存的筛选器与视图",
-      "close": "关闭",
       "sheetNote": "每一项都会成为 Vicu 中的自定义列表。你对这些列表所做的修改不会影响服务器。",
       "reading": "正在读取已保存的筛选器…",
       "readingViews": "正在读取项目视图…",
@@ -719,7 +711,6 @@
       "filtersHeading": "已保存的筛选器",
       "viewsHeading": "项目视图",
       "noViews": "目前还没有项目有自己的视图。自带筛选或排序设置的视图会显示在这里。",
-      "cancel": "取消",
       "import": "导入",
       "importCount": "导入 {{count}} 项",
       "updateTitle": "要从 Vikunja 更新“{{name}}”吗？",
@@ -960,7 +951,6 @@
   },
   "notes": {
     "pickTitle": "添加笔记",
-    "pickButton": "添加",
     "pickFilter": "笔记、PDF 和图片",
     "title": "从笔记生成任务",
     "intro": "添加文字笔记、PDF 或页面照片。在你读取图片或点击“整理”之前，不会发送任何数据；在你点击“添加”之前，不会添加任何内容。",
@@ -995,7 +985,6 @@
     "unread": "尚未读取",
     "reading": "正在读取…",
     "failed": "无法读取：{{error}}",
-    "retry": "重试",
     "read_other": "读取 {{count}} 张图片",
     "readingProgress": "正在读取 {{done}}/{{total}}…",
     "readBy": "图片由 {{model}} 读取。",
@@ -1009,7 +998,6 @@
     "nothing": "模型在这些笔记中未找到待办事项。",
     "readFirst": "请先读取图片，或将其移除。",
     "discard": "丢弃",
-    "close": "关闭",
     "tooManyPages": "最多 {{count}} 页，其余页面已被忽略。",
     "morePdfPages": "{{name}}：仅添加了前几页。",
     "fileProblem": {
@@ -1049,7 +1037,6 @@
       "pageOnly": "第 {{page}} 页",
       "decisions": "决议",
       "questions": "待定问题",
-      "copy": "复制",
       "copied": "已复制",
       "toLog": "保存到 Pro 日志",
       "backToPages": "返回页面",
@@ -1080,7 +1067,6 @@
       "emptySubtitle": "总结平日管理工作中的最佳实践（如每周项目检查、团队例会、任务跟进等），在实际工作中加以验证，并通过 PDCA 循环持续改进。",
       "edit": "编辑",
       "done": "完成",
-      "add": "添加",
       "todayAll": "全部",
       "flagDeviation": "标记偏差",
       "addPdca": "添加 PDCA 建议",
@@ -1134,8 +1120,6 @@
         "steps": "当前最佳方法（步骤）",
         "addStepPlaceholder": "添加步骤…",
         "removeStep": "移除步骤",
-        "delete": "删除",
-        "cancel": "取消",
         "save": "保存"
       },
       "deviation": {
@@ -1199,7 +1183,6 @@
       "promotedStanding": "已添加到每周模板",
       "carryNextWeek": "顺延到下一周",
       "carriedNextWeek": "已复制到下一周",
-      "remove": "移除",
       "addTopic": "添加议题",
       "newTopicPlaceholder": "议题标题…",
       "capture": {
@@ -1239,8 +1222,6 @@
         "linkedGroup": "关联的 Pro 小组（可选）",
         "noGroup": "无（独立）",
         "linkedGroupHint": "记录的行动和决议会自动加上该小组的标签。",
-        "delete": "删除",
-        "cancel": "取消",
         "save": "保存"
       },
       "defaults": {
@@ -1342,7 +1323,6 @@
         "noGroup": "无",
         "unknownGroup": "原小组已不存在",
         "remove": "移除计划",
-        "cancel": "取消",
         "save": "保存"
       },
       "close": {
@@ -1384,7 +1364,6 @@
       "stops": "已停止",
       "addStop": "添加小组不再做的事",
       "noStops": "没有已停止的事项。",
-      "close": "关闭",
       "closeAria": "关闭：{{text}}",
       "closed": "已关闭：{{text}}",
       "undo": "撤销"
@@ -1475,7 +1454,6 @@
         "addQuestion": "添加待定问题",
         "noQuestions": "暂无待定问题。",
         "answered": "已回答：{{text}}",
-        "add": "添加",
         "makeAction": "设为行动：{{text}}"
       },
       "dialog": {
@@ -1496,7 +1474,6 @@
         "language": "复制文本所用语言",
         "languageDefault": "默认（设置 > Pro）",
         "unmark": "不再作为小组",
-        "cancel": "取消",
         "save": "保存"
       },
       "withoutOwner": "无负责人",
@@ -1562,7 +1539,6 @@
         "missing": "本次会议没有纪要。",
         "note": "将它复制到邮件或聊天中。复制后，其中的行动会被标记为已发送。",
         "later": "稍后",
-        "copy": "复制",
         "copyMarkdown": "复制为 Markdown",
         "copied_other": "会议纪要已复制；{{count}} 项行动已标记为已发送",
         "undo": "撤销"
@@ -1573,16 +1549,12 @@
       "language": "语言",
       "loading": "正在读取本周内容…",
       "hint": "按小组列出数量和条目，不是评分。复制时会记下当天日期，下一份周报从这天之后开始统计。",
-      "close": "关闭",
-      "copy": "复制",
       "copyMarkdown": "复制为 Markdown",
       "copied": "周报已复制",
       "undo": "撤销"
     },
     "common": {
-      "cancel": "取消",
-      "save": "保存",
-      "close": "关闭"
+      "save": "保存"
     },
     "copilot": {
       "copied": "提示词已复制。将回答粘贴到“导入”中。",
@@ -1614,7 +1586,6 @@
       "empty": "本季度没有记录。价值记录、决议和结论会显示在这里。",
       "growth": "个人成长（仅出现在复制内容中）",
       "growthPlaceholder": "你学到或有所进步的一件事",
-      "copy": "复制",
       "print": "打印"
     },
     "import": {
@@ -1661,8 +1632,7 @@
       "addAsPerson": "将 {{name}} 添加为人员",
       "notMentioned": "未提及",
       "taskFallback": "任务 {{id}}",
-      "addCount_other": "添加 {{count}} 项",
-      "add": "添加"
+      "addCount_other": "添加 {{count}} 项"
     },
     "initiative": {
       "nobody": "暂无负责人",
@@ -1696,7 +1666,6 @@
       "someone": "某人",
       "earlier": "上移",
       "later": "下移",
-      "remove": "移除",
       "addPerson": "添加人员",
       "meets": "开会频率",
       "rhythm": {
@@ -1857,8 +1826,7 @@
       "you": "你：",
       "person": "{{name}}：",
       "quoted": "“{{words}}”",
-      "added": "已添加",
-      "add": "添加"
+      "added": "已添加"
     },
     "recap": {
       "copiedSent_other": "沟通纪要已复制；{{count}} 项已标记为已发送",
@@ -1868,8 +1836,7 @@
       "to": "至",
       "whatIOwe": "我向对方承诺的",
       "theirWords": "对方原话",
-      "people": "人员",
-      "copy": "复制"
+      "people": "人员"
     },
     "repeat": {
       "badge": "PRO",
@@ -2054,7 +2021,6 @@
       "decision": "决议",
       "onAgendaMessage": "已列入发起人议程",
       "putOnAgenda": "列入议程",
-      "copy": "复制",
       "copiedShort": "已复制",
       "resolved": "已解决",
       "dismissedMessage": "已忽略",
@@ -2088,7 +2054,6 @@
       "theyPromise": "{{name}} 承诺…",
       "newPromise": "新建承诺",
       "mine": "我的",
-      "add": "添加",
       "keys": "Enter：下一步。S：跳过。A：缺席。在承诺上按 1 到 6 给出结论。",
       "everyone": "所有人都已轮到。结束会议即可生成沟通纪要。"
     }
@@ -2344,7 +2309,6 @@
       "needsDictation": "此功能需要 AI 助手的听写：请在“设置 > AI 助手”中选择服务商并开启智能听写。",
       "intro": "粘贴或输入笔记、邮件或列表。文本会发送给你的模型，模型会给出任务建议，供你确认后再添加。",
       "textLabel": "用于生成任务的文本",
-      "cancel": "取消",
       "submit": "生成任务"
     },
     "undo": "撤销",
@@ -2484,10 +2448,6 @@
       "fieldPlace": "地点",
       "fieldSubtasks": "子任务",
       "priorityNone": "无优先级",
-      "priorityLow": "低",
-      "priorityMedium": "中",
-      "priorityHigh": "高",
-      "priorityUrgent": "紧急",
       "nothing": "无",
       "needsConnection": "新建项目需要联网，请联网后再试一次。",
       "projectNotCreated": "无法创建项目“{{title}}”，因此没有添加任何内容。{{message}}",
@@ -2504,7 +2464,6 @@
       "addTask_other": "添加 {{count}} 项任务",
       "dialogBrainDump": "思绪倾泻",
       "dialogDictated": "听写的任务",
-      "close": "关闭",
       "pauseHint": "停顿后任务会以卡片形式出现；继续说话可添加更多或进行修改。",
       "micHint": "打开麦克风，说出你的任务。",
       "noTasksFound": "模型在你的话中未找到任务。",
@@ -2513,10 +2472,8 @@
       "discard": "丢弃",
       "edit": "编辑",
       "addAsOne": "作为单条任务添加",
-      "retry": "重试",
       "backToDumpTitle": "停止整理并返回思绪倾泻",
       "backToDump": "返回思绪倾泻",
-      "cancel": "取消",
       "organize": "整理",
       "done": "完成",
       "adding": "正在添加…",
@@ -2540,7 +2497,6 @@
       "inbox": "待整理",
       "newProjects": "新项目",
       "newProjectOption": "{{name}}（新建）",
-      "priority": "优先级",
       "newLabel": "（新建）",
       "removeLabel": "移除标签 {{title}}",
       "addLabel": "添加标签",
@@ -2577,9 +2533,7 @@
       "shortcutOrEnter": "{{shortcut}} 或 Enter 添加 · Esc 取消",
       "enterToAdd": "Enter 添加 · Esc 取消",
       "releaseToAdd": "松开添加 · Esc 取消",
-      "letGoToAdd": "松手添加 · Esc 取消",
-      "cancel": "取消",
-      "add": "添加"
+      "letGoToAdd": "松手添加 · Esc 取消"
     },
     "messages": {
       "unavailable": "此系统不支持语音输入",
@@ -2735,7 +2689,6 @@
       "askAgain": "再问问 AI",
       "focusBlock": "专注时间段 · {{length}}",
       "added": "已添加",
-      "add": "添加",
       "focusNote": "用来推进最靠前的重点项目的任务：{{tasks}}",
       "nothingYet": "还没有安排。",
       "suggested": "AI 建议",
@@ -2857,7 +2810,6 @@
       "namePlaceholder": "工作",
       "whereToFind": "在哪里找到私密链接",
       "linkWarning": "任何拿到链接的人都能读取这个日历。如果是工作日历，请先确认组织允许发布再添加，并尽量改用空闲/忙碌共享。",
-      "cancel": "取消",
       "reading": "正在读取…",
       "provider": "服务商",
       "serverAddress": "服务器地址",
@@ -2873,7 +2825,6 @@
       "adminNote": "你的 Microsoft 365 组织管理员可以为所有人启用它。",
       "adminPage": "面向 IT 团队的页面",
       "usingOwn": "使用你自己的客户端 <id>{{clientId}}</id>",
-      "remove": "移除",
       "clientId": "客户端 ID",
       "clientSecret": "客户端密钥",
       "registerMicrosoft": "在 Microsoft Entra 中注册应用，选择“移动和桌面应用程序”平台，重定向 URI 为 http://localhost。",
@@ -2931,7 +2882,6 @@
     }
   },
   "setup": {
-    "loginFailed": "登录意外失败，请重试。",
     "welcome": "欢迎使用 Vicu",
     "intro": {
       "url": "输入你的 Vikunja 服务器 URL 以开始。",
@@ -2947,29 +2897,11 @@
     "checking": "检查中…",
     "continue": "继续",
     "noAccount": "还没有账号？<signUp>注册</signUp>",
-    "waitingForSignIn": "等待登录中…",
-    "signInWith": "使用 {{provider}} 登录",
-    "passkeyBrowser": "账号使用通行密钥？请通过浏览器登录",
     "or": "或",
     "signInWithPassword": "使用用户名和密码登录",
     "useApiToken": "改用 API 令牌",
-    "back": "返回",
     "provider": "服务商",
-    "twoFactorCode": "二步验证码",
     "totpHintSso": "请输入验证器应用中的 6 位验证码。完成验证后，Vikunja 需要重新进行一次 SSO 授权。",
-    "totpHint": "请输入验证器应用中的 6 位验证码。",
-    "continueWithSso": "继续 SSO 登录",
-    "cancel": "取消",
-    "usernameOrEmail": "用户名或邮箱",
-    "usernamePlaceholder": "输入用户名或邮箱",
-    "password": "密码",
-    "passwordPlaceholder": "输入密码",
-    "hide": "隐藏",
-    "show": "显示",
-    "signingIn": "正在登录…",
-    "signIn": "登录",
-    "verifying": "验证中…",
-    "verify": "验证",
     "apiToken": "API 令牌",
     "apiTokenPlaceholder": "输入 API 令牌",
     "testing": "测试中…",
@@ -2989,9 +2921,7 @@
       "addressUnnamed": "浏览器会通过下方地址回到 Vicu。请到你的身份提供方里，把这个地址添加为 Vikunja 单点登录客户端的重定向 URL（回调 URL），只需添加一次：",
       "copyLabel": "复制重定向 URL",
       "copied": "已复制",
-      "copy": "复制",
       "waiting": "请在浏览器中完成登录。完成后 Vicu 会自动继续。",
-      "cancel": "取消",
       "continue": "在浏览器中继续"
     }
   },
@@ -3005,7 +2935,6 @@
       "saturday": "六",
       "sunday": "日"
     },
-    "close": "关闭",
     "editor": {
       "editTitle": "编辑例行任务",
       "newTitle": "新建例行任务",
@@ -3033,7 +2962,6 @@
       "followUp15": "15 分钟",
       "followUp30": "30 分钟",
       "followUp60": "1 小时",
-      "cancel": "取消",
       "saving": "正在保存…",
       "saveChanges": "保存更改",
       "create": "创建例行任务"
@@ -3117,30 +3045,11 @@
     }
   },
   "reauth": {
-    "loginFailed": "登录意外失败，请重试。",
     "title": "登录已过期",
     "intro": "请重新登录以继续。",
-    "waitingForSignIn": "等待登录中…",
-    "signInWith": "使用 {{provider}} 登录",
     "signInWithSso": "使用 SSO 登录",
-    "passkeyBrowser": "账号使用通行密钥？请通过浏览器登录",
     "useWindow": "改用 Vicu 窗口登录",
-    "twoFactorCode": "二步验证码",
     "totpHintSso": "请输入验证器应用中的 6 位验证码，然后再次完成 SSO 登录。",
-    "totpHint": "请输入验证器应用中的 6 位验证码。",
-    "continueWithSso": "继续 SSO 登录",
-    "cancel": "取消",
-    "back": "返回",
-    "usernameOrEmail": "用户名或邮箱",
-    "usernamePlaceholder": "输入用户名或邮箱",
-    "password": "密码",
-    "passwordPlaceholder": "输入密码",
-    "hide": "隐藏",
-    "show": "显示",
-    "signingIn": "正在登录…",
-    "signIn": "登录",
-    "verifying": "验证中…",
-    "verify": "验证",
     "differentAccount": "使用其他账号"
   },
   "weeklyReview": {
@@ -3159,7 +3068,6 @@
     "title": "每周回顾",
     "doneForWeek": "本周已完成",
     "nothingChanged": "本次回顾没有做任何更改。",
-    "close": "关闭",
     "next": "下一步：{{title}}",
     "finish": "完成",
     "loading": "正在加载你的任务…",
@@ -3199,7 +3107,6 @@
       "exclude": "从回顾中排除",
       "cadenceLabel": "周期（天，留空则使用默认周期）",
       "save": "保存",
-      "cancel": "取消",
       "loading": "加载中…",
       "noOpenTasks": "没有未完成任务。",
       "addTask": "添加任务",
@@ -3318,9 +3225,7 @@
     "project": "项目",
     "title": "标题",
     "complete": "完成",
-    "delete": "删除",
     "suggested": "AI 建议",
-    "close": "关闭",
     "sort": {
       "titles": {
         "inbox": "梳理“待整理”的任务",
@@ -3370,7 +3275,6 @@
       "noOpenTask": "暂无未完成任务。",
       "newTaskFor": "为 {{title}} 新建任务",
       "newTaskPlaceholder": "或给新任务起个名字",
-      "add": "添加",
       "changedAsSuggested": "已按 AI 建议修改",
       "useSuggestion": "采用 AI 建议",
       "movedTo": "已移至 {{path}}"
@@ -3384,7 +3288,8 @@
       "low": "低",
       "medium": "中",
       "high": "高",
-      "urgent": "紧急"
+      "urgent": "紧急",
+      "doNow": "需立即处理"
     },
     "menu": {
       "actions": "任务操作",
@@ -3415,10 +3320,6 @@
       "treatAsRequest": "视为请求",
       "saveAsTemplate": "存为模板",
       "deleteTask_other": "删除任务"
-    },
-    "common": {
-      "close": "关闭",
-      "retry": "重试"
     },
     "viewer": {
       "position": "{{current}} / {{total}}",
@@ -3548,7 +3449,6 @@
     },
     "attachments": {
       "removeNamed": "移除 {{name}}",
-      "remove": "移除",
       "uploadingNamed": "正在上传 {{name}}",
       "title": "附件",
       "view": "查看",
@@ -3569,8 +3469,6 @@
       "customTitle": "自定义重复",
       "presets": "预设",
       "dontRepeat": "不重复",
-      "remove": "移除",
-      "cancel": "取消",
       "save": "保存",
       "repeatEvery": "重复间隔",
       "decreaseInterval": "减少间隔",
@@ -3663,7 +3561,6 @@
       "tag": "添加标签",
       "assign": "分配",
       "inspector": "批量编辑",
-      "delete": "删除",
       "clear": "清除选择",
       "clearEsc": "清除选择（Esc）"
     },
@@ -3696,7 +3593,6 @@
       "schedule": "安排",
       "scheduleDate": "安排日期",
       "date": "日期",
-      "priority": "优先级",
       "labels": "标签",
       "addLabel": "添加标签",
       "label": "标签",
@@ -3754,7 +3650,6 @@
       "addTask": "将任务添加到分组",
       "menu": "分组菜单",
       "rename": "重命名",
-      "delete": "删除",
       "moveToUnsectioned": "移至未分组"
     },
     "calendar": {
@@ -3776,7 +3671,6 @@
       "start": "开始日期",
       "reminder": "提醒",
       "estimate": "预估",
-      "priority": "优先级",
       "flag": "标记",
       "tasks": "任务",
       "sortTipInOrder": "点击即可排序。之后再点别的列，会依次作为次级排序；同一列点第三次，会取消这一列的排序。",
@@ -3787,7 +3681,6 @@
       "edit": "编辑模板",
       "editOrRemove": "编辑或移除 {{title}}",
       "editItem": "编辑",
-      "remove": "移除",
       "title": "模板",
       "subtaskCount_other": "{{count}} 个子任务"
     },
@@ -3803,7 +3696,6 @@
       "completeTasksSubtasks": "要完成 {{tasks}} 项任务及 {{subtasks}} 项未完成的子任务吗？",
       "completeAll": "全部完成",
       "selectionHasParent": "所选内容包含父任务。请打开该父任务，选择删除还是保留其子任务。",
-      "close": "关闭",
       "deleteTasks_other": "要删除 {{count}} 项任务吗？此操作无法撤销。",
       "deleteTask": "要删除此任务吗？此操作无法撤销。",
       "taskHasSubtasks_other": "此任务包含 {{count}} 个子任务。要将它们一并删除，还是保留为独立任务？",
@@ -3816,7 +3708,6 @@
   "composer": {
     "date": "日期",
     "project": "项目",
-    "priority": "优先级",
     "templateReminders": "模板只保留从截止日期算起的提醒。",
     "personNotMade": "无法把 {{name}} 设为人员（{{error}}），名字会原样保留在标题里。",
     "savedOfflineNoReminder": "已离线保存，因此没有在 {{place}} 设置提醒：任务同步后再添加。",
@@ -3842,18 +3733,12 @@
     "fileCount_other": "{{count}} 个文件",
     "template": "模板",
     "removeFile": "移除 {{name}}",
-    "retry": "重试",
     "detailsNotSaved": "部分任务详情仍无法保存。",
     "labelsFailed": "任务已创建，但部分标签或附件添加失败。重试不会再次创建任务。",
     "detailsFailed": "任务已创建，但部分详情保存失败。重试不会再次创建任务。",
     "createFailed": "无法创建任务",
     "noSuchProject": "{{project}}（无此项目）",
     "chip": {
-      "priorityLow": "低",
-      "priorityMedium": "中",
-      "priorityHigh": "高",
-      "priorityUrgent": "紧急",
-      "priorityDoNow": "需立即处理",
       "everyDay": "每天",
       "everyWeek": "每周",
       "everyMonth": "每月",
@@ -3900,8 +3785,6 @@
       "url": "URL",
       "enterUrl": "请输入网址 URL",
       "badScheme": "请使用 http://、https:// 或 mailto: 链接。",
-      "cancel": "取消",
-      "remove": "移除",
       "apply": "应用"
     }
   },
@@ -3916,10 +3799,6 @@
       "all": "全部",
       "open": "未完成",
       "completed": "已完成",
-      "low": "低",
-      "medium": "中",
-      "high": "高",
-      "urgent": "紧急",
       "doNow": "需立即处理",
       "clearNamed": "清除{{name}}筛选条件",
       "dateRange": "{{from}} 至 {{to}}",
@@ -3932,8 +3811,7 @@
       "to": "至",
       "status": "状态",
       "labels": "标签",
-      "noLabelsYet": "暂无标签",
-      "priority": "优先级"
+      "noLabelsYet": "暂无标签"
     }
   },
   "customLists": {
@@ -3944,7 +3822,6 @@
       "created": "创建时间",
       "updated": "更新时间",
       "doneAt": "完成时间",
-      "priority": "优先级",
       "percentDone": "进度",
       "title": "标题",
       "done": "完成状态",
@@ -3989,14 +3866,8 @@
       "reminderAny": "任意任务",
       "reminderHas": "有提醒",
       "reminderNone": "无提醒",
-      "priorityNone": "无",
-      "priorityLow": "低",
-      "priorityMedium": "中",
-      "priorityHigh": "高",
-      "priorityUrgent": "紧急",
       "editTitle": "编辑列表",
       "newTitle": "新建列表",
-      "close": "关闭",
       "importedFromView": "导入自 Vikunja 的项目视图。此处的修改仅保存在 Vicu 中，不会更新服务器上的视图。",
       "importedFromFilter": "导入自 Vikunja 已保存筛选器。此处的修改仅保存在 Vicu 中，不会更新服务器上的筛选器。",
       "name": "名称",
@@ -4029,7 +3900,6 @@
       "addTasksTo": "新任务添加到",
       "inbox": "待整理",
       "unavailableProject": "项目不可用（将使用“待整理”）",
-      "priority": "优先级",
       "priorityAny": "优先级（任意）",
       "labels": "标签",
       "labelsAny": "标签（任意）",
@@ -4045,7 +3915,6 @@
       "includeDone": "包含已完成任务",
       "excludeSubtasks": "排除子任务",
       "includeTodayAll": "包含所有项目中今天到期的任务",
-      "cancel": "取消",
       "save": "保存",
       "create": "创建"
     },
@@ -4086,7 +3955,6 @@
       "readOnly": "你可以查看此项目中的评论。",
       "edit": "编辑评论",
       "delete": "删除评论",
-      "cancel": "取消",
       "save": "保存",
       "waitingToSync": "等待同步",
       "edited": "已编辑",
@@ -4120,7 +3988,6 @@
       "noAccess": "{{name}} 已不再拥有访问权限",
       "hasAccessAgain": "{{name}} 已重新拥有访问权限",
       "title": "共享“{{title}}”",
-      "close": "关闭",
       "intro": "你添加的成员可以看到此项目中的所有任务。共享后，任务上会出现分配人与评论功能。你的其他项目仍保持私密。",
       "inboxWarning": "这是你的“待整理”项目，其中还存储了 Vicu 自身的同步设置和列表：与你共享此项目的人可以查看和修改它们。",
       "username": "用户名",
@@ -4148,7 +4015,6 @@
       "newCategory": "新建分类",
       "actions": "{{title}} 操作",
       "restore": "恢复",
-      "delete": "删除",
       "rename": "重命名",
       "edit": "编辑",
       "share": "共享",
@@ -4172,7 +4038,6 @@
       "editProject": "编辑项目",
       "newSubproject": "新建子项目",
       "newProject": "新建项目",
-      "close": "关闭",
       "name": "名称",
       "namePlaceholder": "项目名称",
       "parent": "父项目",
@@ -4184,7 +4049,6 @@
       "iconFolder": "文件夹",
       "iconNone": "无",
       "iconNote": "选择“无”时，名称将从原图标位置开始展示，适合以表情符号开头的名称。",
-      "cancel": "取消",
       "saving": "正在保存…",
       "save": "保存",
       "create": "创建"
@@ -4194,13 +4058,11 @@
       "every": "回顾间隔（天）",
       "help": "留空以使用默认的 {{days}} 天。",
       "invalid": "请输入 1 到 365 之间的数字。",
-      "cancel": "取消",
       "save": "保存"
     },
     "categoryDialog": {
       "name": "名称",
       "enterName": "请输入名称",
-      "cancel": "取消",
       "rename": "重命名分类",
       "new": "新建分类",
       "save": "保存",
@@ -4269,7 +4131,6 @@
         "tokenPermission": "你的 API 令牌没有权限做这个变更。",
         "noWriteAccess": "你已经没有这个项目的写入权限，所以服务器拒绝了这个变更。"
       },
-      "retry": "重试",
       "discard": "丢弃",
       "serverSaid": "服务器返回：{{error}}",
       "failedAction": "{{action}}：{{error}}",
@@ -4280,7 +4141,6 @@
       "confirmDiscardFailed_other": "要丢弃 {{count}} 项失败的变更吗？它们将不会被发送。",
       "confirmDiscardWaiting_other": "要丢弃 {{count}} 项等待中的变更吗？它们将不会被发送。",
       "title": "同步状态",
-      "close": "关闭",
       "signInAgainTitle": "重新登录以同步你的变更",
       "sessionExpired": "你的会话已过期。",
       "signInAgainNote": "{{reason}} 等待中的变更会保留，并在登录后发送。",
@@ -4357,12 +4217,10 @@
     "dialog": {
       "edit": "编辑标签",
       "new": "新建标签",
-      "close": "关闭",
       "name": "名称",
       "namePlaceholder": "标签名称",
       "color": "颜色",
       "clear": "清除",
-      "cancel": "取消",
       "save": "保存",
       "create": "创建"
     },
@@ -4373,7 +4231,6 @@
       "putOnHold": "设为搁置",
       "notPerson": "不是人员",
       "isPerson": "这是人员",
-      "delete": "删除",
       "confirmDelete": "要删除此标签吗？它将从所有任务中被移除，且无法撤销。"
     }
   },
@@ -4386,13 +4243,10 @@
     "window": {
       "minimize": "最小化",
       "restore": "还原",
-      "maximize": "最大化",
-      "close": "关闭"
+      "maximize": "最大化"
     },
     "confirm": {
-      "delete": "删除",
-      "label": "确认{{action}}",
-      "cancel": "取消"
+      "label": "确认{{action}}"
     },
     "loading": "正在加载 {{title}}",
     "toastDismiss": "关闭",
@@ -4411,8 +4265,7 @@
       "newList": "新建列表",
       "customLists": "自定义列表",
       "none": "暂无自定义列表",
-      "edit": "编辑",
-      "delete": "删除"
+      "edit": "编辑"
     },
     "pro": {
       "standardWork": "管理工作标准化",
@@ -4492,5 +4345,34 @@
     "subtaskFailed": "无法添加“{{title}}”的某个子任务。",
     "couldNotMake": "无法创建任务",
     "andMore": "{{first}}（另有 {{count}} 项）"
+  },
+  "common": {
+    "copy": "复制",
+    "remove": "移除",
+    "cancel": "取消",
+    "delete": "删除",
+    "close": "关闭",
+    "add": "添加",
+    "retry": "重试"
+  },
+  "auth": {
+    "loginFailed": "登录意外失败，请重试。",
+    "waitingForSignIn": "等待登录中…",
+    "signInWith": "使用 {{provider}} 登录",
+    "passkeyBrowser": "账号使用通行密钥？请通过浏览器登录",
+    "back": "返回",
+    "twoFactorCode": "二步验证码",
+    "totpHint": "请输入验证器应用中的 6 位验证码。",
+    "continueWithSso": "继续 SSO 登录",
+    "usernameOrEmail": "用户名或邮箱",
+    "usernamePlaceholder": "输入用户名或邮箱",
+    "password": "密码",
+    "passwordPlaceholder": "输入密码",
+    "hide": "隐藏",
+    "show": "显示",
+    "signingIn": "正在登录…",
+    "signIn": "登录",
+    "verifying": "验证中…",
+    "verify": "验证"
   }
 }

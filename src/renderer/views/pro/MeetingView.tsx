@@ -284,7 +284,7 @@ export function MeetingView() {
                   <label className="flex items-center gap-1 text-meta text-text-secondary">
                     <input type="checkbox" checked={draftMine} onChange={(event) => setDraftMine(event.target.checked)} /> {t('pro.meetingView.mine')}
                   </label>
-                  <button type="submit" disabled={!draft.trim()} className="rounded-control border border-border px-2.5 py-1 text-meta text-text hover:bg-bg-hover disabled:opacity-40">{t('pro.meetingView.add')}</button>
+                  <button type="submit" disabled={!draft.trim()} className="rounded-control border border-border px-2.5 py-1 text-meta text-text hover:bg-bg-hover disabled:opacity-40">{t('common.add')}</button>
                 </form>
                 {assistantOn && aiReady.ask && (
                   <PromiseDrafts

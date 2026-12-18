@@ -236,7 +236,7 @@ export function NewTaskComposer({
   const effectiveRepeatAfter = fields.repeat?.repeat_after ?? 0
   const effectiveRepeatMode = fields.repeat?.repeat_mode ?? 0
   const selectedProjectTitle = projects?.flat.find((project) => project.id === fields.projectId)?.title ?? t('composer.project')
-  const priorityLabel = fields.priority > 0 ? t(PRIORITY_OPTIONS.find((option) => option.value === fields.priority)?.label ?? 'task.priority.label') : t('composer.priority')
+  const priorityLabel = fields.priority > 0 ? t(PRIORITY_OPTIONS.find((option) => option.value === fields.priority)?.label ?? 'task.priority.label') : t('task.priority.label')
   const labelCount = new Set([...selectedLabelIds.map((id) => labels.find((label) => label.id === id)?.title.toLowerCase() ?? String(id)), ...(parsed?.labels ?? []).map((name) => name.toLowerCase())]).size
   useEffect(() => {
     if (!projectTouched) setSelectedProjectId(projectId)
@@ -785,7 +785,7 @@ export function NewTaskComposer({
           {openPicker === 'reminder' && <ReminderPickerPopover anchorRef={reminderButtonRef} dueDate={effectiveDueDate} reminders={reminders} onReminderChange={setReminders} onClose={() => setOpenPicker(null)} />}
         </div>
         <div className="relative">
-          <ActionButton buttonRef={priorityButtonRef} popup="listbox" expanded={openPicker === 'priority'} active={fields.priority > 0} label={t('composer.priority')} onClick={() => setOpenPicker(openPicker === 'priority' ? null : 'priority')}>
+          <ActionButton buttonRef={priorityButtonRef} popup="listbox" expanded={openPicker === 'priority'} active={fields.priority > 0} label={t('task.priority.label')} onClick={() => setOpenPicker(openPicker === 'priority' ? null : 'priority')}>
             <Flag className="h-3.5 w-3.5" /> {priorityLabel}
           </ActionButton>
           {openPicker === 'priority' && <PriorityPickerPopover anchorRef={priorityButtonRef} currentPriority={fields.priority} onPriorityChange={(value) => { setPriority(value); parser.pinType('priority') }} onClose={() => setOpenPicker(null)} />}
@@ -845,7 +845,7 @@ export function NewTaskComposer({
       {(error || partialFailure) && (
         <div className="flex items-center justify-between gap-2 px-4 pb-2 pl-[46px] text-[11px] text-danger">
           <span>{error}</span>
-          {partialFailure && <button type="button" onClick={() => { void retryPartial() }} disabled={submitting} className="rounded-control border border-current px-2 py-1 font-medium">{t('composer.retry')}</button>}
+          {partialFailure && <button type="button" onClick={() => { void retryPartial() }} disabled={submitting} className="rounded-control border border-current px-2 py-1 font-medium">{t('common.retry')}</button>}
         </div>
       )}
     </div>

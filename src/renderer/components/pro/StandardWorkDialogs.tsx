@@ -231,11 +231,11 @@ export function StandardWorkEditorDialog({
       <div className="mt-5 flex items-center justify-between gap-2">
         {standard && onDelete ? (
           <Button variant="quiet" danger onClick={() => void remove()} disabled={saving}>
-            {t('pro.standardWork.dialog.delete')}
+            {t('common.delete')}
           </Button>
         ) : <span />}
         <div className="flex items-center gap-2">
-          <Button variant="quiet" onClick={onClose} disabled={saving}>{t('pro.standardWork.dialog.cancel')}</Button>
+          <Button variant="quiet" onClick={onClose} disabled={saving}>{t('common.cancel')}</Button>
           <Button variant="primary" onClick={() => void submit()} disabled={saving || !title.trim()}>
             {t('pro.standardWork.dialog.save')}
           </Button>
@@ -314,7 +314,7 @@ export function FlagDeviationDialog({ standard, onSubmit, onClose }: FlagDeviati
         )}
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <Button variant="quiet" onClick={onClose} disabled={saving}>{t('pro.standardWork.dialog.cancel')}</Button>
+        <Button variant="quiet" onClick={onClose} disabled={saving}>{t('common.cancel')}</Button>
         <Button variant="primary" onClick={() => void submit()} disabled={saving || !text.trim()}>
           {t('pro.standardWork.deviation.submit')}
         </Button>
@@ -410,7 +410,7 @@ export function UpdateStandardDialog({ standard, onSubmit, onClose }: UpdateStan
         </label>
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <Button variant="quiet" onClick={onClose} disabled={saving}>{t('pro.standardWork.dialog.cancel')}</Button>
+        <Button variant="quiet" onClick={onClose} disabled={saving}>{t('common.cancel')}</Button>
         <Button variant="primary" onClick={() => void submit()} disabled={saving}>
           {t('pro.standardWork.bump.publish', { version: nextVersion })}
         </Button>

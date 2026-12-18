@@ -292,7 +292,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
       } else if (pending.error) {
         setOidcError(pending.error)
       } else if (pending.totpRequired) {
-        setOidcError(t('setup.loginFailed'))
+        setOidcError(t('auth.loginFailed'))
       }
     }
     void begin()
@@ -350,7 +350,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
         setOidcError(result.error)
       }
     } catch {
-      setOidcError(t('setup.loginFailed'))
+      setOidcError(t('auth.loginFailed'))
     } finally {
       setOidcLogging(false)
     }
@@ -390,7 +390,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
         setPasswordError(result.error)
       }
     } catch {
-      setPasswordError(t('setup.loginFailed'))
+      setPasswordError(t('auth.loginFailed'))
     } finally {
       setPasswordLogging(false)
     }
@@ -524,7 +524,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                   disabled={oidcLogging}
                   className="w-full"
                 >
-                  {oidcLogging ? t('setup.waitingForSignIn') : t('setup.signInWith', { provider: provider.name })}
+                  {oidcLogging ? t('auth.waitingForSignIn') : t('auth.signInWith', { provider: provider.name })}
                 </Button>
               ))}
 
@@ -535,7 +535,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                   disabled={oidcLogging}
                   className="w-full"
                 >
-                  {t('setup.passkeyBrowser')}
+                  {t('auth.passkeyBrowser')}
                 </Button>
               )}
 
@@ -578,7 +578,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
 
               {!ownServer && (
                 <Button variant="quiet" onClick={() => setStep('url')} className="w-full">
-                  {t('setup.back')}
+                  {t('auth.back')}
                 </Button>
               )}
             </>
@@ -628,7 +628,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                 }}
                 className="w-full"
               >
-                {t('setup.back')}
+                {t('auth.back')}
               </Button>
             </>
           )}
@@ -638,7 +638,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
             <>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                  {t('setup.twoFactorCode')}
+                  {t('auth.twoFactorCode')}
                 </label>
                 <input
                   type="text"
@@ -666,12 +666,12 @@ export function SetupView({ onComplete }: SetupViewProps) {
                 disabled={totpCode.length !== 6 || oidcLogging}
                 className="w-full"
               >
-                {oidcLogging ? t('setup.waitingForSignIn') : t('setup.continueWithSso')}
+                {oidcLogging ? t('auth.waitingForSignIn') : t('auth.continueWithSso')}
               </Button>
 
               {oidcLogging && oidcMode === 'browser' && (
                 <Button variant="secondary" onClick={() => api.cancelOidcBrowserLogin()} className="w-full">
-                  {t('setup.cancel')}
+                  {t('common.cancel')}
                 </Button>
               )}
 
@@ -689,7 +689,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                 }}
                 className="w-full"
               >
-                {t('setup.back')}
+                {t('auth.back')}
               </Button>
             </>
           )}
@@ -699,13 +699,13 @@ export function SetupView({ onComplete }: SetupViewProps) {
             <>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                  {t('setup.usernameOrEmail')}
+                  {t('auth.usernameOrEmail')}
                 </label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder={t('setup.usernamePlaceholder')}
+                  placeholder={t('auth.usernamePlaceholder')}
                   autoComplete="username"
                   className="w-full rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-text-secondary/50"
                   onKeyDown={(e) => {
@@ -716,14 +716,14 @@ export function SetupView({ onComplete }: SetupViewProps) {
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                  {t('setup.password')}
+                  {t('auth.password')}
                 </label>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t('setup.passwordPlaceholder')}
+                    placeholder={t('auth.passwordPlaceholder')}
                     autoComplete="current-password"
                     className="w-full rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-3 py-2 pr-16 text-sm text-[var(--text-primary)] placeholder:text-text-secondary/50"
                     onKeyDown={(e) => {
@@ -735,7 +735,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-control px-2 py-0.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
-                    {showPassword ? t('setup.hide') : t('setup.show')}
+                    {showPassword ? t('auth.hide') : t('auth.show')}
                   </button>
                 </div>
               </div>
@@ -746,7 +746,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                 disabled={!username || !password || passwordLogging}
                 className="w-full"
               >
-                {passwordLogging ? t('setup.signingIn') : t('setup.signIn')}
+                {passwordLogging ? t('auth.signingIn') : t('auth.signIn')}
               </Button>
 
               {passwordError && (
@@ -761,7 +761,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                 }}
                 className="w-full"
               >
-                {t('setup.back')}
+                {t('auth.back')}
               </Button>
             </>
           )}
@@ -771,7 +771,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
             <>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                  {t('setup.twoFactorCode')}
+                  {t('auth.twoFactorCode')}
                 </label>
                 <input
                   type="text"
@@ -786,7 +786,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                   }}
                 />
                 <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-                  {t('setup.totpHint')}
+                  {t('auth.totpHint')}
                 </p>
               </div>
 
@@ -796,7 +796,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                 disabled={totpCode.length !== 6 || passwordLogging}
                 className="w-full"
               >
-                {passwordLogging ? t('setup.verifying') : t('setup.verify')}
+                {passwordLogging ? t('auth.verifying') : t('auth.verify')}
               </Button>
 
               {passwordError && (
@@ -812,7 +812,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                 }}
                 className="w-full"
               >
-                {t('setup.back')}
+                {t('auth.back')}
               </Button>
             </>
           )}
@@ -849,7 +849,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                     onClick={() => setShowToken(!showToken)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-control px-2 py-0.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
-                    {showToken ? t('setup.hide') : t('setup.show')}
+                    {showToken ? t('auth.hide') : t('auth.show')}
                   </button>
                 </div>
               </div>
@@ -886,7 +886,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                 }}
                 className="w-full"
               >
-                {t('setup.back')}
+                {t('auth.back')}
               </Button>
             </>
           )}

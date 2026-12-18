@@ -77,7 +77,7 @@ export function ReleaseNotesDialog({ notes, version, onClose }: { notes: Release
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           {t('settings.about.allReleaseNotes')}
         </Button>
-        <Button variant="secondary" data-autofocus onClick={onClose}>{t('settings.about.close')}</Button>
+        <Button variant="secondary" data-autofocus onClick={onClose}>{t('common.close')}</Button>
       </div>
     </Dialog>
   )

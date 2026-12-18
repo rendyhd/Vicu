@@ -135,7 +135,7 @@ export function QuickEntrySettings({ config, projects, onChange, hotkeyWarnings 
                         onClick={() => copy(launcherCmd.quickEntry, 'entry')}
                         className="shrink-0 rounded-control border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
                       >
-                        {copied === 'entry' ? t('settings.quickEntry.wayland.copied') : t('settings.quickEntry.wayland.copy')}
+                        {copied === 'entry' ? t('settings.quickEntry.wayland.copied') : t('common.copy')}
                       </button>
                     </div>
                   </div>
@@ -152,7 +152,7 @@ export function QuickEntrySettings({ config, projects, onChange, hotkeyWarnings 
                         onClick={() => copy(launcherCmd.quickView, 'view')}
                         className="shrink-0 rounded-control border border-[var(--border-color)] bg-[var(--bg-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
                       >
-                        {copied === 'view' ? t('settings.quickEntry.wayland.copied') : t('settings.quickEntry.wayland.copy')}
+                        {copied === 'view' ? t('settings.quickEntry.wayland.copied') : t('common.copy')}
                       </button>
                     </div>
                   </div>
@@ -241,7 +241,7 @@ export function QuickEntrySettings({ config, projects, onChange, hotkeyWarnings 
                           onClick={() => removeSecondaryProject(sp.id)}
                           className="text-xs text-danger hover:text-danger/80"
                         >
-                          {t('settings.quickEntry.entry.secondary.remove')}
+                          {t('common.remove')}
                         </button>
                       </div>
                     ))}

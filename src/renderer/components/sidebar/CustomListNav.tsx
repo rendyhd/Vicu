@@ -237,7 +237,7 @@ export function CustomListNav() {
             {t('sidebarNav.lists.edit')}
           </MenuItem>
           <MenuItem icon={<Trash2 />} danger onSelect={() => void handleDelete(contextMenu.list.id)}>
-            {t('sidebarNav.lists.delete')}
+            {t('common.delete')}
           </MenuItem>
         </Menu>
       )}

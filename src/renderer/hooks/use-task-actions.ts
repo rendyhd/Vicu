@@ -188,7 +188,7 @@ export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLEle
     if (tasks.some((task) => taskDescendants(task).length > 0)) {
       await confirmDelete(
         t('taskActions.selectionHasParent'),
-        { force: true, confirmLabel: t('taskActions.close'), destructive: false, returnFocusTo },
+        { force: true, confirmLabel: t('common.close'), destructive: false, returnFocusTo },
       )
       return
     }

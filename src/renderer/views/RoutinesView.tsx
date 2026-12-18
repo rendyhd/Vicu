@@ -98,7 +98,7 @@ function DialogFrame({ title, children, onClose }: { title: string; children: Re
       <div className="flex max-h-[88vh] flex-col overflow-hidden">
         <header className="flex h-14 shrink-0 items-center border-b border-[var(--border-color)] px-5">
           <h2 id={titleId} className="flex-1 text-base font-semibold text-[var(--text-primary)]">{title}</h2>
-          <button type="button" onClick={onClose} aria-label={t('routines.close')} className="rounded-control p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
+          <button type="button" onClick={onClose} aria-label={t('common.close')} className="rounded-control p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
             <X className="h-4 w-4" />
           </button>
         </header>
@@ -222,7 +222,7 @@ function RoutineEditor({
         </div>
 
         <footer className="sticky bottom-0 flex justify-end gap-2 border-t border-[var(--border-color)] bg-[var(--bg-primary)] p-4">
-          <button type="button" onClick={onClose} className="rounded-control border border-[var(--border-color)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]">{t('routines.editor.cancel')}</button>
+          <button type="button" onClick={onClose} className="rounded-control border border-[var(--border-color)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]">{t('common.cancel')}</button>
           <button type="submit" disabled={busy || !draft.name.trim() || draft.slots.length === 0 || share === null} className="rounded-control bg-accent-fill px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-50">{busy ? t('routines.editor.saving') : carrier ? t('routines.editor.saveChanges') : t('routines.editor.create')}</button>
         </footer>
       </form>

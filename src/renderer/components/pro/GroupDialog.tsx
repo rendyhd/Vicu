@@ -147,7 +147,7 @@ export function GroupDialog({ group, fromMeeting, label, onClose, onSaved }: Gro
         {group && (
           <Button variant="quiet" className="mr-auto" onClick={() => { void unmark(group); onClose() }}>{t('pro.group.dialog.unmark')}</Button>
         )}
-        <Button variant="quiet" onClick={onClose}>{t('pro.group.dialog.cancel')}</Button>
+        <Button variant="quiet" onClick={onClose}>{t('common.cancel')}</Button>
         <Button variant="primary" disabled={!name.trim() || saving} onClick={() => void submit()} data-pro-group-save>{t('pro.group.dialog.save')}</Button>
       </div>
     </Dialog>

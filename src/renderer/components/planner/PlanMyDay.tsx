@@ -259,7 +259,7 @@ function ChooseStep({ session }: { session: PlanSession }) {
               <span className="text-caption text-text-secondary">{t('planner.planMyDay.added')}</span>
             ) : (
               <button type="button" onClick={session.addFocusBlock} className="rounded-chip border border-accent-blue px-2 py-0.5 text-caption text-accent-blue hover:bg-accent-blue/12">
-                {t('planner.planMyDay.add')}
+                {t('common.add')}
               </button>
             )}
           </div>

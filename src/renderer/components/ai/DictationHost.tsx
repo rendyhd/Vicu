@@ -54,10 +54,10 @@ const REPEAT_TEXT: Record<string, TranslationKey> = {
 
 const PRIORITIES: { value: number; label: TranslationKey }[] = [
   { value: 0, label: 'ai.dictationPanel.priorityNone' },
-  { value: 1, label: 'ai.dictationPanel.priorityLow' },
-  { value: 2, label: 'ai.dictationPanel.priorityMedium' },
-  { value: 3, label: 'ai.dictationPanel.priorityHigh' },
-  { value: 4, label: 'ai.dictationPanel.priorityUrgent' },
+  { value: 1, label: 'task.priority.low' },
+  { value: 2, label: 'task.priority.medium' },
+  { value: 3, label: 'task.priority.high' },
+  { value: 4, label: 'task.priority.urgent' },
 ]
 
 function droppedValue(value: unknown, nothing: string): string {
@@ -320,7 +320,7 @@ function DictationPanel() {
           {phase !== 'adding' && <MicToggle />}
           <button
             type="button"
-            aria-label={notes ? t('notes.plan.backToPages') : t('ai.dictationPanel.close')}
+            aria-label={notes ? t('notes.plan.backToPages') : t('common.close')}
             onClick={() => close(phase !== 'failed')}
             className="inline-flex h-7 w-7 items-center justify-center rounded-control text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
@@ -406,13 +406,13 @@ function DictationPanel() {
               {brainDump
                 ? <Button variant="secondary" onClick={() => useDictationStore.getState().editDump()}>{t('ai.dictationPanel.edit')}</Button>
                 : <Button variant="secondary" onClick={() => void addAsOneTask()}>{t('ai.dictationPanel.addAsOne')}</Button>}
-              <Button variant="primary" onClick={() => useDictationStore.getState().retry()}>{t('ai.dictationPanel.retry')}</Button>
+              <Button variant="primary" onClick={() => useDictationStore.getState().retry()}>{t('common.retry')}</Button>
             </>
           )}
           {phase === 'requesting' && brainDump && (
             <Button variant="quiet" title={t('ai.dictationPanel.backToDumpTitle')} onClick={() => useDictationStore.getState().cancelRequest()}>{t('ai.dictationPanel.backToDump')}</Button>
           )}
-          {(phase === 'live' || (phase === 'requesting' && !brainDump)) && <Button variant="quiet" onClick={() => close(true)}>{t('ai.dictationPanel.cancel')}</Button>}
+          {(phase === 'live' || (phase === 'requesting' && !brainDump)) && <Button variant="quiet" onClick={() => close(true)}>{t('common.cancel')}</Button>}
           {phase === 'live' && brainDump && (
             <Button variant="primary" disabled={dump.trim() === ''} onClick={() => useDictationStore.getState().organize()}>{t('ai.dictationPanel.organize')}</Button>
           )}
@@ -429,7 +429,7 @@ function DictationPanel() {
           )}
           {(phase === 'cards' || phase === 'adding') && !notes && (
             <>
-              <Button variant="quiet" onClick={() => close(true)}>{t('ai.dictationPanel.cancel')}</Button>
+              <Button variant="quiet" onClick={() => close(true)}>{t('common.cancel')}</Button>
               {micOn && phase === 'cards' && <Button variant="secondary" onClick={() => stopOpenMic()}>{t('ai.dictationPanel.done')}</Button>}
               <Button variant="primary" disabled={phase === 'adding' || (cards.length === 0 && projects.length === 0)} onClick={() => void addAll()}>
                 {phase === 'adding' ? t('ai.dictationPanel.adding') : addLabel}
@@ -639,7 +639,7 @@ function DraftCardView({ card, disabled, ws, newProjects, extra, dimmed = false 
         </label>
 
         <label className={fieldClass('priority')}>
-          <span className="sr-only">{t('ai.dictationPanel.priority')}</span>
+          <span className="sr-only">{t('task.priority.label')}</span>
           <select
             disabled={disabled}
             value={draft.priority ?? 0}

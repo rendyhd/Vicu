@@ -102,11 +102,11 @@ export function LeadershipMeetingDialog({ meeting, onClose, onSaved, onDeleted }
       <div className="mt-5 flex items-center justify-between gap-2">
         {meeting ? (
           <Button variant="quiet" danger onClick={() => void remove()} disabled={saving}>
-            {t('pro.leadershipMeetings.dialog.delete')}
+            {t('common.delete')}
           </Button>
         ) : <span />}
         <div className="flex items-center gap-2">
-          <Button variant="quiet" onClick={onClose} disabled={saving}>{t('pro.leadershipMeetings.dialog.cancel')}</Button>
+          <Button variant="quiet" onClick={onClose} disabled={saving}>{t('common.cancel')}</Button>
           <Button variant="primary" onClick={() => void submit()} disabled={saving || !name.trim()}>
             {t('pro.leadershipMeetings.dialog.save')}
           </Button>

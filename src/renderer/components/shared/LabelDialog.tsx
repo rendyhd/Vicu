@@ -74,7 +74,7 @@ export function LabelDialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label={t('labels.dialog.close')}
+            aria-label={t('common.close')}
             className="rounded-control p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           >
             <X className="h-4 w-4" />
@@ -145,7 +145,7 @@ export function LabelDialog({
             onClick={onClose}
             className="rounded-control border border-[var(--border-color)] px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)]"
           >
-            {t('labels.dialog.cancel')}
+            {t('common.cancel')}
           </button>
           <button
             type="button"

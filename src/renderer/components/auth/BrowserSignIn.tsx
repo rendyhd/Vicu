@@ -51,7 +51,7 @@ export function BrowserSignIn({ providerName, passkeyPrompted, waiting, error, o
             {BROWSER_SIGN_IN_REDIRECT_URI}
           </code>
           <Button variant="secondary" onClick={copy} aria-label={t('setup.browserSignIn.copyLabel')}>
-            {copied ? t('setup.browserSignIn.copied') : t('setup.browserSignIn.copy')}
+            {copied ? t('setup.browserSignIn.copied') : t('common.copy')}
           </Button>
         </div>
       </div>
@@ -62,7 +62,7 @@ export function BrowserSignIn({ providerName, passkeyPrompted, waiting, error, o
             {t('setup.browserSignIn.waiting')}
           </p>
           <Button variant="secondary" onClick={onCancel} className="w-full">
-            {t('setup.browserSignIn.cancel')}
+            {t('common.cancel')}
           </Button>
         </>
       ) : (

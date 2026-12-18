@@ -41,7 +41,7 @@ const ORDER_LABELS: Record<TaskOrderKey, TranslationKey> = {
   due_date_first: 'settings.projects.order.dueDateFirst',
   due_date_priority: 'settings.projects.order.dueDatePriority',
   manual: 'settings.projects.order.manual',
-  priority: 'settings.projects.order.priority',
+  priority: 'task.priority.label',
   title: 'settings.projects.order.title',
   newest: 'settings.projects.order.newest',
   oldest: 'settings.projects.order.oldest',

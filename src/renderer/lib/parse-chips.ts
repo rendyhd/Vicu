@@ -23,7 +23,7 @@ export interface ChipData {
   priority?: number
 }
 
-const PRIORITY_NAMES: ReadonlyArray<TranslationKey | ''> = ['', 'composer.chip.priorityLow', 'composer.chip.priorityMedium', 'composer.chip.priorityHigh', 'composer.chip.priorityUrgent', 'composer.chip.priorityDoNow']
+const PRIORITY_NAMES: ReadonlyArray<TranslationKey | ''> = ['', 'task.priority.low', 'task.priority.medium', 'task.priority.high', 'task.priority.urgent', 'task.priority.doNow']
 
 /** The word on a priority chip. */
 export function priorityChipName(priority: number): string {

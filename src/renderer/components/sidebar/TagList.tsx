@@ -239,7 +239,7 @@ export function TagList({ collapsed = false, listId }: { collapsed?: boolean; li
               }
             }}
           >
-            {t('labels.menu.delete')}
+            {t('common.delete')}
           </MenuItem>
         </Menu>
       )}

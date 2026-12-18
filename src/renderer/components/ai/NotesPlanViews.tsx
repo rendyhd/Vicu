@@ -209,7 +209,7 @@ export function NotesDecisions({ notes, toLog, onToLog, showLog }: { notes: Note
       <div className="flex items-center gap-2">
         <p className="flex-1 text-caption font-medium text-text-secondary">{key === 'decisions' ? t('notes.plan.decisions') : t('notes.plan.questions')}</p>
         <Button variant="quiet" onClick={() => copy(key, items.map((item) => `- ${item.text}`))}>
-          <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {copied === key ? t('notes.plan.copied') : t('notes.plan.copy')}
+          <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {copied === key ? t('notes.plan.copied') : t('common.copy')}
         </Button>
       </div>
       <ul className="mt-1 list-disc space-y-0.5 pl-4 text-meta text-text">

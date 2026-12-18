@@ -461,7 +461,7 @@ function CommentItem({ comment, task, access, me, dayLabel, fileList }: CommentI
             {decoded.attachments.map(renderFile)}
             <div className="mt-1.5 flex justify-end gap-1.5">
               <button type="button" onClick={cancelEdit} className={buttonClasses('secondary')}>
-                {t('comments.pane.cancel')}
+                {t('common.cancel')}
               </button>
               <button type="button" onClick={saveEdit} disabled={!draft.trim() && decoded.attachments.length === 0} className={buttonClasses('primary')}>
                 {t('comments.pane.save')}

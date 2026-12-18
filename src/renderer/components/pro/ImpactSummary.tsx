@@ -82,9 +82,9 @@ export function ImpactSummary({ onClose }: { onClose: () => void }) {
         />
       </label>
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" className={ACTION} onClick={() => void copy()}><Copy className="h-3.5 w-3.5" aria-hidden /> {t('pro.impact.copy')}</button>
+        <button type="button" className={ACTION} onClick={() => void copy()}><Copy className="h-3.5 w-3.5" aria-hidden /> {t('common.copy')}</button>
         <button type="button" className={ACTION} onClick={() => void print()}><Printer className="h-3.5 w-3.5" aria-hidden /> {t('pro.impact.print')}</button>
-        <button type="button" className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent" onClick={onClose}>{t('pro.common.close')}</button>
+        <button type="button" className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent" onClick={onClose}>{t('common.close')}</button>
       </div>
     </Dialog>
   )

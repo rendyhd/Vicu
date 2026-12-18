@@ -103,7 +103,7 @@ export function MacCalendarsForm({ onDone, onCancel }: { onDone: () => void; onC
         </label>
         {save.error && <p role="alert" className="text-caption text-status-overdue">{calendarProblemText((save.error as Error).message)}</p>}
         <div className="flex justify-end gap-2 pt-1">
-          <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
+          <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
           <Button variant="primary" type="submit" disabled={shown.size === 0 || save.isPending} data-eventkit-save>
             {t('calendars.pick.add', { count: shown.size })}
           </Button>
@@ -126,7 +126,7 @@ export function MacCalendarsForm({ onDone, onCancel }: { onDone: () => void; onC
       )}
       {problem && <p role="alert" className="text-caption text-status-overdue" data-eventkit-error>{calendarProblemText(problem)}</p>}
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
+        <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
         {refused && !view?.added ? (
           <Button variant="primary" onClick={() => void window.api.calendar.eventkit.openSettings()} data-eventkit-settings>
             {t('calendars.mac.openSettings')}

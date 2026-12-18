@@ -43,7 +43,7 @@ function TemplateRow({ template, onUse, onClose }: { template: ListedTemplate; o
       {menuOpen && (
         <Menu anchorRef={arrow} onClose={() => setMenuOpen(false)} label={template.title}>
           <MenuItem icon={<Pencil />} onSelect={() => { onClose(); openEdit(template.id) }}>{t('task.template.editItem')}</MenuItem>
-          <MenuItem icon={<Trash2 />} onSelect={() => { void remove(template) }}>{t('task.template.remove')}</MenuItem>
+          <MenuItem icon={<Trash2 />} onSelect={() => { void remove(template) }}>{t('common.remove')}</MenuItem>
         </Menu>
       )}
     </div>

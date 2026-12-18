@@ -16,6 +16,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const SOURCE_LANGUAGE = 'en'
 export const BASELINE_FILE = 'src/renderer/lib/__tests__/hardcoded-text-baseline.json'
+/** Keys that were merged or renamed, old key to new key (`migrate` brings a catalog up to date). */
+export const MOVES_FILE = 'scripts/i18n-moves.json'
 
 /** The plural forms a language can have (CLDR); a plural key ends in `_` plus one of these. */
 const PLURAL_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other']
@@ -110,7 +112,7 @@ export function checkSource(source) {
 }
 
 /** Problems of one translation against the source. A missing key is never a problem: it reads English. */
-export function checkTranslation(tag, translation, source) {
+export function checkTranslation(tag, translation, source, moves = new Map()) {
   const problems = []
   let canonical = null
   try {
@@ -138,7 +140,9 @@ export function checkTranslation(tag, translation, source) {
     const { base, form } = splitPlural(key)
     const plural = form !== null && sourcePlurals.has(base)
     if (!plural && !sourceFlat.has(key)) {
-      problems.push(`${key}: is not a key of ${SOURCE_LANGUAGE}.json (renamed or removed there, or misspelled here)`)
+      const movedTo = moves.get(base)
+      if (movedTo) problems.push(`${key}: is now ${movedTo} (run: node scripts/i18n.mjs migrate ${tag})`)
+      else problems.push(`${key}: is not a key of ${SOURCE_LANGUAGE}.json (renamed or removed there, or misspelled here)`)
       continue
     }
     if (text.trim() === '') {
@@ -184,6 +188,12 @@ export function checkCatalogs(root = ROOT) {
     return [`locales/${SOURCE_LANGUAGE}.json: cannot be read as JSON (${err.message})`]
   }
   for (const p of checkSource(source)) problems.push(`locales/${SOURCE_LANGUAGE}.json: ${p}`)
+  const moves = readMoves(root)
+  const sourceKeys = new Set([...flatten(source).keys()].map((k) => splitPlural(k).base))
+  for (const [from, to] of moves) {
+    if (sourceKeys.has(from)) problems.push(`${MOVES_FILE}: ${from} moved to ${to}, but ${SOURCE_LANGUAGE}.json still has it (run: node scripts/i18n.mjs migrate)`)
+    if (!sourceKeys.has(to)) problems.push(`${MOVES_FILE}: ${from} moved to ${to}, which is not a key of ${SOURCE_LANGUAGE}.json`)
+  }
   for (const tag of catalogLanguages(root).slice(1)) {
     let translation
     try {
@@ -192,9 +202,107 @@ export function checkCatalogs(root = ROOT) {
       problems.push(`locales/${tag}.json: cannot be read as JSON (${err.message})`)
       continue
     }
-    for (const p of checkTranslation(tag, translation, source)) problems.push(`locales/${tag}.json: ${p}`)
+    for (const p of checkTranslation(tag, translation, source, moves)) problems.push(`locales/${tag}.json: ${p}`)
   }
   return problems
+}
+
+// ---------------------------------------------------------------------------------------------
+// Moving keys and filling texts with the same English
+// ---------------------------------------------------------------------------------------------
+
+export function readMoves(root = ROOT) {
+  try {
+    return new Map(Object.entries(readJson(join(root, MOVES_FILE)).moves))
+  } catch {
+    return new Map()
+  }
+}
+
+/** A catalog as the files are written: two spaces, a line ending at the end. */
+export const catalogJson = (tree) => JSON.stringify(tree, null, 2) + '\n'
+
+function getPath(tree, key) {
+  let node = tree
+  for (const part of key.split('.')) {
+    if (node === null || typeof node !== 'object' || !(part in node)) return undefined
+    node = node[part]
+  }
+  return node
+}
+
+function setPath(tree, key, value) {
+  const parts = key.split('.')
+  let node = tree
+  for (const part of parts.slice(0, -1)) {
+    if (node[part] === null || typeof node[part] !== 'object') node[part] = {}
+    node = node[part]
+  }
+  node[parts.at(-1)] = value
+}
+
+/** Removes a key, and any group it leaves empty. */
+function deletePath(tree, key) {
+  const parts = key.split('.')
+  const trail = [tree]
+  for (const part of parts.slice(0, -1)) trail.push(trail.at(-1)[part])
+  delete trail.at(-1)[parts.at(-1)]
+  for (let i = parts.length - 2; i >= 0; i--) {
+    if (Object.keys(trail[i + 1]).length > 0) break
+    delete trail[i][parts[i]]
+  }
+}
+
+/**
+ * Moves the texts of a catalog (`tree`, changed in place) to the keys they have now: a text under
+ * an old key goes to its new key unless that key has a text already, and the old key goes. Plural
+ * forms move with their key. Returns the old keys it took out.
+ */
+export function applyMoves(tree, moves) {
+  const moved = []
+  for (const [key, text] of flatten(tree)) {
+    const { base, form } = splitPlural(key)
+    const to = moves.get(base)
+    if (!to) continue
+    const target = form ? `${to}_${form}` : to
+    if (getPath(tree, target) === undefined) setPath(tree, target, text)
+    deletePath(tree, key)
+    moved.push(key)
+  }
+  return moved
+}
+
+/**
+ * Texts with the same English: a key the translation lacks gets the wording the translation uses
+ * for the others, when it uses one wording for them all. `differ` lists the English texts it
+ * words in more than one way (maybe on purpose, for a different meaning; maybe not). Plural keys
+ * are left alone. `translation` is changed in place.
+ */
+export function fillSameEnglish(translation, source) {
+  const flat = flatten(translation)
+  const byEnglish = new Map()
+  for (const [key, english] of flatten(source)) {
+    if (splitPlural(key).form) continue
+    if (!byEnglish.has(english)) byEnglish.set(english, [])
+    byEnglish.get(english).push(key)
+  }
+  const filled = []
+  const differ = []
+  for (const [english, keys] of byEnglish) {
+    if (keys.length < 2) continue
+    const wordings = [...new Set(keys.filter((k) => flat.has(k)).map((k) => flat.get(k)))]
+    if (wordings.length > 1) {
+      differ.push({ english, wordings, keys: keys.filter((k) => flat.has(k)) })
+      continue
+    }
+    if (wordings.length === 0) continue
+    for (const key of keys) {
+      if (flat.has(key)) continue
+      setPath(translation, key, wordings[0])
+      filled.push(key)
+    }
+  }
+  return { filled, differ }
 }
 
 /** Per language: how many of the source's texts it has (a plural key counts once, when complete). */
@@ -206,7 +314,8 @@ export function catalogStatus(root = ROOT) {
     const flat = flatten(readJson(join(root, 'locales', `${tag}.json`)))
     const have = new Set([...flat.keys()].map((k) => splitPlural(k).base))
     const missing = [...bases].filter((b) => !have.has(b))
-    return { tag, translated: bases.size - missing.length, total: bases.size, missing }
+    const sameEnglish = fillSameEnglish(structuredClone(readJson(join(root, 'locales', `${tag}.json`))), readJson(join(root, 'locales', `${SOURCE_LANGUAGE}.json`)))
+    return { tag, translated: bases.size - missing.length, total: bases.size, missing, fillable: sameEnglish.filled.length, differ: sameEnglish.differ.length }
   })
 }
 
@@ -447,7 +556,10 @@ async function main(argv) {
     const verbose = flags.includes('--missing')
     for (const row of catalogStatus()) {
       const percent = row.total === 0 ? 100 : Math.floor((row.translated / row.total) * 100)
-      console.log(`${row.tag.padEnd(10)} ${String(percent).padStart(3)}%  ${row.translated}/${row.total}`)
+      const notes = []
+      if (row.fillable) notes.push(`${row.fillable} can be filled from texts with the same English`)
+      if (row.differ) notes.push(`${row.differ} English texts worded more than one way`)
+      console.log(`${row.tag.padEnd(10)} ${String(percent).padStart(3)}%  ${row.translated}/${row.total}${notes.length ? `  (${notes.join('; ')}: node scripts/i18n.mjs fill ${row.tag})` : ''}`)
       if (verbose) for (const key of row.missing) console.log(`           missing ${key}`)
     }
     return 0
@@ -469,7 +581,40 @@ async function main(argv) {
     console.log(`\n${total} hardcoded texts in ${scan.size} files (a file name as argument lists its texts).`)
     return 0
   }
-  console.error('Usage: node scripts/i18n.mjs check | status [--missing] | hardcoded [file] [--update]')
+  if (command === 'migrate') {
+    const moves = readMoves()
+    const only = flags.filter((f) => !f.startsWith('--'))
+    const files = only.length > 0 ? only.map((f) => (f.endsWith('.json') ? f : join(ROOT, 'locales', `${f}.json`))) : catalogLanguages().map((tag) => join(ROOT, 'locales', `${tag}.json`))
+    for (const file of files) {
+      const tree = readJson(file)
+      const moved = applyMoves(tree, moves)
+      if (moved.length > 0) writeFileSync(file, catalogJson(tree))
+      console.log(`${relative(ROOT, file)}: ${moved.length} key${moved.length === 1 ? '' : 's'} moved`)
+    }
+    return 0
+  }
+  if (command === 'fill') {
+    const tag = flags.find((f) => !f.startsWith('--'))
+    if (!tag || tag === SOURCE_LANGUAGE) {
+      console.error('Usage: node scripts/i18n.mjs fill <language> [--dry-run]   (for example: fill nl)')
+      return 2
+    }
+    const file = join(ROOT, 'locales', `${tag}.json`)
+    const translation = readJson(file)
+    const { filled, differ } = fillSameEnglish(translation, readJson(join(ROOT, 'locales', `${SOURCE_LANGUAGE}.json`)))
+    if (filled.length > 0 && !flags.includes('--dry-run')) writeFileSync(file, catalogJson(translation))
+    for (const key of filled) console.log(`filled ${key}`)
+    console.log(`${filled.length} text${filled.length === 1 ? '' : 's'} ${flags.includes('--dry-run') ? 'can be' : 'were'} filled from keys with the same English.`)
+    if (differ.length > 0) {
+      console.log(`\n${differ.length} English text${differ.length === 1 ? ' is' : 's are'} worded more than one way in ${tag}.json. That is right when the meaning differs; otherwise use one wording:`)
+      for (const { english, keys } of differ) {
+        console.log(`\n"${english}"`)
+        for (const key of keys) console.log(`  ${key}: ${getPath(translation, key)}`)
+      }
+    }
+    return 0
+  }
+  console.error('Usage: node scripts/i18n.mjs check | status [--missing] | fill <language> [--dry-run] | migrate [language...] | hardcoded [file] [--update]')
   return 2
 }
 

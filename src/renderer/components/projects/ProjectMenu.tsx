@@ -240,7 +240,7 @@ export function ProjectMenu({ project, surface, anchorRef, anchorPoint, opener =
           {t('projects.menu.restore')}
         </MenuItem>
         <MenuItem icon={<Trash2 />} danger onSelect={() => void actions.remove(project, opener)}>
-          {t('projects.menu.delete')}
+          {t('common.delete')}
         </MenuItem>
       </Menu>
     )
@@ -454,7 +454,7 @@ export function ProjectMenu({ project, surface, anchorRef, anchorPoint, opener =
             {t('projects.menu.archive')}
           </MenuItem>
           <MenuItem icon={<Trash2 />} danger onSelect={() => void actions.remove(project, opener)}>
-            {t('projects.menu.delete')}
+            {t('common.delete')}
           </MenuItem>
         </>
       )}

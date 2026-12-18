@@ -71,14 +71,14 @@ function WaitingUploadRow({ upload }: { upload: WaitingUpload }) {
           onClick={() => void api.offlineQueue.retryFailed([upload.id])}
           className="shrink-0 rounded-control px-1.5 py-0.5 text-caption font-medium text-accent-blue hover:bg-[var(--bg-hover)]"
         >
-          {t('task.common.retry')}
+          {t('common.retry')}
         </button>
       )}
       <button
         type="button"
         onClick={remove}
         aria-label={t('task.attachments.removeNamed', { name: upload.name })}
-        title={t('task.attachments.remove')}
+        title={t('common.remove')}
         className="shrink-0 rounded-control p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-danger"
       >
         <X className="h-3 w-3" />

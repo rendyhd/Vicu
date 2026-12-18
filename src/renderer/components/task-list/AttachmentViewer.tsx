@@ -120,7 +120,7 @@ export function AttachmentViewer({ taskId, images, startId, onClose }: Attachmen
           >
             {savingId === image.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           </button>
-          <button data-autofocus type="button" onClick={onClose} aria-label={t('task.common.close')} title={t('task.common.close')} className={ICON_BUTTON}>
+          <button data-autofocus type="button" onClick={onClose} aria-label={t('common.close')} title={t('common.close')} className={ICON_BUTTON}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -229,7 +229,7 @@ function ImageStage({ taskId, image, onOpen }: { taskId: number; image: ViewerIm
                   onClick={() => void original.retry()}
                   className="rounded-control border border-border px-3 py-1.5 text-meta text-text transition-colors duration-fade-fast hover:bg-bg-page"
                 >
-                  {t('task.common.retry')}
+                  {t('common.retry')}
                 </button>
               )}
               <button

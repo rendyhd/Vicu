@@ -349,7 +349,7 @@ export function SavedFilterSettings() {
             <h2 id={titleId} className="text-sm font-semibold text-[var(--text-primary)]">{t('settings.savedFilters.importButton')}</h2>
             <button
               type="button"
-              aria-label={t('settings.savedFilters.close')}
+              aria-label={t('common.close')}
               onClick={close}
               className="rounded-control p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
@@ -385,7 +385,7 @@ export function SavedFilterSettings() {
             )}
           </div>
           <div className="flex justify-end gap-2 border-t border-[var(--border-color)] px-5 py-3">
-            <Button variant="secondary" onClick={close}>{t('settings.savedFilters.cancel')}</Button>
+            <Button variant="secondary" onClick={close}>{t('common.cancel')}</Button>
             <Button variant="primary" disabled={checkedCount === 0} onClick={importChecked}>
               {checkedCount === 0 ? t('settings.savedFilters.import') : t('settings.savedFilters.importCount', { count: checkedCount })}
             </Button>

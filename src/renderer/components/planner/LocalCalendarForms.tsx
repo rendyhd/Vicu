@@ -66,7 +66,7 @@ export function CalendarFileForm({ onDone, onCancel }: { onDone: () => void; onC
       </div>
       {add.error && <p role="alert" className="text-caption text-status-overdue" data-calendar-file-error>{(add.error as Error).message}</p>}
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
+        <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
         <Button variant="primary" type="submit" disabled={add.isPending} data-calendar-file-choose>
           {add.isPending ? t('calendars.add.reading') : t('calendars.local.chooseFile')}
         </Button>
@@ -157,7 +157,7 @@ export function OutlookForm({ onDone, onCancel }: { onDone: () => void; onCancel
       )}
       {discover.error && <p role="alert" className="text-caption text-status-overdue" data-calendar-outlook-error>{calendarProblemText((discover.error as Error).message)}</p>}
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
+        <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
         <Button variant="primary" type="submit" disabled={!canContinue} data-calendar-outlook-continue>
           {discover.isPending ? t('calendars.local.readingOutlook') : t('calendars.local.continue')}
         </Button>

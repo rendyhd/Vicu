@@ -292,7 +292,7 @@ function ThinkingCard({ settings, tests }: { settings: AiSettingsView; tests: Mo
                   </button>
                 </div>
                 <Button variant="secondary" disabled={!key.trim()} onClick={() => void saveKey(key)}>{t('settings.assistant.thinking.saveKey')}</Button>
-                {settings.hasKey && <Button variant="quiet" danger onClick={() => void saveKey(null)}>{t('settings.assistant.remove')}</Button>}
+                {settings.hasKey && <Button variant="quiet" danger onClick={() => void saveKey(null)}>{t('common.remove')}</Button>}
               </div>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 {t('settings.assistant.thinking.keyNote')}
@@ -372,7 +372,7 @@ function TypedAddress({ settings, tests }: { settings: AiSettingsView; tests: Mo
             className={cn(INPUT, 'flex-1')}
           />
           <Button variant="secondary" disabled={!draft.trim()} onClick={() => void submit()}>{t('settings.assistant.typed.saveAddress')}</Button>
-          {current && <Button variant="quiet" onClick={() => setMode(null)}>{t('settings.assistant.cancel')}</Button>}
+          {current && <Button variant="quiet" onClick={() => setMode(null)}>{t('common.cancel')}</Button>}
         </div>
         <p id={helpId} className="mt-1 text-xs text-[var(--text-secondary)]">{addressHelpText()}</p>
         <CleartextWarning address={draft} />
@@ -412,7 +412,7 @@ function TypedAddress({ settings, tests }: { settings: AiSettingsView; tests: Mo
                     {inUse && <span className="text-[var(--text-secondary)]"> · {t('settings.assistant.typed.inUse')}</span>}
                   </button>
                   {!inUse && (
-                    <Button variant="quiet" aria-label={t('settings.assistant.typed.removeAddress', { address: entry.address })} onClick={() => void remove(entry.address)}>{t('settings.assistant.remove')}</Button>
+                    <Button variant="quiet" aria-label={t('settings.assistant.typed.removeAddress', { address: entry.address })} onClick={() => void remove(entry.address)}>{t('common.remove')}</Button>
                   )}
                 </li>
               )
@@ -764,7 +764,7 @@ function ConsentDialog({ open, providerName, onAgree, onCancel }: { open: boolea
           {t('settings.assistant.consent.neverSent')}
         </p>
         <div className="flex justify-end gap-2 pt-1">
-          <Button variant="quiet" onClick={onCancel}>{t('settings.assistant.cancel')}</Button>
+          <Button variant="quiet" onClick={onCancel}>{t('common.cancel')}</Button>
           <Button variant="primary" data-autofocus="" onClick={onAgree}>{t('settings.assistant.consent.agree')}</Button>
         </div>
       </div>
@@ -831,7 +831,7 @@ function SpeechCard({ settings }: { settings: AiSettingsView }) {
               </div>
               {state?.downloaded ? (
                 <Button variant="quiet" danger aria-label={t('settings.assistant.speech.deleteLabel', { label: speechModelLabel(model) })} onClick={() => void window.api.speech.deleteModel(model.id).then(refresh).then(() => qc.invalidateQueries({ queryKey: AI_SETTINGS_QUERY_KEY }))}>
-                  <Trash2 className="h-4 w-4" aria-hidden="true" /> {t('settings.assistant.speech.delete')}
+                  <Trash2 className="h-4 w-4" aria-hidden="true" /> {t('common.delete')}
                 </Button>
               ) : downloading ? (
                 <Button variant="secondary" onClick={() => void window.api.speech.cancelDownload(model.id).then(refresh)}>

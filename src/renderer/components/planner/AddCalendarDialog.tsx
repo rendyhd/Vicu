@@ -137,7 +137,7 @@ function LinkForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => vo
       </div>
       {add.error && <p role="alert" className="text-caption text-status-overdue" data-calendar-add-error>{(add.error as Error).message}</p>}
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
+        <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
         <Button variant="primary" type="submit" disabled={!url.trim() || add.isPending} data-calendar-add>
           {add.isPending ? t('calendars.add.reading') : t('calendars.feeds.addCalendar')}
         </Button>
@@ -245,7 +245,7 @@ function AccountForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
       </p>
       {discover.error && <p role="alert" className="text-caption text-status-overdue" data-caldav-error>{(discover.error as Error).message}</p>}
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
+        <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
         <Button
           variant="primary"
           type="submit"

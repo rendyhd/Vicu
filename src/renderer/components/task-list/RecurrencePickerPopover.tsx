@@ -733,7 +733,7 @@ export function RecurrencePickerPopover({
                 onClick={clearRecurrence}
                 className="rounded-control px-2 py-1.5 text-meta text-danger transition-colors duration-fade-fast hover:bg-danger/10"
               >
-                {t('task.recurrence.remove')}
+                {t('common.remove')}
               </button>
             ) : (
               <span />
@@ -744,7 +744,7 @@ export function RecurrencePickerPopover({
                 onClick={() => setView('quick')}
                 className="rounded-control px-3 py-1.5 text-meta text-text-secondary transition-colors duration-fade-fast hover:bg-bg-hover hover:text-text"
               >
-                {t('task.recurrence.cancel')}
+                {t('common.cancel')}
               </button>
               <button
                 type="button"

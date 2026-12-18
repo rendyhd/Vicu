@@ -241,8 +241,8 @@ function VoiceCard({ hotkey, context }: { hotkey?: string; context: VoiceTaskCon
 
         {mode === 'latched' && (phase === 'starting' || phase === 'listening') && (
           <div className="mt-3 flex justify-end gap-2">
-            <Button variant="quiet" onClick={() => useVoiceStore.getState().cancel()}>{t('voice.card.cancel')}</Button>
-            <Button variant="primary" onClick={() => useVoiceStore.getState().finish()}>{t('voice.card.add')}</Button>
+            <Button variant="quiet" onClick={() => useVoiceStore.getState().cancel()}>{t('common.cancel')}</Button>
+            <Button variant="primary" onClick={() => useVoiceStore.getState().finish()}>{t('common.add')}</Button>
           </div>
         )}
       </section>

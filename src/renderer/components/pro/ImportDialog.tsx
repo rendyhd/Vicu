@@ -367,9 +367,9 @@ export function ImportDialog({ onClose, initialText = '', groupLabel }: { onClos
         </div>
       )}
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('pro.common.cancel')}</button>
+        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('common.cancel')}</button>
         <button type="button" disabled={!ticked.length || working} className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent disabled:opacity-40" onClick={() => void apply()} data-pro-import-add>
-          {ticked.length ? t('pro.import.addCount', { count: ticked.length }) : t('pro.import.add')}
+          {ticked.length ? t('pro.import.addCount', { count: ticked.length }) : t('common.add')}
         </button>
       </div>
     </Dialog>

@@ -30,7 +30,7 @@ export function ConfirmDialog({
   returnFocusTo,
 }: ConfirmDialogProps) {
   const { t } = useTranslation()
-  const confirmLabel = confirmLabelProp ?? t('app.confirm.delete')
+  const confirmLabel = confirmLabelProp ?? t('common.delete')
   const messageId = useId()
 
   return (
@@ -55,7 +55,7 @@ export function ConfirmDialog({
               'text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]'
             )}
           >
-            {t('app.confirm.cancel')}
+            {t('common.cancel')}
           </button>
           {secondaryLabel && onSecondary && (
             <button

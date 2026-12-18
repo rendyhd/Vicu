@@ -30,7 +30,7 @@ export function ParkDialog({ projectId, thenStart, onClose }: { projectId: numbe
       )}
       <input value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t('pro.park.whyPlaceholder')} aria-label={t('pro.park.reason')} autoFocus className="w-full rounded-control border border-border bg-bg-page px-2 py-1.5 text-task-title text-text" />
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('pro.common.cancel')}</button>
+        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('common.cancel')}</button>
         <button type="button" disabled={chosen === null} className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent disabled:opacity-40" onClick={() => void park()}>{t('pro.park.park')}</button>
       </div>
     </Dialog>

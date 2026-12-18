@@ -7,6 +7,9 @@ import {
   checkSource,
   checkTranslation,
   unusedKeys,
+  applyMoves,
+  fillSameEnglish,
+  readMoves,
 } from '../../../../scripts/i18n.mjs'
 import { COMPLETION_TOAST_ACTION, completionToastText } from '../../completion-hold'
 import { PSEUDO_LANGUAGE, SOURCE_LANGUAGE, availableLanguages, currentLanguage, englishT, onLanguageChange, setLanguage, t } from '../index'
@@ -90,6 +93,38 @@ describe('checkTranslation', () => {
     expect(checkTranslation('nl', { nav: { inbox: '' } }, source)[0]).toMatch(/empty/)
     expect(checkTranslation('dutch_NL', {}, source)[0]).toMatch(/not a language tag/)
     expect(checkTranslation('pt-br', {}, source)[0]).toMatch(/use "pt-BR\.json"/)
+  })
+})
+
+describe('moving keys and texts with the same English', () => {
+  it('moves a text to its new key, keeps a text the new key has, and drops empty groups', () => {
+    const tree = { a: { cancel: 'Annuleren' }, b: { cancel: 'Stoppen', other: 'x' }, common: { cancel: 'Annuleer' }, c: { n_one: '1 x', n_other: '{{count}} x' } }
+    const moved = applyMoves(tree, new Map([['a.cancel', 'common.cancel'], ['b.cancel', 'common.cancel'], ['c.n', 'common.n']]))
+    expect(moved).toEqual(['a.cancel', 'b.cancel', 'c.n_one', 'c.n_other'])
+    expect(tree).toEqual({ b: { other: 'x' }, common: { cancel: 'Annuleer', n_one: '1 x', n_other: '{{count}} x' } })
+  })
+
+  it('names the new key of an old one in a translation', () => {
+    const problems = checkTranslation('nl', { setup: { show: 'Tonen' } }, { auth: { show: 'Show' } }, new Map([['setup.show', 'auth.show']]))
+    expect(problems).toEqual(['setup.show: is now auth.show (run: node scripts/i18n.mjs migrate nl)'])
+  })
+
+  it('fills a missing key from one wording, and lists English worded two ways', () => {
+    const source = { a: { open: 'Open', go: 'Go' }, b: { open: 'Open', go: 'Go' }, c: { open: 'Open' } }
+    const translation: Record<string, Record<string, string>> = { a: { open: 'Openen', go: 'Gaan' }, b: { open: 'Open (lopend)' }, c: {} }
+    const { filled, differ } = fillSameEnglish(translation, source)
+    expect(filled).toEqual(['b.go'])
+    expect(translation.b.go).toBe('Gaan')
+    expect(differ).toEqual([{ english: 'Open', wordings: ['Openen', 'Open (lopend)'], keys: ['a.open', 'b.open'] }])
+  })
+
+  it('every move in scripts/i18n-moves.json has been made in every catalog', () => {
+    const moves = readMoves()
+    expect(moves.size).toBeGreaterThan(0)
+    for (const tag of availableLanguages().filter((l) => l !== PSEUDO_LANGUAGE)) {
+      const catalog = JSON.parse(readFileSync(resolve(__dirname, '../../../../locales', `${tag}.json`), 'utf8'))
+      expect(applyMoves(catalog, moves), tag).toEqual([])
+    }
   })
 })
 

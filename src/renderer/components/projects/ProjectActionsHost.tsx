@@ -69,7 +69,7 @@ function ReviewCadenceDialog({
           </p>
         </div>
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>{t('projects.cadence.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button variant="primary" type="submit" disabled={!valid}>{t('projects.cadence.save')}</Button>
         </div>
       </form>
@@ -137,7 +137,7 @@ function CategoryNameDialog({
           {blank && <p id={errorId} className="mt-1 text-xs text-danger">{t('projects.categoryDialog.enterName')}</p>}
         </div>
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>{t('projects.categoryDialog.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button variant="primary" type="submit">{confirmLabel}</Button>
         </div>
       </form>

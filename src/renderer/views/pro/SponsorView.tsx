@@ -92,7 +92,7 @@ export function SponsorView() {
                     {value.status === 'drafted' && (
                       <button type="button" className={SMALL} onClick={() => void portfolio.setRecordValue('escalations', id, { ...value, status: 'accepted' }, t('pro.sponsorView.onAgendaMessage'))}>{t('pro.sponsorView.putOnAgenda')}</button>
                     )}
-                    <button type="button" className={SMALL} onClick={() => void api.writeClipboardRich(value.draft).then(() => toast.success(t('pro.sponsorView.copiedShort')))}>{t('pro.sponsorView.copy')}</button>
+                    <button type="button" className={SMALL} onClick={() => void api.writeClipboardRich(value.draft).then(() => toast.success(t('pro.sponsorView.copiedShort')))}>{t('common.copy')}</button>
                     <button type="button" className={SMALL} onClick={() => setDeciding({ id, text: '' })}>{t('pro.sponsorView.resolved')}</button>
                     <button type="button" className={SMALL} onClick={() => void portfolio.setRecordValue('escalations', id, { ...value, status: 'dismissed', resolved: today }, t('pro.sponsorView.dismissedMessage'))}>{t('pro.sponsorView.dismiss')}</button>
                   </div>

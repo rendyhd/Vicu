@@ -44,7 +44,7 @@ export const SORT_OPTIONS = [
   sortOption('created', 'customLists.sort.created'),
   sortOption('updated', 'customLists.sort.updated'),
   sortOption('done_at', 'customLists.sort.doneAt'),
-  sortOption('priority', 'customLists.sort.priority'),
+  sortOption('priority', 'task.priority.label'),
   sortOption('percent_done', 'customLists.sort.percentDone'),
   sortOption('title', 'customLists.sort.title'),
   sortOption('done', 'customLists.sort.done'),
@@ -115,11 +115,11 @@ function isOffered(value: string, options: ReadonlyArray<{ value: string }>): bo
 }
 
 const PRIORITY_OPTIONS: ReadonlyArray<{ value: number; labelKey: TranslationKey }> = [
-  { value: 0, labelKey: 'customLists.dialog.priorityNone' },
-  { value: 1, labelKey: 'customLists.dialog.priorityLow' },
-  { value: 2, labelKey: 'customLists.dialog.priorityMedium' },
-  { value: 3, labelKey: 'customLists.dialog.priorityHigh' },
-  { value: 4, labelKey: 'customLists.dialog.priorityUrgent' },
+  { value: 0, labelKey: 'task.priority.none' },
+  { value: 1, labelKey: 'task.priority.low' },
+  { value: 2, labelKey: 'task.priority.medium' },
+  { value: 3, labelKey: 'task.priority.high' },
+  { value: 4, labelKey: 'task.priority.urgent' },
 ]
 
 const DEFAULT_FILTER: CustomListFilter = {
@@ -311,7 +311,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
         </h2>
         <button
           type="button"
-          aria-label={t('customLists.dialog.close')}
+          aria-label={t('common.close')}
           onClick={onClose}
           className="rounded-control p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
         >
@@ -638,7 +638,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
         {/* Priority */}
         <div>
           <label className="mb-1 block text-xs text-[var(--text-secondary)]">
-            {filter.priority_filter?.length ? t('customLists.dialog.priority') : t('customLists.dialog.priorityAny')}
+            {filter.priority_filter?.length ? t('task.priority.label') : t('customLists.dialog.priorityAny')}
           </label>
           <div className="flex flex-wrap gap-2">
             {PRIORITY_OPTIONS.map((p) => (
@@ -832,7 +832,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
           onClick={onClose}
           className="rounded-control border border-[var(--border-color)] px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)]"
         >
-          {t('customLists.dialog.cancel')}
+          {t('common.cancel')}
         </button>
         <button
           type="button"

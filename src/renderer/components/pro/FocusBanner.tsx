@@ -99,7 +99,7 @@ function FocusPicker({ onClose }: { onClose: () => void }) {
             {t('pro.focus.clear')}
           </button>
         )}
-        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('pro.common.cancel')}</button>
+        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('common.cancel')}</button>
         <button type="button" className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent" onClick={apply}>{t('pro.focus.title')}</button>
       </div>
     </Dialog>

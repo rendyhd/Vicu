@@ -204,7 +204,7 @@ function NotesDialog() {
           <h2 id={titleId} className="flex-1 text-card-title text-text">{t('notes.title')}</h2>
           <button
             type="button"
-            aria-label={t('notes.close')}
+            aria-label={t('common.close')}
             onClick={() => store().close()}
             className="inline-flex h-7 w-7 items-center justify-center rounded-control text-text-secondary hover:bg-bg-hover hover:text-text"
           >
@@ -303,7 +303,7 @@ function NotesDialog() {
               {partial && partial.plan.drafts.length > 0 && (
                 <Button variant="quiet" onClick={() => store().reviewSoFar()}>{t('notes.reviewSoFar', { count: partial.plan.drafts.length })}</Button>
               )}
-              <Button variant="secondary" onClick={() => void store().organize()}>{t('notes.retry')}</Button>
+              <Button variant="secondary" onClick={() => void store().organize()}>{t('common.retry')}</Button>
             </div>
           )}
 
@@ -325,7 +325,7 @@ function NotesDialog() {
           </p>
           <Button variant="quiet" danger onClick={() => store().discard()}>{t('notes.discard')}</Button>
           {busy && busy.kind !== 'adding' ? (
-            <Button variant="secondary" onClick={() => store().cancel()}>{t('settings.assistant.cancel')}</Button>
+            <Button variant="secondary" onClick={() => store().cancel()}>{t('common.cancel')}</Button>
           ) : (
             <>
               {unread > 0 && <Button variant={canOrganize ? 'secondary' : 'primary'} onClick={() => void store().readPages()}>{t('notes.read', { count: unread })}</Button>}
@@ -392,7 +392,7 @@ function PageRow({ page, n, last, busy }: { page: NotesSourcePage; n: number; la
         ) : page.status === 'failed' ? (
           <div className="flex flex-wrap items-center gap-2">
             <p className="min-w-0 flex-1 text-meta text-danger">{t('notes.failed', { error: page.error ?? '' })}</p>
-            <Button variant="secondary" disabled={busy} onClick={() => void store().readPages([page.id])}>{t('notes.retry')}</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void store().readPages([page.id])}>{t('common.retry')}</Button>
           </div>
         ) : (
           <p className="text-meta text-text-secondary">{t('notes.unread')}</p>

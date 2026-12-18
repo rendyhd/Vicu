@@ -62,7 +62,7 @@ export function CopilotDialog({ onClose, personId }: { onClose: () => void; pers
       </div>
       <pre className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap rounded-card border border-border bg-bg-hover p-3 font-sans text-meta text-text" data-pro-copilot-prompt>{prompt}</pre>
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('pro.common.cancel')}</button>
+        <button type="button" className="rounded-control px-3 py-1.5 text-meta text-text hover:bg-bg-hover" onClick={onClose}>{t('common.cancel')}</button>
         <button type="button" className="rounded-control bg-accent-fill px-3 py-1.5 text-meta font-medium text-on-accent" onClick={() => void copy()}>{t('pro.copilot.copy')}</button>
       </div>
     </Dialog>

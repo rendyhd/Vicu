@@ -143,7 +143,7 @@ export function ShareProjectDialog({ project, returnFocusTo, onClose }: SharePro
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-card-title text-text">
             {t('projects.share.title', { title: project.title })}
           </h2>
-          <button type="button" aria-label={t('projects.share.close')} onClick={onClose} className="inline-flex rounded-control p-1 text-text-secondary hover:bg-bg-hover hover:text-text">
+          <button type="button" aria-label={t('common.close')} onClick={onClose} className="inline-flex rounded-control p-1 text-text-secondary hover:bg-bg-hover hover:text-text">
             <X className="h-[15px] w-[15px]" aria-hidden="true" />
           </button>
         </div>

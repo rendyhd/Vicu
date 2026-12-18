@@ -85,8 +85,8 @@ export function GroupLog({ label, issues, decisions, questions, blockers = [], c
   const closeList = (kind: 'blocker' | 'commitment' | 'stop', entries: readonly LogEntry[]) => {
     const text = {
       blocker: { title: t('pro.groupLog.blockers'), placeholder: t('pro.groupLog.addBlocker'), empty: t('pro.groupLog.noBlockers'), button: t('pro.groupLog.outOfTheWay'), aria: (what: string) => t('pro.groupLog.outOfTheWayAria', { text: what }) },
-      commitment: { title: t('pro.groupLog.commitments'), placeholder: t('pro.groupLog.addCommitment'), empty: t('pro.groupLog.noCommitments'), button: t('pro.groupLog.close'), aria: (what: string) => t('pro.groupLog.closeAria', { text: what }) },
-      stop: { title: t('pro.groupLog.stops'), placeholder: t('pro.groupLog.addStop'), empty: t('pro.groupLog.noStops'), button: t('pro.groupLog.close'), aria: (what: string) => t('pro.groupLog.closeAria', { text: what }) },
+      commitment: { title: t('pro.groupLog.commitments'), placeholder: t('pro.groupLog.addCommitment'), empty: t('pro.groupLog.noCommitments'), button: t('common.close'), aria: (what: string) => t('pro.groupLog.closeAria', { text: what }) },
+      stop: { title: t('pro.groupLog.stops'), placeholder: t('pro.groupLog.addStop'), empty: t('pro.groupLog.noStops'), button: t('common.close'), aria: (what: string) => t('pro.groupLog.closeAria', { text: what }) },
     }[kind]
     return (
       <LogList title={text.title} placeholder={text.placeholder} empty={text.empty} onAdd={(value) => add(kind, value)} kind={kind}>
@@ -178,7 +178,7 @@ function LogList({ title, placeholder, empty, onAdd, kind, children }: {
         }}
       >
         <input value={text} onChange={(event) => setText(event.target.value)} placeholder={placeholder} aria-label={placeholder} className={FIELD} />
-        <Button type="submit" variant="quiet" disabled={!text.trim()}>{t('pro.group.log.add')}</Button>
+        <Button type="submit" variant="quiet" disabled={!text.trim()}>{t('common.add')}</Button>
       </form>
     </section>
   )

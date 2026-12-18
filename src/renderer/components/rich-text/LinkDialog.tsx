@@ -94,7 +94,7 @@ export function LinkDialog({
               'text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]',
             )}
           >
-            {t('editor.linkDialog.cancel')}
+            {t('common.cancel')}
           </button>
           {canRemove && (
             <button
@@ -105,7 +105,7 @@ export function LinkDialog({
                 'text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]',
               )}
             >
-              {t('editor.linkDialog.remove')}
+              {t('common.remove')}
             </button>
           )}
           <button

@@ -81,7 +81,7 @@ export function setupApplicationMenu(getMainWindow: () => BrowserWindow | null):
       { role: 'redo', label: t('menu.redo') },
       { type: 'separator' },
       { role: 'cut', label: t('menu.cut') },
-      { role: 'copy', label: t('menu.copy') },
+      { role: 'copy', label: t('common.copy') },
       { role: 'paste', label: t('menu.paste') },
       { role: 'pasteAndMatchStyle', label: t('menu.pasteAndMatchStyle') },
       { role: 'selectAll', label: t('menu.selectAll') },

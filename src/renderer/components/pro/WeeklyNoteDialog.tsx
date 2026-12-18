@@ -113,9 +113,9 @@ export function WeeklyNoteDialog({ onClose }: { onClose: () => void }) {
       )}
       <p className="mt-2 text-caption text-text-secondary">{t('pro.note.hint')}</p>
       <div className="mt-4 flex items-center justify-end gap-2">
-        <Button variant="quiet" onClick={onClose}>{t('pro.note.close')}</Button>
+        <Button variant="quiet" onClick={onClose}>{t('common.close')}</Button>
         <Button variant="secondary" disabled={!rendered} onClick={() => void copy('markdown')} data-pro-note-copy-markdown>{t('pro.note.copyMarkdown')}</Button>
-        <Button variant="primary" disabled={!rendered} onClick={() => void copy('rich')} data-pro-note-copy>{t('pro.note.copy')}</Button>
+        <Button variant="primary" disabled={!rendered} onClick={() => void copy('rich')} data-pro-note-copy>{t('common.copy')}</Button>
       </div>
     </Dialog>
   )

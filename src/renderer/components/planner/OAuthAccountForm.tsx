@@ -88,7 +88,7 @@ function OwnClientForm({ provider, state, onSaved }: { provider: CalendarAccount
             />
           </p>
           <Button variant="quiet" onClick={() => setClient.mutate({ provider, input: null })} data-calendar-own-client-remove>
-            {t('calendars.oauth.remove')}
+            {t('common.remove')}
           </Button>
         </div>
       )}
@@ -222,7 +222,7 @@ export function OAuthAccountForm({ provider, onDone, onCancel }: { provider: Cal
         {signIn.isPending ? (
           <Button variant="secondary" onClick={cancel} data-calendar-oauth-cancel>{t('calendars.feeds.stopWaiting')}</Button>
         ) : (
-          <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
+          <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
         )}
         {/* Not disabled while waiting, so focus stays in the dialog; a second press does nothing. */}
         <Button variant="primary" onClick={start} disabled={!hasClient} aria-busy={signIn.isPending || undefined} data-calendar-oauth-sign-in>

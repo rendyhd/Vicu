@@ -265,7 +265,7 @@ export function TaskCardBar({
         />
       )}
 
-      <PropertyButton prop="priority" name={t('task.card.priority')} value={mark ? priorityShortName(task.priority) : undefined} isSet={!!mark} open={is('priority')} haspopup="listbox" buttonRef={priorityRef} onClick={() => onToggle('priority')} unsetLabel={t('task.card.priority')}>
+      <PropertyButton prop="priority" name={t('task.priority.label')} value={mark ? priorityShortName(task.priority) : undefined} isSet={!!mark} open={is('priority')} haspopup="listbox" buttonRef={priorityRef} onClick={() => onToggle('priority')} unsetLabel={t('task.priority.label')}>
         <PriorityMark priority={task.priority} decorative />
         <span>{priorityShortName(task.priority)}</span>
       </PropertyButton>

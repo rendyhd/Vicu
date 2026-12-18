@@ -143,7 +143,7 @@ export function ProjectReviewSession({ onExit, onDone, doneLabel }: Props) {
     const tasksText = summaryText(sessionCounts(log))
     const summary = reviewedText ? t('guided.review.projectsSummary', { summary: reviewedText }) : t('guided.review.noneReviewed')
     return (
-      <GuidedFrame title={title} icon={icon} position={null} onExit={onExit} exitLabel={t('guided.close')}>
+      <GuidedFrame title={title} icon={icon} position={null} onExit={onExit} exitLabel={t('common.close')}>
         <GuidedSummary
           empty={queue.length === 0}
           emptyText={t('guided.review.nothingDue')}
@@ -392,7 +392,7 @@ function ReviewPage({ project, data, onLog, onCreated, onReview, onSkip, onArchi
             )}
           />
           <Button type="submit" disabled={!shownTitle.trim()}>
-            <Plus aria-hidden="true" className="h-4 w-4" /> {t('guided.review.add')}
+            <Plus aria-hidden="true" className="h-4 w-4" /> {t('common.add')}
           </Button>
         </form>
       </section>
@@ -447,7 +447,7 @@ function UntouchedRow({ task, note, pending, suggestion, projectPath, onChange, 
           <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" /> {t('guided.complete')}
         </Button>
         <Button danger className={cn('min-h-7 px-2.5 text-meta', close === 'delete' && SUGGESTED)} onClick={onDelete}>
-          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" /> {t('guided.delete')}
+          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" /> {t('common.delete')}
         </Button>
       </div>
     </li>

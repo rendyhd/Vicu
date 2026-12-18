@@ -45,7 +45,6 @@
     "undo": "Ongedaan maken",
     "redo": "Opnieuw",
     "cut": "Knippen",
-    "copy": "Kopiëren",
     "paste": "Plakken",
     "pasteAndMatchStyle": "Plakken met huidige stijl",
     "selectAll": "Alles selecteren",
@@ -170,7 +169,6 @@
         "devNotice": "<notice>Melding ontwikkelversie:</notice> de opdracht hieronder verwijst naar de niet-verpakte broncode en werkt niet buiten deze ontwikkelsessie. Gebruik deze functie vanuit de geïnstalleerde AppImage voor echte sneltoetsen.",
         "entryCommand": "Opdracht voor Quick Entry:",
         "viewCommand": "Opdracht voor Quick View:",
-        "copy": "Kopiëren",
         "copied": "Gekopieerd"
       },
       "entry": {
@@ -184,7 +182,6 @@
         },
         "secondary": {
           "label": "Extra projecten (wissel met de modificatietoets + pijltjestoetsen)",
-          "remove": "Verwijderen",
           "archivedHidden_one": "{{count}} gearchiveerd project verborgen uit de projectcyclus.",
           "archivedHidden_other": "{{count}} gearchiveerde projecten verborgen uit de projectcyclus.",
           "addAria": "Een project aan de cyclus toevoegen",
@@ -348,8 +345,6 @@
     "assistant": {
       "testFailed": "De test is mislukt.",
       "address": "Adres",
-      "remove": "Verwijderen",
-      "cancel": "Annuleren",
       "cleartext": "Dit adres is niet versleuteld (http) en ligt buiten je lokale netwerk: je sleutel en wat je verstuurt kunnen onderweg worden gelezen. Gebruik https.",
       "languages": {
         "auto": "Per zin detecteren",
@@ -491,7 +486,6 @@
         "downloading": "Downloaden {{percent}}%",
         "pausedAt": "Gepauzeerd op {{percent}}%",
         "deleteLabel": "{{label}} verwijderen",
-        "delete": "Verwijderen",
         "pause": "Pauzeren",
         "resume": "Hervatten",
         "download": "Downloaden",
@@ -667,7 +661,6 @@
       "reset": "Opnieuw instellen",
       "order": {
         "manual": "Handmatig",
-        "priority": "Prioriteit",
         "title": "Titel",
         "newest": "Nieuwste eerst",
         "oldest": "Oudste eerst",
@@ -704,7 +697,6 @@
       "notNow": "Niet nu",
       "review": "Bekijken",
       "importButton": "Opgeslagen filters en weergaven importeren",
-      "close": "Sluiten",
       "sheetNote": "Elk wordt een eigen lijst in Vicu. Wijzigingen die je in deze lijsten maakt, veranderen niets op je server.",
       "reading": "De opgeslagen filters lezen...",
       "readingViews": "De projectweergaven lezen...",
@@ -713,7 +705,6 @@
       "filtersHeading": "Opgeslagen filters",
       "viewsHeading": "Projectweergaven",
       "noViews": "Nog geen project heeft een eigen weergave. Een weergave met een eigen filter of sortering verschijnt hier.",
-      "cancel": "Annuleren",
       "import": "Importeren",
       "importCount": "{{count}} importeren",
       "updateTitle": "“{{name}}” bijwerken vanuit Vikunja?",
@@ -934,7 +925,6 @@
   },
   "notes": {
     "pickTitle": "Notities toevoegen",
-    "pickButton": "Toevoegen",
     "pickFilter": "Notities, pdf’s en afbeeldingen",
     "title": "Taken maken uit notities",
     "intro": "Voeg getypte notities, pdf’s of foto’s van pagina’s toe. Er wordt niets verstuurd tot je de afbeeldingen laat lezen of Organiseren kiest, en er wordt niets toegevoegd tot je Toevoegen kiest.",
@@ -970,7 +960,6 @@
     "unread": "Nog niet gelezen",
     "reading": "Lezen…",
     "failed": "Kon niet worden gelezen: {{error}}",
-    "retry": "Opnieuw",
     "read_one": "{{count}} afbeelding lezen",
     "read_other": "{{count}} afbeeldingen lezen",
     "readingProgress": "{{done}} van {{total}} lezen…",
@@ -986,7 +975,6 @@
     "nothing": "Het model vond niets te doen in deze notities.",
     "readFirst": "Laat eerst de afbeeldingen lezen, of verwijder ze.",
     "discard": "Weggooien",
-    "close": "Sluiten",
     "tooManyPages": "Hoogstens {{count}} pagina’s: de rest is weggelaten.",
     "morePdfPages": "{{name}}: alleen de eerste pagina’s zijn toegevoegd.",
     "fileProblem": {
@@ -1026,7 +1014,6 @@
       "pageOnly": "Pagina {{page}}",
       "decisions": "Besluiten",
       "questions": "Open vragen",
-      "copy": "Kopiëren",
       "copied": "Gekopieerd",
       "toLog": "Bewaren in het logboek van Pro",
       "backToPages": "Terug naar de pagina’s",
@@ -1142,7 +1129,6 @@
         "noGroup": "Geen",
         "unknownGroup": "Een groep die er niet meer is",
         "remove": "Plan verwijderen",
-        "cancel": "Annuleren",
         "save": "Bewaren"
       },
       "close": {
@@ -1190,7 +1176,6 @@
       "stops": "Gestopt",
       "addStop": "Toevoegen waar de groep mee stopt",
       "noStops": "Niets gestopt.",
-      "close": "Sluiten",
       "closeAria": "Sluiten: {{text}}",
       "closed": "Gesloten: {{text}}",
       "undo": "Ongedaan maken"
@@ -1298,8 +1283,6 @@
       "customTitle": "Aangepaste herhaling",
       "presets": "Snelkeuzes",
       "dontRepeat": "Niet herhalen",
-      "remove": "Verwijderen",
-      "cancel": "Annuleren",
       "save": "Opslaan",
       "repeatEvery": "Herhaal elke",
       "decreaseInterval": "Interval verlagen",
@@ -1389,6 +1372,9 @@
       "next": "Volgende: {{dates}}",
       "dueMoves": "De vervaldatum gaat naar {{date}}.",
       "dueBecomes": "De vervaldatum wordt {{date}}."
+    },
+    "priority": {
+      "label": "Prioriteit"
     }
   },
   "workMode": {
@@ -1422,5 +1408,14 @@
     "more_one": "Nog {{count}} taak in dit project",
     "more_other": "Nog {{count}} taken in dit project",
     "showAll": "Alles tonen"
+  },
+  "common": {
+    "copy": "Kopiëren",
+    "remove": "Verwijderen",
+    "cancel": "Annuleren",
+    "delete": "Verwijderen",
+    "close": "Sluiten",
+    "add": "Toevoegen",
+    "retry": "Opnieuw"
   }
 }

@@ -63,7 +63,7 @@ const HINTS = [
   ['P', 'guided.project'],
   ['E', 'guided.title'],
   ['C', 'guided.complete'],
-  ['Del', 'guided.delete'],
+  ['Del', 'common.delete'],
   ['Esc', 'guided.exit'],
 ] as const satisfies ReadonlyArray<readonly [string, TranslationKey]>
 
@@ -232,7 +232,7 @@ export function GuidedSortSession({ queueId, onExit, onDone, doneLabel }: Props)
 
   if (finished || !task || !card) {
     return (
-      <GuidedFrame title={title} icon={icon} position={null} onExit={onExit} exitLabel={t('guided.close')}>
+      <GuidedFrame title={title} icon={icon} position={null} onExit={onExit} exitLabel={t('common.close')}>
         <GuidedSummary
           empty={queue.length === 0}
           emptyText={t(EMPTY_TEXT[queueId])}
@@ -261,7 +261,7 @@ export function GuidedSortSession({ queueId, onExit, onDone, doneLabel }: Props)
               {close === 'done' && <span className="text-caption text-accent-blue">{t('guided.suggested')}</span>}
             </Button>
             <Button danger onClick={() => void remove()} aria-keyshortcuts="Delete" className={cn(close === 'delete' && SUGGESTED)}>
-              <Trash2 aria-hidden="true" className="h-4 w-4" /> {t('guided.delete')}
+              <Trash2 aria-hidden="true" className="h-4 w-4" /> {t('common.delete')}
               {close === 'delete' && <span className="text-caption text-accent-blue">{t('guided.suggested')}</span>}
             </Button>
             <Button variant="quiet" onClick={advance} aria-keyshortcuts="S">{t('guided.skip')}</Button>

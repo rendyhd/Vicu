@@ -104,7 +104,7 @@ export function ReauthView({
         setError(result.error)
       }
     } catch {
-      setError(t('reauth.loginFailed'))
+      setError(t('auth.loginFailed'))
     } finally {
       setLoading(false)
     }
@@ -132,7 +132,7 @@ export function ReauthView({
         setError(result.error)
       }
     } catch {
-      setError(t('reauth.loginFailed'))
+      setError(t('auth.loginFailed'))
     } finally {
       setLoading(false)
     }
@@ -164,7 +164,7 @@ export function ReauthView({
                   'disabled:cursor-not-allowed disabled:opacity-50'
                 )}
               >
-                {loading ? t('reauth.waitingForSignIn') : providerName ? t('reauth.signInWith', { provider: providerName }) : t('reauth.signInWithSso')}
+                {loading ? t('auth.waitingForSignIn') : providerName ? t('auth.signInWith', { provider: providerName }) : t('reauth.signInWithSso')}
               </button>
               {!web && (
               <button
@@ -176,7 +176,7 @@ export function ReauthView({
                 disabled={loading}
                 className="w-full text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"
               >
-                {t('reauth.passkeyBrowser')}
+                {t('auth.passkeyBrowser')}
               </button>
               )}
             </>
@@ -211,7 +211,7 @@ export function ReauthView({
             <>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                  {t('reauth.twoFactorCode')}
+                  {t('auth.twoFactorCode')}
                 </label>
                 <input
                   type="text"
@@ -241,7 +241,7 @@ export function ReauthView({
                   'disabled:cursor-not-allowed disabled:opacity-50'
                 )}
               >
-                {loading ? t('reauth.waitingForSignIn') : t('reauth.continueWithSso')}
+                {loading ? t('auth.waitingForSignIn') : t('auth.continueWithSso')}
               </button>
 
               {loading && oidcMode === 'browser' && (
@@ -250,7 +250,7 @@ export function ReauthView({
                   onClick={() => api.cancelOidcBrowserLogin()}
                   className="w-full text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  {t('reauth.cancel')}
+                  {t('common.cancel')}
                 </button>
               )}
 
@@ -264,7 +264,7 @@ export function ReauthView({
                 }}
                 className="w-full text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                {t('reauth.back')}
+                {t('auth.back')}
               </button>
             </>
           )}
@@ -273,13 +273,13 @@ export function ReauthView({
             <>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                  {t('reauth.usernameOrEmail')}
+                  {t('auth.usernameOrEmail')}
                 </label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder={t('reauth.usernamePlaceholder')}
+                  placeholder={t('auth.usernamePlaceholder')}
                   autoComplete="username"
                   className="w-full rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-text-secondary/50"
                   onKeyDown={(e) => {
@@ -290,14 +290,14 @@ export function ReauthView({
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                  {t('reauth.password')}
+                  {t('auth.password')}
                 </label>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t('reauth.passwordPlaceholder')}
+                    placeholder={t('auth.passwordPlaceholder')}
                     autoComplete="current-password"
                     className="w-full rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-3 py-2 pr-16 text-sm text-[var(--text-primary)] placeholder:text-text-secondary/50"
                     onKeyDown={(e) => {
@@ -309,7 +309,7 @@ export function ReauthView({
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-control px-2 py-0.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
-                    {showPassword ? t('reauth.hide') : t('reauth.show')}
+                    {showPassword ? t('auth.hide') : t('auth.show')}
                   </button>
                 </div>
               </div>
@@ -324,7 +324,7 @@ export function ReauthView({
                   'disabled:cursor-not-allowed disabled:opacity-50'
                 )}
               >
-                {loading ? t('reauth.signingIn') : t('reauth.signIn')}
+                {loading ? t('auth.signingIn') : t('auth.signIn')}
               </button>
             </>
           )}
@@ -333,7 +333,7 @@ export function ReauthView({
             <>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                  {t('reauth.twoFactorCode')}
+                  {t('auth.twoFactorCode')}
                 </label>
                 <input
                   type="text"
@@ -348,7 +348,7 @@ export function ReauthView({
                   }}
                 />
                 <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-                  {t('reauth.totpHint')}
+                  {t('auth.totpHint')}
                 </p>
               </div>
 
@@ -362,7 +362,7 @@ export function ReauthView({
                   'disabled:cursor-not-allowed disabled:opacity-50'
                 )}
               >
-                {loading ? t('reauth.verifying') : t('reauth.verify')}
+                {loading ? t('auth.verifying') : t('auth.verify')}
               </button>
 
               <button
@@ -374,7 +374,7 @@ export function ReauthView({
                 }}
                 className="w-full text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                {t('reauth.back')}
+                {t('auth.back')}
               </button>
             </>
           )}

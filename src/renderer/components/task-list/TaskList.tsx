@@ -336,7 +336,7 @@ export function TaskList({
         if (targets.some((task) => taskDescendants(task).length > 0)) {
           void confirmDelete(
             t('task.confirm.selectionHasParent'),
-            { force: true, confirmLabel: t('task.confirm.close'), destructive: false },
+            { force: true, confirmLabel: t('common.close'), destructive: false },
           )
           return
         }

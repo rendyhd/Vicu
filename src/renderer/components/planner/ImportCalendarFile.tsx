@@ -79,7 +79,7 @@ function PreviewDialog({ preview, onClose }: { preview: IcsImportPreview; onClos
           {t('calendars.import.note')}
         </p>
         <div className="flex justify-end gap-2 pt-1">
-          <Button variant="secondary" onClick={onClose}>{t('calendars.add.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button variant="primary" onClick={() => void importAll()} disabled={saving || events.length === 0} data-calendar-import-confirm>
             {t('calendars.import.confirm', { count: events.length })}
           </Button>

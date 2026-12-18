@@ -79,7 +79,7 @@ export function PromiseDrafts({ person, me, mine, onAdd }: {
                   void onAdd(draft, needs).then(() => setDrafts((all) => all.map((entry, at) => (at === index ? { ...entry, added: true } : entry))))
                 }}
               >
-                {draft.added ? t('pro.drafts.added') : t('pro.drafts.add')}
+                {draft.added ? t('pro.drafts.added') : t('common.add')}
               </button>
             </li>
           ))}

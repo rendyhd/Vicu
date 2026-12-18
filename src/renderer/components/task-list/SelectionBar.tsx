@@ -148,7 +148,7 @@ export function SelectionBar() {
 
         <button type="button" className={cn(BUTTON, 'text-danger hover:bg-danger/10')} onClick={() => void deleteSelected()}>
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('task.selection.delete')}
+          {t('common.delete')}
         </button>
 
         <button type="button" className={cn(BUTTON, 'ml-auto w-7 justify-center px-0 text-text-secondary')} aria-label={t('task.selection.clear')} title={t('task.selection.clearEsc')} onClick={clearSelection}>

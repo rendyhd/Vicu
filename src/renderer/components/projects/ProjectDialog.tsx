@@ -112,7 +112,7 @@ export function ProjectDialog({ project, initialParentId = TOP_LEVEL, returnFocu
           <button
             type="button"
             onClick={onClose}
-            aria-label={t('projects.dialog.close')}
+            aria-label={t('common.close')}
             className="rounded-control p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           >
             <X className="h-4 w-4" />
@@ -182,7 +182,7 @@ export function ProjectDialog({ project, initialParentId = TOP_LEVEL, returnFocu
         </div>
 
         <div className="flex justify-end gap-2 border-t border-[var(--border-color)] px-5 py-3">
-          <Button variant="secondary" onClick={onClose}>{t('projects.dialog.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button variant="primary" type="submit" disabled={!title.trim() || pending}>
             {pending ? t('projects.dialog.saving') : project ? t('projects.dialog.save') : t('projects.dialog.create')}
           </Button>

@@ -64,7 +64,7 @@ function LinuxWindowControls() {
         type="button"
         className={`${btnBase} hover:bg-danger hover:text-[var(--bg-primary)]`}
         onClick={handleClose}
-        aria-label={t('app.window.close')}
+        aria-label={t('common.close')}
       >
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2">
           <path d="M1 1l8 8M9 1l-8 8" />

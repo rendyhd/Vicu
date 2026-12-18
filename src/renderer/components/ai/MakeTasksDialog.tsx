@@ -71,7 +71,7 @@ export function MakeTasksDialog() {
           </>
         )}
         <div className="flex justify-end gap-2">
-          <Button variant="quiet" onClick={close}>{t('ai.makeTasks.cancel')}</Button>
+          <Button variant="quiet" onClick={close}>{t('common.cancel')}</Button>
           {ready.dictation && <Button variant="primary" disabled={!value.trim()} onClick={submit}>{t('ai.makeTasks.submit')}</Button>}
         </div>
       </div>

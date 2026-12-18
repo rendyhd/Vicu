@@ -97,7 +97,7 @@ export function registerNotesImportIpc(): void {
     const parent = BrowserWindow.fromWebContents(event.sender)
     const options: Electron.OpenDialogOptions = {
       title: t('notes.pickTitle'),
-      buttonLabel: t('notes.pickButton'),
+      buttonLabel: t('common.add'),
       filters: [
         { name: t('notes.pickFilter'), extensions: Object.keys(TYPES).map((ext) => ext.slice(1)) },
       ],

@@ -72,7 +72,7 @@ function FailedRow({
               onClick={onRetry}
               className="rounded-control border border-[var(--border-color)] px-2 py-0.5 text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
             >
-              {t('sync.panel.retry')}
+              {t('common.retry')}
             </button>
           )}
           <button
@@ -190,7 +190,7 @@ export function SyncPanel({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={onClose}
             className="rounded-control p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-            aria-label={t('sync.panel.close')}
+            aria-label={t('common.close')}
           >
             <X className="h-4 w-4" />
           </button>

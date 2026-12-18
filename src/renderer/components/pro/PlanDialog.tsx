@@ -86,7 +86,7 @@ export function PlanDialog({ projectId, onClose, openAfterSave = false }: PlanDi
             {t('pro.plan.dialog.remove')}
           </Button>
         )}
-        <Button variant="quiet" onClick={onClose}>{t('pro.plan.dialog.cancel')}</Button>
+        <Button variant="quiet" onClick={onClose}>{t('common.cancel')}</Button>
         <Button variant="primary" disabled={!inOrder || saving} onClick={() => void submit()} data-pro-plan-save>{t('pro.plan.dialog.save')}</Button>
       </div>
     </Dialog>

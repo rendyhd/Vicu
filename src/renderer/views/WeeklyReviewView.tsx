@@ -100,7 +100,7 @@ export function WeeklyReviewView() {
                 {finished.map((entry) => <li key={entry.step}><span className="font-medium text-[var(--text-primary)]">{weeklyStepTitle(entry.step)}:</span> {entry.text}</li>)}
               </ul>
             )}
-            <Button variant="primary" onClick={() => void navigate({ to: '/inbox' })}>{t('weeklyReview.close')}</Button>
+            <Button variant="primary" onClick={() => void navigate({ to: '/inbox' })}>{t('common.close')}</Button>
           </div>
         </ReadingScroll>
       </div>
@@ -146,7 +146,7 @@ export function WeeklyReviewView() {
                     <p className="text-meta text-[var(--text-secondary)]">{results.find((r) => r.step === step.id)?.text ?? t(STEP_HINTS[step.id])}</p>
                   </div>
                   <Button onClick={() => (expanded ? setOpen(null) : openStep(step))} aria-expanded={SESSION_STEPS.has(step.id) ? undefined : expanded}>
-                    {SESSION_STEPS.has(step.id) ? t('weeklyReview.open') : expanded ? t('weeklyReview.close') : t('weeklyReview.open')}
+                    {SESSION_STEPS.has(step.id) ? t('weeklyReview.open') : expanded ? t('common.close') : t('weeklyReview.open')}
                   </Button>
                   {!stepDone && <Button variant="quiet" onClick={() => markDone(step.id)}>{t('weeklyReview.markDone')}</Button>}
                 </div>
