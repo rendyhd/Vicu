@@ -31,7 +31,8 @@ import { useDayKey } from '@/stores/day-store'
 import { Button } from '@/components/shared/Button'
 import { SmartListIcon } from '@/components/shared/SmartListIcon'
 import { TaskDueBadge } from '@/components/task-list/TaskDueBadge'
-import { addedAgo, guidedQueue, GUIDED_QUEUE_NAMES, type GuidedQueueId } from '../../../shared/guided'
+import { addedDays, guidedQueue, GUIDED_QUEUE_NAMES, type GuidedQueueId } from '../../../shared/guided'
+import { addedText } from '@/lib/guided/words'
 import { toLocalDate } from '@/lib/due-dates'
 import { FieldLabel, GuidedCardShell, GuidedFrame, ProjectChoice, SUGGESTED, SuggestionLine, WhenChoices, isSessionKey } from './GuidedParts'
 import { GuidedSummary } from './GuidedSummary'
@@ -245,7 +246,8 @@ export function GuidedSortSession({ queueId, onExit, onDone, doneLabel }: Props)
   }
 
   const status = suggestions.failure ?? (suggestions.active && suggestions.pending(task.id) ? t('guided.askingSuggestions') : null)
-  const added = addedAgo(task, today)
+  const days = addedDays(task, today)
+  const added = days === null ? null : addedText(days)
   const projectPath = pathOf(ws, card.draft.projectId) || t('guided.project')
   const close = suggestion?.close ?? null
 

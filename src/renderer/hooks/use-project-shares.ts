@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useMemo } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -109,7 +110,7 @@ export type ShareChange =
 export function useShareProject(projectId: number) {
   const qc = useQueryClient()
   return useMutation({
-    meta: { action: 'change who the project is shared with' },
+    meta: { action: t('errors.actions.changeShares') },
     mutationFn: async (change: ShareChange) => {
       const result =
         change.kind === 'add'

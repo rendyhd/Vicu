@@ -2,6 +2,7 @@ import { isNotApiErrorAnswer } from '../shared/error-classify'
 import { isTotpChallenge, parseVikunjaProblem } from '../main/auth/totp'
 import { buildAuthorizationUrl, interpretRedirect } from '../main/auth/oidc-url'
 import type { OIDCProvider } from '../main/auth/oidc-discovery'
+import { t } from '../shared/i18n'
 
 // The web version's sign-in (password and OIDC). Vikunja 2 keeps a session in two parts: a JWT that
 // lives about ten minutes, and a refresh token it sets as an HttpOnly cookie on
@@ -173,6 +174,7 @@ export async function sessionToken(): Promise<string> {
   if (outcome === 'renewed' && jwt) return jwt
   if (outcome === 'unreachable') return jwt ?? NO_TOKEN
   clearSession(false)
+  // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
   throw new Error('Session expired')
 }
 
@@ -188,7 +190,7 @@ export async function loginWithPassword(username: string, password: string, totp
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password, long_token: true, ...(totpPasscode ? { totp_passcode: totpPasscode } : {}) }),
     })
-    if (response.status === 403) return { success: false, error: 'Invalid username or password' }
+    if (response.status === 403) return { success: false, error: t('system.auth.wrongPassword') }
     if (!response.ok) {
       const text = await response.text().catch(() => '')
       const { errorCode, message } = parseVikunjaProblem(text, response.status)
@@ -196,12 +198,12 @@ export async function loginWithPassword(username: string, password: string, totp
       return { success: false, error: message }
     }
     const data = await response.json().catch(() => null) as { token?: unknown } | null
-    if (typeof data?.token !== 'string' || !data.token) return { success: false, error: 'Login response missing token' }
+    if (typeof data?.token !== 'string' || !data.token) return { success: false, error: t('system.auth.loginNoToken') }
     setJwt(data.token, true)
     return { success: true, token: data.token }
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') return { success: false, error: 'Login timed out' }
-    return { success: false, error: 'The server could not be reached' }
+    if (err instanceof Error && err.name === 'AbortError') return { success: false, error: t('system.auth.loginTimedOut') }
+    return { success: false, error: t('system.auth.serverUnreachable') }
   }
 }
 
@@ -340,10 +342,10 @@ export async function finishOidcRedirect(): Promise<boolean> {
       const providerKey = decodeURIComponent(parsed.pathname.slice('/auth/openid/'.length).replace(/\/+$/, ''))
       const error = parsed.searchParams.get('error')
       if (error) {
-        const description = parsed.searchParams.get('error_description') ?? 'unknown error'
-        returned = { providerKey, error: `Sign-in failed: ${error} — ${description}` }
+        const description = parsed.searchParams.get('error_description') ?? t('system.auth.unknownError')
+        returned = { providerKey, error: t('system.auth.signInFailedWith', { error, description }) }
       } else if (parsed.searchParams.get('code')) {
-        returned = { providerKey, error: 'Sign-in expired or started in another tab. Please try again.' }
+        returned = { providerKey, error: t('system.auth.web.signInStale') }
       }
     } catch {
       // Ignore malformed URL.
@@ -351,7 +353,7 @@ export async function finishOidcRedirect(): Promise<boolean> {
     return false
   }
 
-  const outcome = interpretRedirect(here, oidcRedirectUri(pending.key), pending.state, { errorPrefix: 'Sign-in failed' })
+  const outcome = interpretRedirect(here, oidcRedirectUri(pending.key), pending.state, { errorMessage: (error, description) => t('system.auth.signInFailedWith', { error, description }) })
   if (outcome.kind === 'ignore') return false
   if (outcome.kind === 'error') {
     returned = { providerKey: pending.key, error: outcome.message }
@@ -373,19 +375,19 @@ export async function finishOidcRedirect(): Promise<boolean> {
       const { errorCode, message } = parseVikunjaProblem(text, response.status)
       returned = isTotpChallenge(response.status, errorCode)
         ? { providerKey: pending.key, totpRequired: true, ...(pending.totp ? { error: message } : {}) }
-        : { providerKey: pending.key, error: `Sign-in failed: ${message}` }
+        : { providerKey: pending.key, error: t('system.auth.web.signInFailed', { reason: message }) }
       return false
     }
     const data = await response.json().catch(() => null) as { token?: unknown } | null
     if (typeof data?.token !== 'string' || !data.token) {
-      returned = { providerKey: pending.key, error: 'Sign-in failed: the server sent no session' }
+      returned = { providerKey: pending.key, error: t('system.auth.web.noSession') }
       return false
     }
     setJwt(data.token, true)
     returned = { providerKey: pending.key }
     return true
   } catch {
-    returned = { providerKey: pending.key, error: 'Sign-in failed: the server could not be reached' }
+    returned = { providerKey: pending.key, error: t('system.auth.web.unreachable') }
     return false
   }
 }

@@ -61,12 +61,45 @@ export interface ImportItem {
   date?: LocalDate | null
 }
 
+/**
+ * Something that was not read, as its parts. `importProblemText` is its English; an app writes the
+ * sentence in the language shown from these (semantics 28).
+ */
+export type ImportProblem =
+  | { id: 'notDocument' | 'noFormat' | 'noItems' }
+  | { id: 'otherFormat'; format: string }
+  | { id: 'sourceDate'; date: string }
+  | { id: 'notObject' | 'noWhat'; index: number }
+  | { id: 'unknownType'; index: number; type: string }
+  | { id: 'ignored'; index: number; fields: string[] }
+  | { id: 'dateNotRead'; index: number; field: string; words: string }
+  | { id: 'statusNotRead'; index: number; status: string }
+
+/** The problem in English, as the vectors pin it. */
+export function importProblemText(problem: ImportProblem): string {
+  switch (problem.id) {
+    case 'notDocument': return 'The text is not a vicu-import/1 document.'
+    case 'noFormat': return 'No format given; read as vicu-import/1.'
+    case 'noItems': return 'No items found.'
+    case 'otherFormat': return `Written as ${problem.format}; read as vicu-import/1.`
+    case 'sourceDate': return `Source date "${problem.date}" not read; dates count from today.`
+    case 'notObject': return `Item ${problem.index} is not an object; left out.`
+    case 'noWhat': return `Item ${problem.index}: no "what"; left out.`
+    case 'unknownType': return `Item ${problem.index}: unknown type "${problem.type}"; left out.`
+    case 'ignored': return `Item ${problem.index}: ${problem.fields.map((key) => `"${key}"`).join(', ')} ignored.`
+    case 'dateNotRead': return `Item ${problem.index}: ${problem.field} "${problem.words}" not read.`
+    case 'statusNotRead': return `Item ${problem.index}: status "${problem.status}" not read.`
+  }
+}
+
 export interface ReadImport {
   ok: boolean
   source: ImportSource
   items: ImportItem[]
   /** Plain sentences about what was not read; never fatal unless `ok` is false. */
   problems: string[]
+  /** The same problems as their parts, in the same order. */
+  details: ImportProblem[]
 }
 
 // --- Reading ---------------------------------------------------------------------------------------
@@ -160,7 +193,7 @@ function readStatus(value: unknown): ImportStatus | null {
  * and fields, dates that are not read and items without `what` are reported; the rest is read.
  */
 export function readImport(input: string, today: LocalDate): ReadImport {
-  const empty: ReadImport = { ok: false, source: { kind: 'meeting', title: '', date: null }, items: [], problems: [] }
+  const empty: ReadImport = { ok: false, source: { kind: 'meeting', title: '', date: null }, items: [], problems: [], details: [] }
   const json = extractJson(input)
   let parsed: unknown
   try {
@@ -169,47 +202,51 @@ export function readImport(input: string, today: LocalDate): ReadImport {
     parsed = undefined
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return { ...empty, problems: ['The text is not a vicu-import/1 document.'] }
+    return { ...empty, problems: [importProblemText({ id: 'notDocument' })], details: [{ id: 'notDocument' }] }
   }
   const document = parsed as Record<string, unknown>
-  const problems: string[] = []
+  const details: ImportProblem[] = []
+  const problems = { push: (problem: ImportProblem) => void details.push(problem) }
+  const result = (ok: boolean, source: ImportSource, items: ImportItem[]): ReadImport =>
+    ({ ok, source, items, problems: details.map(importProblemText), details })
   const format = text(document.format)
-  if (format === null) problems.push('No format given; read as vicu-import/1.')
-  else if (format !== IMPORT_FORMAT) problems.push(`Written as ${format}; read as vicu-import/1.`)
+  if (format === null) problems.push({ id: 'noFormat' })
+  else if (format !== IMPORT_FORMAT) problems.push({ id: 'otherFormat', format })
   const rawSource = document.source && typeof document.source === 'object' && !Array.isArray(document.source)
     ? (document.source as Record<string, unknown>)
     : {}
   const sourceDate = text(rawSource.date)
   const date = sourceDate ? readImportDate(sourceDate, today) : null
-  if (sourceDate && !date) problems.push(`Source date "${sourceDate}" not read; dates count from today.`)
+  if (sourceDate && !date) problems.push({ id: 'sourceDate', date: sourceDate })
   const source: ImportSource = { kind: text(rawSource.kind)?.toLowerCase() ?? 'meeting', title: text(rawSource.title) ?? '', date }
   const ref = date ?? today
   if (!Array.isArray(document.items) || document.items.length === 0) {
-    return { ok: false, source, items: [], problems: [...problems, 'No items found.'] }
+    problems.push({ id: 'noItems' })
+    return result(false, source, [])
   }
   const items: ImportItem[] = []
   document.items.forEach((raw, position) => {
     const index = position + 1
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-      problems.push(`Item ${index} is not an object; left out.`)
+      problems.push({ id: 'notObject', index })
       return
     }
     const fields = raw as Record<string, unknown>
     const type = text(fields.type)?.toLowerCase().replace(/[\s-]+/g, '_') ?? ''
     if (!(IMPORT_TYPES as readonly string[]).includes(type)) {
-      problems.push(`Item ${index}: unknown type "${text(fields.type) ?? ''}"; left out.`)
+      problems.push({ id: 'unknownType', index, type: text(fields.type) ?? '' })
       return
     }
     const known = FIELDS[type as ImportType]
     const unknown = Object.keys(fields).filter((key) => key !== 'type' && !known.includes(key))
-    if (unknown.length) problems.push(`Item ${index}: ${unknown.map((key) => `"${key}"`).join(', ')} ignored.`)
+    if (unknown.length) problems.push({ id: 'ignored', index, fields: unknown })
     const item: ImportItem = { index, type: type as ImportType, what: text(fields.what) ?? '' }
     const readDate = (key: 'due' | 'new_due' | 'date') => {
       const words = text(fields[key])
       if (words === null) return
       const day = readImportDate(words, ref)
       if (day) item[key] = day
-      else problems.push(`Item ${index}: ${key} "${words}" not read.`)
+      else problems.push({ id: 'dateNotRead', index, field: key, words })
     }
     for (const key of ['owner', 'initiative', 'in_their_words', 'done_when', 'for', 'id', 'about', 'blocker', 'ask', 'by', 'from', 'where'] as const) {
       if (known.includes(key) && text(fields[key]) !== null) item[key] = text(fields[key])
@@ -222,15 +259,15 @@ export function readImport(input: string, today: LocalDate): ReadImport {
     }
     if (type === 'update') {
       item.status = readStatus(fields.status)
-      if (!item.status) problems.push(`Item ${index}: status "${text(fields.status) ?? ''}" not read.`)
+      if (!item.status) problems.push({ id: 'statusNotRead', index, status: text(fields.status) ?? '' })
     }
     if (!item.what && type !== 'update') {
-      problems.push(`Item ${index}: no "what"; left out.`)
+      problems.push({ id: 'noWhat', index })
       return
     }
     items.push(item)
   })
-  return { ok: items.length > 0, source, items, problems }
+  return result(items.length > 0, source, items)
 }
 
 // --- Matching ----------------------------------------------------------------------------------------

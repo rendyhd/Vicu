@@ -5,6 +5,7 @@
  * reminder (semantics 11.7). Also the payload of one draft, shared with Ask's create proposals.
  * The writes are injected so this stays testable.
  */
+import { t } from '../../../shared/i18n'
 import { dueForApi, type CheckedDraft } from '../../../shared/ai/dictation'
 import { withDefaultReminder, type DefaultReminderSettings } from '../../../shared/default-reminder'
 import { plainTextToDescriptionHtml, escapeHtml } from '../description-html'
@@ -78,7 +79,7 @@ export async function addDrafts(
       try {
         labels.set(label.title.toLowerCase(), await deps.createLabel(label.title))
       } catch {
-        problems.push(`The label “${label.title}” could not be created.`)
+        problems.push(t('ai.addDrafts.labelNotCreated', { title: label.title }))
       }
     }
   }
@@ -95,7 +96,7 @@ export async function addDrafts(
         try {
           await deps.addLabel(task, label)
         } catch {
-          problems.push(`A label could not be added to “${task.title}”.`)
+          problems.push(t('taskActions.duplicateLabelFailed', { title: task.title }))
         }
       }
     }
@@ -105,7 +106,7 @@ export async function addDrafts(
       try {
         await deps.createSubtaskRelation(options.parent.id, task.id)
       } catch {
-        problems.push(`“${task.title}” could not be made a subtask.`)
+        problems.push(t('ai.addDrafts.notSubtask', { title: task.title }))
       }
     }
 
@@ -115,7 +116,7 @@ export async function addDrafts(
         try {
           await deps.setDescription(task, `${payload.description ?? ''}${stepsAsTaskList(draft.subtasks)}`)
         } catch {
-          problems.push(`The steps of “${task.title}” could not be kept.`)
+          problems.push(t('ai.addDrafts.stepsNotKept', { title: task.title }))
         }
       } else {
         for (const title of draft.subtasks) {
@@ -124,14 +125,14 @@ export async function addDrafts(
             created.push(child)
             if (!isTempTaskId(child.id)) await deps.createSubtaskRelation(task.id, child.id)
           } catch {
-            problems.push(`A subtask of “${task.title}” could not be added.`)
+            problems.push(t('ai.addDrafts.subtaskNotAdded', { title: task.title }))
           }
         }
       }
     }
 
     if (draft.place) {
-      if (isTempTaskId(task.id)) problems.push(`“${task.title}” was saved offline, so its place reminder was not set.`)
+      if (isTempTaskId(task.id)) problems.push(t('ai.addDrafts.placeNotSet', { title: task.title }))
       else deps.setLocationReminder(task.id, draft.place.place_id, draft.place.trigger)
     }
   }

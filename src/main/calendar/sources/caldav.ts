@@ -16,6 +16,7 @@ import { calendarMultiGet, calendarQuery, createAccount, fetchCalendars, propfin
 import { caldavPreset, caldavServerUrl, type CaldavDiscoverInput, type CaldavPresetId } from '../../../shared/calendar-sources'
 import { CalendarReadError, asCalendarError, statusMessage, type BasicAuth, type CalendarHttp } from '../http'
 import type { CalendarCopy, CalendarSource, CopyDocument, SourceContext } from './types'
+import { t } from '../../../shared/i18n'
 
 export interface CaldavConfig {
   preset: CaldavPresetId
@@ -102,7 +103,7 @@ async function findCalendars(config: Omit<CaldavConfig, 'calendars'>, http: Cale
     if (calendars[remoteId]) continue
     calendars[remoteId] = calendar.url
     const named = textOf(calendar.displayName)?.trim()
-    const fallback = decodeURIComponent(new URL(calendar.url).pathname.split('/').filter(Boolean).pop() ?? 'Calendar')
+    const fallback = decodeURIComponent(new URL(calendar.url).pathname.split('/').filter(Boolean).pop() ?? t('system.calendar.names.calendar'))
     list.push({ remoteId, name: named || fallback })
   }
   return { calendars, list }
@@ -128,18 +129,18 @@ export const caldavSource: CalendarSource<CaldavConfig> = {
     const value = (input ?? {}) as Partial<CaldavDiscoverInput>
     const preset = caldavPreset(String(value.preset ?? 'other'))
     const serverUrl = caldavServerUrl(preset.id, value.server)
-    if (!serverUrl) throw new CalendarReadError('Enter the server address, such as https://cloud.example.com.', 'format')
+    if (!serverUrl) throw new CalendarReadError(t('system.calendar.caldav.enterServer'), 'format')
     const username = String(value.username ?? '').trim()
     const password = String(value.password ?? '')
-    if (!username || !password) throw new CalendarReadError('Enter the user name and the app password.', 'format')
+    if (!username || !password) throw new CalendarReadError(t('system.calendar.caldav.enterPassword'), 'format')
     const auth: BasicAuth = { username, password, origin: serverUrl }
     const http = ctx.http({ auth })
     try {
       const account = await createAccount({ account: { accountType: 'caldav', serverUrl }, fetch: http.fetch as typeof fetch })
-      if (!account.homeUrl) throw new CalendarReadError('No calendars were found on this account.', 'not-found')
+      if (!account.homeUrl) throw new CalendarReadError(t('system.calendar.caldav.noneFound'), 'not-found')
       const base = { preset: preset.id, serverUrl, username, password, homeUrl: account.homeUrl }
       const { calendars, list } = await findCalendars(base, http)
-      if (list.length === 0) throw new CalendarReadError('This account has no calendars with events.', 'not-found')
+      if (list.length === 0) throw new CalendarReadError(t('system.calendar.caldav.noEventCalendars'), 'not-found')
       const config: CaldavConfig = { preset: preset.id, serverUrl, username, password, homeUrl: account.homeUrl, calendars }
       // The name is kept in clear, so it never holds the server's address (that is in the sealed config).
       return { config, name: preset.id === 'other' ? 'CalDAV' : preset.label, calendars: list }
@@ -166,7 +167,7 @@ export const caldavSource: CalendarSource<CaldavConfig> = {
 
   async read(config, remoteId, request, ctx) {
     const url = config.calendars[remoteId]
-    if (!url) throw new CalendarReadError('This calendar is no longer on the account.', 'not-found')
+    if (!url) throw new CalendarReadError(t('system.calendar.caldav.calendarGone'), 'not-found')
     const http = ctx.http({ auth: authOf(config) })
     const fetch = http.fetch as typeof globalThis.fetch
     const previous = request.previous
@@ -190,7 +191,7 @@ export const caldavSource: CalendarSource<CaldavConfig> = {
         .map((entry) => ({ href: entry.href as string, key: hrefKey(entry.href as string, url), etag: textOf(entry.props?.getetag) }))
         .filter((entry) => entry.key !== hrefKey(url, url))
       if (objects.length > MAX_OBJECTS) {
-        throw new CalendarReadError(`This calendar has more than ${MAX_OBJECTS} events in these weeks, too many to read.`, 'too-large')
+        throw new CalendarReadError(t('system.calendar.tooManyEvents', { count: MAX_OBJECTS }), 'too-large')
       }
 
       const before = new Map((previous?.documents ?? []).map((doc) => [doc.key, doc]))

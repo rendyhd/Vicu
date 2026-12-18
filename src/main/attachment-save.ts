@@ -2,6 +2,7 @@ import { join } from 'path'
 import type { ApiResult } from './api-result'
 import { markFromInternet } from './attachment-origin'
 import { sanitizeAttachmentFileName } from './attachment-safety'
+import { t } from '../shared/i18n'
 
 export interface SaveAttachmentDeps {
   /** Asks where to save, starting at [defaultPath]; null when the user cancels. */
@@ -42,7 +43,7 @@ export async function saveAttachment(
   try {
     await deps.writeFile(target, result.data)
   } catch (err: unknown) {
-    return { success: false, error: err instanceof Error ? err.message : 'Could not save the file' }
+    return { success: false, error: err instanceof Error ? err.message : t('system.files.saveFailed') }
   }
   // The file holds bytes anyone on a shared project could have uploaded: the system should warn
   // before running it, as it would for a browser download.

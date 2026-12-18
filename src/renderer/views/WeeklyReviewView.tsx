@@ -24,7 +24,8 @@ import { TaskLine } from '@/components/task-list/TaskLine'
 import { dueIsShort } from '../../shared/row-dates'
 import { WeeklyProSteps } from '@/components/pro/WeeklyProSteps'
 import type { Task } from '@/lib/vikunja-types'
-import { ago, weeklyReviewAge, weeklySteps, type WeeklyStep, type WeeklyStepId } from '../../shared/guided'
+import { weeklyReviewAge, weeklySteps, type WeeklyStep, type WeeklyStepId } from '../../shared/guided'
+import { agoText, weeklyStepTitle } from '@/lib/guided/words'
 import { WEEKLY_REVIEW_LAST_KEY } from '../../shared/synced-prefs'
 
 // The weekly review (docs/cross-app-semantics-v1.md section 14.7): the steps in GTD order, Next to
@@ -82,7 +83,7 @@ export function WeeklyReviewView() {
   }
 
   const age = weeklyReviewAge(data.weeklyReviewLast, today)
-  const subtitle = age === null ? t('weeklyReview.notDoneYet') : t('weeklyReview.lastDone', { ago: ago(age) })
+  const subtitle = age === null ? t('weeklyReview.notDoneYet') : t('weeklyReview.lastDone', { ago: agoText(age) })
 
   if (finished) {
     return (
@@ -96,7 +97,7 @@ export function WeeklyReviewView() {
               <p className="text-meta text-[var(--text-secondary)]">{t('weeklyReview.nothingChanged')}</p>
             ) : (
               <ul className="space-y-1 text-meta text-[var(--text-secondary)]">
-                {finished.map((entry) => <li key={entry.step}><span className="font-medium text-[var(--text-primary)]">{steps.find((s) => s.id === entry.step)?.title ?? entry.step}:</span> {entry.text}</li>)}
+                {finished.map((entry) => <li key={entry.step}><span className="font-medium text-[var(--text-primary)]">{weeklyStepTitle(entry.step)}:</span> {entry.text}</li>)}
               </ul>
             )}
             <Button variant="primary" onClick={() => void navigate({ to: '/inbox' })}>{t('weeklyReview.close')}</Button>
@@ -116,7 +117,7 @@ export function WeeklyReviewView() {
           <>
             {firstOpen && (
               <Button variant="primary" onClick={() => openStep(firstOpen)}>
-                {t('weeklyReview.next', { title: firstOpen.title })} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                {t('weeklyReview.next', { title: weeklyStepTitle(firstOpen.id) })} <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Button>
             )}
             <Button variant={firstOpen ? 'secondary' : 'primary'} onClick={() => void finish()}>{t('weeklyReview.finish')}</Button>
@@ -139,7 +140,7 @@ export function WeeklyReviewView() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
                       <span className="text-caption tabular-nums text-[var(--text-secondary)]">{i + 1}</span>
-                      <h2 className={cn('text-task-title font-medium text-[var(--text-primary)]', stepDone && 'text-[var(--text-secondary)]')}>{step.title}</h2>
+                      <h2 className={cn('text-task-title font-medium text-[var(--text-primary)]', stepDone && 'text-[var(--text-secondary)]')}>{weeklyStepTitle(step.id)}</h2>
                       {step.count !== null && <span className="text-meta tabular-nums text-[var(--text-secondary)]">{step.count}</span>}
                     </div>
                     <p className="text-meta text-[var(--text-secondary)]">{results.find((r) => r.step === step.id)?.text ?? t(STEP_HINTS[step.id])}</p>

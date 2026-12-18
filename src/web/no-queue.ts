@@ -1,11 +1,12 @@
 import type { WriteQueue } from '../main/handlers/write-queue'
+import { t } from '../shared/i18n'
 
 // The web version keeps no changes for later: you are online, or the change fails and the page
 // says so. The write gate (src/main/offline/task-writes.ts) still wants a queue to ask "is anything
 // waiting for this task"; this one always answers no, and refuses to take a change.
 
 const refuse = (): Promise<never> =>
-  Promise.reject(new Error('The web version does not keep changes for later'))
+  Promise.reject(new Error(t('system.web.noQueue')))
 
 export const noQueue: WriteQueue = {
   counts: () => ({ pending: 0, failed: 0 }),

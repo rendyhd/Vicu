@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { isQueueableFailure } from './error-classify'
 import { imageToken } from './image-tokens'
 
@@ -123,7 +124,7 @@ export async function applyQuickEntryFollowUps(api: FollowUpApi, input: FollowUp
   const outcome: FollowUpOutcome = { queuedLabels: queuedLabels.length, queuedImages: queuedImages.length, dropped }
   if (queuedLabels.length > 0 || queuedImages.length > 0) {
     const queued = await attempt(() => api.queueFollowUps(input.taskId, { labels: queuedLabels, images: queuedImages }, input.title))
-    if (!queued.success) outcome.queueError = queued.error ?? 'Could not save offline'
+    if (!queued.success) outcome.queueError = queued.error ?? t('sync.queue.couldNotSaveOfflineShort')
   }
   return outcome
 }

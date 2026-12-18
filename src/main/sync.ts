@@ -40,6 +40,7 @@ import { invalidateViewerCaches } from './quick-entry/viewer-caches'
 import { invalidateProjectCounts } from './project-counts-service'
 import { getMainWindow, getQuickEntryWindow, getQuickViewWindow } from './quick-entry-state'
 import type { OfflineReplayEvent } from '../shared/offline-queue-types'
+import { t } from '../shared/i18n'
 
 // The replay's writes wait for the app's own task writes and the other way round (see sendSerially).
 const api: ReplayApi = {
@@ -164,7 +165,7 @@ export async function replayPendingActions(): Promise<OfflineReplayEvent | null>
 
 export function announce(event: OfflineReplayEvent): void {
   sendToAppWindows(OFFLINE_EVENTS.replayed, event)
-  if (event.stopped === 'auth') sendToAppWindows(OFFLINE_EVENTS.authProblem, { error: event.error ?? 'Sign in again to sync your changes' })
+  if (event.stopped === 'auth') sendToAppWindows(OFFLINE_EVENTS.authProblem, { error: event.error ?? t('system.offline.signInToSync') })
 
   if (event.applied === 0 && event.failed === 0) return
   // Applied changes created, completed, moved or deleted tasks: the sidebar rings must count again

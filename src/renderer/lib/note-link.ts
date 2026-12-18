@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { isAllowedNoteLink } from '../../shared/note-links'
 
 export interface NoteLink {
@@ -22,7 +23,7 @@ export function extractNoteLink(description: string | undefined | null): NoteLin
   const url = unescapeHtml(match[1])
   if (!isAllowedNoteLink(url)) return null
   const nameMatch = description.match(/\u{1F4CE}\s*([^<]+)<\/a>/u)
-  const name = nameMatch ? nameMatch[1].trim() : 'Obsidian note'
+  const name = nameMatch ? nameMatch[1].trim() : t('task.noteLinkDefault')
   return { url, name, app: 'obsidian' }
 }
 

@@ -1183,7 +1183,8 @@ September is "Sep". For `en-US` the order is month, day ("Oct 18"); for `en-GB` 
 and the marker, `AM`/`PM` in `en-US` and `am`/`pm` in `en-GB` ("3:00 PM", "3:00 pm", "12:05
 AM"). Other locales follow the same phrase structure with the platform's own order and
 separators; only `en-US` and `en-GB` are pinned. The words ("Today", "Yesterday", "Tomorrow",
-"{n} days ago") are the app's strings.
+"{n} days ago") are the app's strings: the vectors pin their English, and a reader of another
+language sees them from the app's catalog (section 28).
 
 A **day phrase** is a short date (`dayMonth`, `dayMonthYear` when the year differs) or a weekday
 date (`weekdayDayMonth`, `weekdayDayMonthYear`: "Sat 10 Oct", "Sat, Oct 10"). **Appending a
@@ -2052,7 +2053,8 @@ The line joins these parts with ` · `, in this order, leaving out a part whose 
 
 `ago(days)`: 0 `today`, 1 `yesterday`, 2 to 13 `{days} days ago`, 14 to 59 `{days / 7} weeks ago`,
 60 to 729 `{days / 30} months ago`, from 730 `{days / 365} years ago` (whole numbers, rounded down).
-A card says `Added {ago}`.
+A card says `Added {ago}`. The unit and the number are the rule; the words are shown from the
+app's catalog (section 28), as are the health line of 14.5 and the titles of 14.7 and 14.8.
 
 ### 14.7 Weekly review
 
@@ -4045,3 +4047,53 @@ The short name on a chip or a row: "Weekdays"; "Mon, Thu"; "First Monday"; "Last
 and the pattern, or `null`), `repeat` (a pattern's plain repeat and `plain`), `applies`, `first`,
 `next`, `complete` (a task in local times, `now` and the patch, or `null` for an ordinary
 completion), `rule` and `catchUp` (with Pro's rule of section 21.13) and `text`.
+
+---
+
+## 28. Text in the reader's language
+
+The apps are written in English and show the language the person chose where their catalog has
+the text (`docs/translating.md`). Some text is written by the rules of this contract, and the
+vectors pin its English. This section says how that text reaches a reader of another language.
+
+### 28.1 The rule
+
+- A rule gives the **parts** of what it says: a step's id and its count, a number of days and its
+  unit, the fields of a project's health, a repeat's kind and days. Where the text is shown, the
+  app writes the sentence from its own catalog, in the language shown.
+- The English of this contract and of the vectors stays the rule's own text: the vectors compare
+  it, an assistant model is sent it, and it is what a catalog's English must equal. Each app has
+  a test that writes the vectors' cases from its English catalog and compares, so the English a
+  reader sees is the pinned English.
+- Another language comes from translators and falls back to English per sentence. No vector
+  depends on a translation.
+- A list of names is written the way the language shown writes lists; English keeps the forms of
+  this contract ("Mon, Thu", "Maya, Sam and you").
+- A day of the month is an ordinal in English ("the 15th") and the plain number in every other
+  language; the sentence around it is the translator's.
+
+### 28.2 What follows the language shown
+
+- The date words of 8.2: "Today", "Yesterday", "Tomorrow", "{n} days ago". Weekday and month
+  names, the order of a date and the clock keep following the system's region (8.1).
+- Guided organizing (section 14): the health line, how long ago, "Added {ago}", the weekly
+  review's step titles, and the titles and details of Ask's agenda.
+- Ask's starters (assistant contract 5.7).
+- What an Event's repeat says and the choices offered for it (section 20), a routine's history
+  line (6.11), the line that folds the routines on Today (6.10), the names of the When choices
+  and of Move by (section 23), a location reminder's label ("Arrive: Home", 11.7), a reminder's
+  place line on the phone ("Arriving at Home"), and the texts of section 9 that name people
+  ("Visible to ...", "Assigned to ...", the comment count).
+- The problems of a custom list's rule (3.5).
+- Any other text an app writes for the person who uses it.
+
+### 28.3 What stays English
+
+- What is written to the server or to a synced document: the titles and markers of hidden
+  carriers, a task title Vicu writes ("Confirm with ..."), the name an imported list or Event is
+  given, the draft of an escalation.
+- What is sent to an assistant model, a starter excepted: it is sent as it is shown.
+- The quick-add syntax, and the names of the times of day until the person changes them
+  (section 23): they are synced values and words the parser reads.
+- Text for other people has a language of its own (21.19).
+- Logs, and the details copied for a bug report.

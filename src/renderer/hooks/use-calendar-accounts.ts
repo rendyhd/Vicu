@@ -11,6 +11,7 @@ import { CALENDAR_SOURCES_KEY, invalidateCalendars } from './use-calendar-events
 export const OAUTH_CLIENTS_KEY = 'calendar-oauth-clients'
 
 /** Said by main when the user cancelled: not an error to show (oauth-ipc.ts SIGN_IN_CANCELLED). */
+// i18n-ignore: must equal the sentence main answers with (oauth-ipc.ts), compared as a string, never shown
 export const SIGN_IN_CANCELLED = 'The sign-in was cancelled.'
 
 export function useOAuthClients() {

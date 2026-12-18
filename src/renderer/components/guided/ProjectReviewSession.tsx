@@ -33,7 +33,8 @@ import { TaskDueBadge } from '@/components/task-list/TaskDueBadge'
 import { TaskLine } from '@/components/task-list/TaskLine'
 import { dueIsShort } from '../../../shared/row-dates'
 import { AI_LIMITS } from '../../../shared/ai/contract'
-import { ago, healthLine, projectHealth, reviewQueue } from '../../../shared/guided'
+import { projectHealth, reviewQueue } from '../../../shared/guided'
+import { agoText, healthText } from '@/lib/guided/words'
 import { sortTasksByOrder } from '../../../shared/task-order'
 import type { Project, Task } from '@/lib/vikunja-types'
 import { FieldLabel, GuidedCardShell, GuidedFrame, ProjectChoice, SUGGESTED, SuggestionLine, WhenChoices, isSessionKey } from './GuidedParts'
@@ -205,7 +206,7 @@ function ReviewPage({ project, data, onLog, onCreated, onReview, onSkip, onArchi
 
   const health = projectHealth(world, project.id)
   const status = computeStatus(parseReviewFooter(project.description), world.review.defaultCadence, new Date())
-  const last = status.daysSinceReviewed === null ? t('guided.review.neverReviewed') : t('guided.review.lastReviewed', { ago: ago(status.daysSinceReviewed) })
+  const last = status.daysSinceReviewed === null ? t('guided.review.neverReviewed') : t('guided.review.lastReviewed', { ago: agoText(status.daysSinceReviewed) })
   const path = world.path(project.id)
 
   // The page's tasks for the request: the untouched ones first, then the project's order (9.1).
@@ -293,7 +294,7 @@ function ReviewPage({ project, data, onLog, onCreated, onReview, onSkip, onArchi
       <h2 className="text-page-title text-[var(--text-primary)]">{project.title}</h2>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-meta text-[var(--text-secondary)]">
         <span className={cn('rounded-full px-2 py-0.5 text-chip font-semibold', status.daysSinceReviewed === null ? 'bg-[var(--bg-hover)]' : 'bg-accent-purple/12 text-[var(--text-primary)]')}>{last}</span>
-        <span>{healthLine(health)}</span>
+        <span>{healthText(health)}</span>
       </div>
       {suggestions.failure && <p className="mt-2 text-caption text-[var(--text-secondary)]">{suggestions.failure}</p>}
 

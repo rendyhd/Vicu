@@ -1,6 +1,7 @@
 import { request as httpRequest, type ClientRequest, type IncomingMessage } from 'http'
 import { request as httpsRequest } from 'https'
 import type { Socket } from 'net'
+import { t } from '../../shared/i18n'
 
 // HTTP for the AI provider (docs/ai-assistant-v1.md section 2.5), on Node's http and https so the
 // two timeouts can be told apart: 10 s to connect, then an idle limit (60 s for dictation, 120 s
@@ -51,11 +52,11 @@ export const nodeTransport: Transport = (options) => new Promise((resolve, rejec
   try {
     url = new URL(options.url)
   } catch {
-    reject(new TransportError('network', 'The address is not valid.'))
+    reject(new TransportError('network', t('system.ai.addressInvalid')))
     return
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    reject(new TransportError('network', 'The address must start with http:// or https://.'))
+    reject(new TransportError('network', t('system.ai.addressScheme')))
     return
   }
   debugRequest(options)
@@ -78,8 +79,8 @@ export const nodeTransport: Transport = (options) => new Promise((resolve, rejec
     ended ??= reason
     req.destroy(reason)
   }
-  const connectTimer = setTimeout(() => end(new TransportError('timeout', 'Could not connect to the provider in time.')), options.connectTimeoutMs)
-  const idle = () => end(new TransportError('timeout', 'The model did not answer in time.'))
+  const connectTimer = setTimeout(() => end(new TransportError('timeout', t('system.ai.connectTimeout'))), options.connectTimeoutMs)
+  const idle = () => end(new TransportError('timeout', t('system.ai.answerTimeout')))
   req.on('socket', (socket: Socket) => {
     const connected = () => {
       clearTimeout(connectTimer)
@@ -89,6 +90,7 @@ export const nodeTransport: Transport = (options) => new Promise((resolve, rejec
     else connected()
   })
 
+  // i18n-ignore: a cancelled request is never shown
   const onAbort = () => end(new TransportError('cancelled', 'Cancelled.'))
   if (options.signal) {
     if (options.signal.aborted) onAbort()
@@ -97,7 +99,7 @@ export const nodeTransport: Transport = (options) => new Promise((resolve, rejec
 
   req.on('error', (err) => {
     clearTimeout(connectTimer)
-    fail(err instanceof TransportError ? err : new TransportError('network', `Could not reach the provider (${err.message}).`))
+    fail(err instanceof TransportError ? err : new TransportError('network', t('system.ai.unreachable', { reason: err.message })))
   })
 
   req.on('response', (res: IncomingMessage) => {
@@ -112,13 +114,13 @@ export const nodeTransport: Transport = (options) => new Promise((resolve, rejec
         } catch (err) {
           // A destroyed request (idle timeout, cancel) says why on the request, not on the stream.
           const reason = ended ?? err
-          throw reason instanceof TransportError ? reason : new TransportError('network', 'The connection to the provider broke off.')
+          throw reason instanceof TransportError ? reason : new TransportError('network', t('system.ai.brokeOff'))
         } finally {
           options.signal?.removeEventListener('abort', onAbort)
         }
         // A destroyed request ends the response early; say why.
         if (ended) throw ended
-        if (!res.complete) throw new TransportError('network', 'The connection to the provider broke off.')
+        if (!res.complete) throw new TransportError('network', t('system.ai.brokeOff'))
       })(),
     })
   })

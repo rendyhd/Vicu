@@ -4,6 +4,7 @@
 // with injected calls, so the rules are unit tested; the hook that wires it to the app is
 // src/renderer/hooks/use-paste-tasks.ts.
 
+import { t } from '../../shared/i18n'
 import { NULL_DATE } from './constants'
 import { parsedDue } from './due-dates'
 import { blockFields, parse, recurrenceToVikunja } from './task-parser'
@@ -98,7 +99,7 @@ export function planPastedTask(line: string, context: PasteContext): PastedTaskP
 }
 
 export function pasteConfirmMessage(count: number): string {
-  return `Create ${count} tasks from the clipboard, one per line?`
+  return t('composer.pasteConfirm', { count })
 }
 
 export interface PasteDeps {

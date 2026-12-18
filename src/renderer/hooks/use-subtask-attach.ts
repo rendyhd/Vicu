@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useCallback, useMemo } from 'react'
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -125,7 +126,7 @@ export function useSubtaskAttach() {
   }
 
   const undoMutation = useMutation({
-    meta: { action: 'undo the move under another task' },
+    meta: { action: t('errors.actions.undoSubtaskMove') },
     mutationFn: async (undos: Array<{ undo: UndoAttachPlan; task?: Task }>) => {
       for (const { undo, task } of undos) await sendUndo(undo, task)
     },
@@ -135,7 +136,7 @@ export function useSubtaskAttach() {
   })
 
   const attachMutation = useMutation<AttachOutcome, Error, AttachVariables, { snapshot: TaskCacheSnapshot }>({
-    meta: { action: 'move the task under another' },
+    meta: { action: t('errors.actions.moveUnderTask') },
     mutationFn: async ({ tasks, parent, plan, known }) => {
       const undo: UndoAttachPlan[] = []
       try {
@@ -218,7 +219,7 @@ export function useSubtaskAttach() {
   )
 
   const detachMutation = useMutation({
-    meta: { action: 'remove the task from its parent' },
+    meta: { action: t('errors.actions.removeFromParent') },
     mutationFn: async ({ task, parentId }: { task: Task; parentId: number }) => {
       check(await api.detachSubtask(parentId, task.id, titleOf(parentId, cachedTasks(qc))))
     },

@@ -46,6 +46,7 @@ import {
   isSharedRoutine,
   parseRoutineEnvelope,
 } from '../shared/routines'
+import { t } from '../shared/i18n'
 
 export const DISCOVERY_INTERVAL_MS = 60_000
 export const FULL_SCAN_INTERVAL_MS = 24 * 60 * 60_000
@@ -440,7 +441,7 @@ export function createCarrierLoader(deps: CarrierLoaderDeps): CarrierLoader {
       } else if (found.size === 0) {
         // Nothing to fall back on. Reporting "no carriers" here could make a caller create a
         // second carrier next to one that exists.
-        return failure ?? { success: false, error: 'Unexpected response while looking for carriers' }
+        return failure ?? { success: false, error: t('system.sync.carrierLookupFailed') }
       } else {
         const reason = failure && !failure.success ? failure.error : 'unexpected response'
         console.warn(`[carriers] looking for ${spec.kind} carriers failed; using the remembered ones:`, reason)

@@ -2,6 +2,7 @@ import { BrowserWindow, app } from 'electron'
 import * as fs from 'fs'
 import * as path from 'path'
 import { pathToFileURL } from 'url'
+import { t } from '../shared/i18n'
 
 let printInFlight = false
 
@@ -11,7 +12,7 @@ let printInFlight = false
 export async function printHtml(
   html: string
 ): Promise<{ success: true } | { success: false; error: string }> {
-  if (printInFlight) return { success: false, error: 'A print job is already in progress' }
+  if (printInFlight) return { success: false, error: t('system.print.inProgress') }
   printInFlight = true
 
   const tempFile = path.join(app.getPath('temp'), 'vicu-print.html')
@@ -26,13 +27,13 @@ export async function printHtml(
     await win.loadURL(pathToFileURL(tempFile).toString())
 
     const result = await new Promise<{ ok: boolean; reason: string }>((resolve) => {
-      win!.once('closed', () => resolve({ ok: false, reason: 'Print window closed' }))
-      win!.webContents.on('render-process-gone', () => resolve({ ok: false, reason: 'Print renderer crashed' }))
+      win!.once('closed', () => resolve({ ok: false, reason: t('system.print.windowClosed') }))
+      win!.webContents.on('render-process-gone', () => resolve({ ok: false, reason: t('system.print.crashed') }))
       win!.webContents.print({ printBackground: true }, (ok, reason) => resolve({ ok, reason }))
     })
 
     if (!result.ok && !/cancel/i.test(result.reason)) {
-      return { success: false, error: result.reason || 'Print failed' }
+      return { success: false, error: result.reason || t('system.print.failed') }
     }
     return { success: true }
   } catch (err) {

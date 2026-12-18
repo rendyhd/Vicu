@@ -68,7 +68,7 @@ export function useProjectActions() {
   const work = useWorkMode()
 
   const { mutate: review } = useMutation({
-    meta: { action: 'save the review' },
+    meta: { action: t('errors.actions.saveReview') },
     mutationFn: (request: () => Promise<Project | null>) => request(),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['projects'] })

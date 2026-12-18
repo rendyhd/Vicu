@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useCallback, useMemo } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -75,7 +76,7 @@ type CreateOutcome = { queued: false; comment: TaskComment } | { queued: true; t
 export function useCreateComment() {
   const qc = useQueryClient()
   return useMutation({
-    meta: { action: 'post the comment' },
+    meta: { action: t('errors.actions.postComment') },
     mutationFn: async ({ task, html }: CreateVars): Promise<CreateOutcome> => {
       const result = await api.createTaskCommentOrQueue(task.id, html, task.title)
       if (!result.success) throw apiError(result)
@@ -127,7 +128,7 @@ interface UpdateVars {
 export function useUpdateComment() {
   const qc = useQueryClient()
   return useMutation({
-    meta: { action: 'save the comment' },
+    meta: { action: t('errors.actions.saveComment') },
     mutationFn: async ({ task, comment, html }: UpdateVars) => {
       const result = await api.updateTaskCommentOrQueue(task.id, comment.id, html, task.title)
       if (!result.success) throw apiError(result)
@@ -164,7 +165,7 @@ interface DeleteVars {
 export function useDeleteComment() {
   const qc = useQueryClient()
   return useMutation({
-    meta: { action: 'delete the comment' },
+    meta: { action: t('errors.actions.deleteComment') },
     mutationFn: async ({ task, comment }: DeleteVars) => {
       const result = await api.deleteTaskCommentOrQueue(task.id, comment.id, task.title)
       if (!result.success) throw apiError(result)
@@ -215,7 +216,7 @@ export function useTaskSubscription(taskId: number | null) {
     enabled: taskId !== null && taskId > 0,
   })
   const mutation = useMutation({
-    meta: { action: 'change notifications for the task' },
+    meta: { action: t('errors.actions.changeNotifications') },
     mutationFn: async (subscribed: boolean) => {
       const result = await api.setTaskSubscription(taskId!, subscribed)
       if (!result.success) throw apiError(result)

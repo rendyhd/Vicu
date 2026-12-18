@@ -52,6 +52,7 @@ function taskCache(): JsonFileStore<TaskCacheData> {
     label: 'task cache', // i18n-ignore: log label
     empty: () => ({ cachedTasks: null, cachedTasksTimestamp: null }),
     parse: (json) => {
+      // i18n-ignore: a file format check, logged
       if (!isRecord(json)) throw new Error('Not a task cache')
       return {
         cachedTasks: Array.isArray(json.cachedTasks) ? json.cachedTasks : null,
@@ -75,6 +76,7 @@ function standalone(): JsonFileStore<StandaloneData> {
     label: 'standalone tasks', // i18n-ignore: log label
     empty: () => ({ standaloneTasks: [] }),
     parse: (json) => {
+      // i18n-ignore: a file format check, logged
       if (!isRecord(json) || !Array.isArray(json.standaloneTasks)) throw new Error('Not a standalone task file')
       return { standaloneTasks: json.standaloneTasks as StandaloneTask[] }
     },

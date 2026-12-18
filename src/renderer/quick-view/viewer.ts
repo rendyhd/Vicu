@@ -70,9 +70,10 @@ interface QuickViewConfig {
   theme?: string
 }
 
+import { priorityName } from '../lib/rule-words'
 import { extractTaskLink, stripNoteLink, stripPageLink, extractNoteLinkHtml, extractPageLinkHtml } from '@/lib/note-link'
 import { sanitizeTaskHtml } from '@/lib/sanitize-html'
-import { NOTES_MERGED_MESSAGE } from '@/lib/notes-merged'
+import { notesMergedMessage } from '@/lib/notes-merged'
 import { taskPatch, type TaskPatch } from '@/lib/merge-patches'
 import { diffLocalDays, dueToday, isDateOnly, isNoDueDate, toLocalDate } from '@/lib/due-dates'
 import { followColorScheme, followConfiguredTheme } from '@/lib/theme'
@@ -319,7 +320,7 @@ function buildTaskItemDOM(task: TaskData): HTMLElement {
 
   item.appendChild(content)
   // The priority dot has a place of its own after the cluster, on the same line (the shared SVG).
-  const markSvg = priorityMarkSvg(task.priority)
+  const markSvg = priorityMarkSvg(task.priority, 14, priorityName(task.priority))
   if (markSvg) {
     const mark = document.createElement('span')
     mark.className = 'task-priority'
@@ -424,7 +425,7 @@ async function completeTask(taskId: number | string, itemElement: HTMLElement, c
   const autoCompletedSubtasks = unfinishedDescendants(originalTask)
   if (autoCompletedSubtasks.length > 0) {
     const ok = window.confirm(
-      `Complete this task and ${autoCompletedSubtasks.length} unfinished ${autoCompletedSubtasks.length === 1 ? 'subtask' : 'subtasks'}?`,
+      t('taskActions.completeWithSubtasks', { count: autoCompletedSubtasks.length }),
     )
     if (!ok) {
       if (checkbox) checkbox.checked = false
@@ -626,7 +627,7 @@ async function saveEdit(item: HTMLElement, newTitle: string, newDescription: str
     // The server's notes when it answered (merged, or kept as they were), else what was saved.
     const answered = result.data && typeof result.data === 'object' ? (result.data as { description?: unknown }).description : undefined
     taskData.description = typeof answered === 'string' ? answered : finalDescription
-    if (result.notesMerged) showError(NOTES_MERGED_MESSAGE)
+    if (result.notesMerged) showError(notesMergedMessage())
     item.dataset.task = JSON.stringify(taskData)
     exitEditMode(item)
     const newItem = buildTaskItemDOM(taskData)

@@ -1,3 +1,4 @@
+import { locationReminderWords } from '@/lib/rule-words'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { MapPin, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +12,6 @@ import { useLocationReminders } from '@/hooks/use-location-reminders'
 import {
   DEFAULT_LOCATION_RADIUS,
   LOCATION_RADIUS_OPTIONS,
-  locationReminderLabel,
   type LocationTrigger,
 } from '../../../shared/synced-prefs'
 import { Button } from '../shared/Button'
@@ -189,12 +189,12 @@ function PlaceReminderSection({ taskId }: { taskId: number }) {
         <div className="flex items-center justify-between rounded-control bg-[var(--bg-hover)] px-2 py-1 text-xs text-[var(--text-primary)]">
           <span className="flex items-center gap-1.5">
             <MapPin className="h-3 w-3" aria-hidden="true" />
-            {locationReminderLabel(current.trigger, current.placeName)}, {current.radius_m} m
+            {locationReminderWords(current.trigger, current.placeName)}, {current.radius_m} m
           </span>
           <button
             type="button"
             onClick={() => removeReminder(taskId)}
-            aria-label={t('task.reminder.removeLocationNamed', { reminder: locationReminderLabel(current.trigger, current.placeName) })}
+            aria-label={t('task.reminder.removeLocationNamed', { reminder: locationReminderWords(current.trigger, current.placeName) })}
             title={t('task.reminder.removeLocation')}
             className="ml-2 text-[var(--text-secondary)] hover:text-danger"
           >
@@ -233,7 +233,7 @@ function PlaceReminderSection({ taskId }: { taskId: number }) {
                 className="flex items-center gap-1.5 rounded-control px-2 py-1.5 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
               >
                 <MapPin className="h-3 w-3 text-[var(--text-secondary)]" aria-hidden="true" />
-                {locationReminderLabel(trigger, place.name)}
+                {locationReminderWords(trigger, place.name)}
               </button>
             )
           })}

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { t } from '../../shared/i18n'
 import { api } from '@/lib/api'
 import { isRetriableError } from '@/lib/error-classify'
 import { useProjects } from './use-projects'
@@ -293,21 +294,21 @@ function useReviewMutation<V extends { project: Project }>(
 
 export function useMarkReviewed() {
   return useReviewMutation(
-    'Could not mark the project as reviewed',
+    t('review.errors.markReviewed'),
     (vars: { project: Project }) => markReviewedRequest(vars.project),
   )
 }
 
 export function useSetReviewCadence() {
   return useReviewMutation(
-    'Could not save the review cadence',
+    t('review.errors.cadence'),
     (vars: { project: Project; cadenceDays: number | null }) => setReviewCadenceRequest(vars.project, vars.cadenceDays),
   )
 }
 
 export function useExcludeFromReview() {
   return useReviewMutation(
-    'Could not update the review settings',
+    t('review.errors.settings'),
     (vars: { project: Project; excluded: boolean }) => excludeFromReviewRequest(vars.project, vars.excluded),
   )
 }
@@ -315,7 +316,7 @@ export function useExcludeFromReview() {
 /** Put a project's previous review footer back (undo). Sends `{ description }` only. */
 export function useRestoreReviewDescription() {
   return useReviewMutation(
-    'Could not undo the review',
+    t('review.errors.undo'),
     (vars: { project: Project }) => restoreReviewRequest(vars.project),
   )
 }

@@ -13,6 +13,7 @@ import { isWindows } from '../platform'
 import { powershellPath } from '../system-tools'
 import { CalendarReadError } from './http'
 import type { OutlookRunner } from './sources/outlook'
+import { t } from '../../shared/i18n'
 
 /** A question takes this long at most (a large calendar's window included). */
 const TIMEOUT_MS = 45_000
@@ -40,9 +41,9 @@ export function parseAnswer(stdout: string): unknown {
 
 /** Run the script with PowerShell; throws a CalendarReadError when there is no answer. */
 export const powershellOutlookRunner: OutlookRunner = (command, args = {}) => {
-  if (!isWindows) return Promise.reject(new CalendarReadError('Classic Outlook can only be read on Windows.', 'other'))
+  if (!isWindows) return Promise.reject(new CalendarReadError(t('system.calendar.outlook.onlyWindows'), 'other'))
   const path = scriptPath()
-  if (!existsSync(path)) return Promise.reject(new CalendarReadError('Reading classic Outlook is not part of this build of Vicu.', 'other'))
+  if (!existsSync(path)) return Promise.reject(new CalendarReadError(t('system.calendar.outlook.notInBuild'), 'other'))
   const extra = Object.entries(args).flatMap(([key, value]) => [`-${key}`, String(value)])
   return new Promise((resolve, reject) => {
     execFile(
@@ -53,9 +54,9 @@ export const powershellOutlookRunner: OutlookRunner = (command, args = {}) => {
         const answer = parseAnswer(String(stdout ?? ''))
         if (answer) return resolve(answer)
         if (error && (error as NodeJS.ErrnoException & { killed?: boolean }).killed) {
-          return reject(new CalendarReadError('Outlook took too long to answer. Try again in a moment.', 'timeout'))
+          return reject(new CalendarReadError(t('system.calendar.outlook.timeout'), 'timeout'))
         }
-        reject(new CalendarReadError('Outlook did not answer. Check that classic Outlook is open, then try again.', 'other'))
+        reject(new CalendarReadError(t('system.calendar.outlook.noAnswer'), 'other'))
       },
     )
   })

@@ -21,14 +21,13 @@ import { useDictationStore } from '@/stores/dictation-store'
 import { useNotesStore } from '@/stores/notes-store'
 import { toast } from '@/stores/toast-store'
 import { SecretStorageNotice } from './SecretStorageNotice'
-import { AI_MESSAGES, PROVIDER_PRESETS, SPEECH, providerPreset } from '../../../shared/ai/contract'
+import { PROVIDER_PRESETS, SPEECH, providerPreset } from '../../../shared/ai/contract'
+import { addressHelpText, featureNeedsText, featureProblemText, providerName, speechModelLabel } from '@/lib/ai/settings-words'
 import {
   canRunFeature,
   capabilitiesOf,
   consentKey,
   effectiveAddress,
-  featureNeeds,
-  featureProblem,
   hasConsent,
   isCleartextToRemoteHost,
   isSetUp,
@@ -177,7 +176,7 @@ function useModelTests(settings: AiSettingsView | undefined): ModelTests {
   const consentDialog = (
     <ConsentDialog
       open={consent !== null}
-      providerName={preset?.name ?? t('settings.assistant.consent.theProvider')}
+      providerName={preset ? providerName(preset) : t('settings.assistant.consent.theProvider')}
       onCancel={() => {
         consent?.cancel()
         ask(null)
@@ -248,7 +247,7 @@ function ThinkingCard({ settings, tests }: { settings: AiSettingsView; tests: Mo
             className="rounded-control border border-[var(--border-color)] bg-[var(--bg-primary)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           >
             <option value="">{t('settings.assistant.thinking.off')}</option>
-            {PROVIDER_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {PROVIDER_PRESETS.map((p) => <option key={p.id} value={p.id}>{providerName(p)}</option>)}
           </select>
         </div>
 
@@ -375,7 +374,7 @@ function TypedAddress({ settings, tests }: { settings: AiSettingsView; tests: Mo
           <Button variant="secondary" disabled={!draft.trim()} onClick={() => void submit()}>{t('settings.assistant.typed.saveAddress')}</Button>
           {current && <Button variant="quiet" onClick={() => setMode(null)}>{t('settings.assistant.cancel')}</Button>}
         </div>
-        <p id={helpId} className="mt-1 text-xs text-[var(--text-secondary)]">{AI_MESSAGES.addressHelp}</p>
+        <p id={helpId} className="mt-1 text-xs text-[var(--text-secondary)]">{addressHelpText()}</p>
         <CleartextWarning address={draft} />
       </div>
     )
@@ -571,9 +570,9 @@ function FeaturesCard({ settings, tests }: { settings: AiSettingsView; tests: Mo
     const testing = model !== '' && tests.testing.has(model)
     let problem: string | null = null
     if (!blocked && !testing) {
-      if (caps && !can) problem = (result !== undefined ? featureProblem(feature, result) : null) ?? featureNeeds(feature, caps)
+      if (caps && !can) problem = (result !== undefined ? featureProblemText(feature, result) : null) ?? featureNeedsText(feature, caps)
       // The test could not run at all (a refused key): the model stays untested.
-      else if (!caps && typeof result === 'string') problem = featureProblem(feature, result)
+      else if (!caps && typeof result === 'string') problem = featureProblemText(feature, result)
     }
     return { model, can, blocked, testing, problem }
   }
@@ -587,7 +586,7 @@ function FeaturesCard({ settings, tests }: { settings: AiSettingsView; tests: Mo
     }
     const outcome = await tests.run(settings, [state.model])
     const result = outcome?.[state.model]
-    if (result !== undefined && featureProblem(feature, result) === null) await save({ features: patch })
+    if (result !== undefined && featureProblemText(feature, result) === null) await save({ features: patch })
   }
 
   const dictation = stateOf('dictation')
@@ -811,14 +810,14 @@ function SpeechCard({ settings }: { settings: AiSettingsView }) {
               <input
                 type="radio"
                 name="speech-model"
-                aria-label={t('settings.assistant.speech.use', { label: model.label })}
+                aria-label={t('settings.assistant.speech.use', { label: speechModelLabel(model) })}
                 checked={settings.speech.modelId === model.id}
                 disabled={!state?.downloaded}
                 onChange={() => void save({ speech: { modelId: model.id } }).then(refresh)}
               />
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-[var(--text-primary)]">
-                  {model.label}
+                  {speechModelLabel(model)}
                   {model.default_for.includes('computer') && <span className="ml-2 text-xs text-accent-blue">{t('settings.assistant.speech.suggested')}</span>}
                   {active && <span className="ml-2 text-xs text-status-done">{t('settings.assistant.speech.inUse')}</span>}
                 </p>
@@ -831,7 +830,7 @@ function SpeechCard({ settings }: { settings: AiSettingsView }) {
                 {(live?.error && live.error !== 'Paused.' ? live.error : state?.error) && <p className="text-xs text-danger">{live?.error ?? state?.error}</p>}
               </div>
               {state?.downloaded ? (
-                <Button variant="quiet" danger aria-label={t('settings.assistant.speech.deleteLabel', { label: model.label })} onClick={() => void window.api.speech.deleteModel(model.id).then(refresh).then(() => qc.invalidateQueries({ queryKey: AI_SETTINGS_QUERY_KEY }))}>
+                <Button variant="quiet" danger aria-label={t('settings.assistant.speech.deleteLabel', { label: speechModelLabel(model) })} onClick={() => void window.api.speech.deleteModel(model.id).then(refresh).then(() => qc.invalidateQueries({ queryKey: AI_SETTINGS_QUERY_KEY }))}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" /> {t('settings.assistant.speech.delete')}
                 </Button>
               ) : downloading ? (

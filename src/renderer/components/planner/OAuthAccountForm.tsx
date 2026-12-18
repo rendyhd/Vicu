@@ -1,3 +1,4 @@
+import { calendarProblemText, ownClientProblemText, signInNote } from '@/lib/calendar-words'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -38,7 +39,7 @@ export function AccountError({ message }: { message: string }) {
   if (accountProblem(message) === 'org') {
     return (
       <div role="alert" data-calendar-org-approval className="rounded-control border border-status-overdue/40 bg-status-overdue/8 px-2.5 py-2">
-        <p className="text-caption text-text">{message}</p>
+        <p className="text-caption text-text">{calendarProblemText(message)}</p>
         <p className="mt-1 text-caption text-text-secondary">
           {t('calendars.oauth.adminNote')}{' '}
           <OutLink href={CALENDAR_IT_ADMIN_URL} data="it-admins">{t('calendars.oauth.adminPage')}</OutLink>
@@ -62,7 +63,7 @@ function OwnClientForm({ provider, state, onSaved }: { provider: CalendarAccount
   const save = () => {
     const checked = checkOwnClient(provider, { clientId, clientSecret: info.needsSecret ? secret : undefined })
     if (!checked.ok) {
-      setProblem(checked.error)
+      setProblem(ownClientProblemText(checked.problem))
       return
     }
     setProblem(null)
@@ -183,7 +184,7 @@ export function OAuthAccountForm({ provider, onDone, onCancel }: { provider: Cal
         </div>
       ) : (
         <p className="text-caption text-text-secondary">
-          {t('calendars.oauth.signInNote', { permission: info.permission.charAt(0).toLowerCase() + info.permission.slice(1) })}
+          {signInNote(provider)}
         </p>
       )}
 

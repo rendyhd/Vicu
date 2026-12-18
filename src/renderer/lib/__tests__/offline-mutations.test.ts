@@ -9,7 +9,7 @@ import {
 import { ApiError } from '../mutation-errors'
 import { useOfflineStore } from '@/stores/offline-store'
 import { NULL_DATE } from '../constants'
-import { NOTES_MERGED_MESSAGE } from '../notes-merged'
+import { notesMergedMessage } from '../notes-merged'
 import { useToastStore } from '@/stores/toast-store'
 
 const ok = (data: unknown = {}) => ({ success: true as const, data })
@@ -76,7 +76,7 @@ describe('mutation helpers with the offline queue (D-SYNC-6, decision 4)', () =>
 
       expect(updateTask).toHaveBeenCalledWith(5, { description: '<p>a</p>' }, { queue: true, title: 'Notes', baseDescription: '<p>x</p>' })
       expect(result).toEqual({ queued: false, task: { id: 5, description: '<p>b</p><hr><p>a</p>' }, notesMerged: true })
-      expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([NOTES_MERGED_MESSAGE])
+      expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([notesMergedMessage()])
     })
 
     it('sends no base with a patch that does not hold the notes, nor for a task not on the server yet', async () => {

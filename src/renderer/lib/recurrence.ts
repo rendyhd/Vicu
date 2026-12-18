@@ -162,10 +162,13 @@ function movedDue(pattern: RepeatPattern, dueDate: string | null | undefined, no
 export function formatRecurrenceLabel(repeatAfter: number, repeatMode: number): string {
   const preset = detectRecurrencePreset(repeatAfter, repeatMode)
   if (preset === 'none') return ''
-  if (preset !== 'custom') return preset.charAt(0).toUpperCase() + preset.slice(1)
+  if (preset === 'daily') return defaultT('task.recurrence.daily')
+  if (preset === 'weekly') return defaultT('task.recurrence.weekly')
+  if (preset === 'monthly') return defaultT('task.recurrence.monthly')
+  if (preset === 'yearly') return defaultT('task.recurrence.yearly')
 
-  if (repeatMode === 1) return 'Monthly (custom)'
-  if (repeatMode === 2) return formatInterval(repeatAfter) + ' (from completion)'
+  if (repeatMode === 1) return defaultT('task.recurrence.monthlyCustom')
+  if (repeatMode === 2) return defaultT('task.recurrence.fromCompletion', { interval: formatInterval(repeatAfter) })
 
   return formatInterval(repeatAfter)
 }
@@ -217,18 +220,18 @@ export function formatRecurrenceChipLabel(
 function formatInterval(seconds: number): string {
   if (seconds % RECURRENCE_YEAR === 0) {
     const n = seconds / RECURRENCE_YEAR
-    return n === 1 ? 'Yearly' : `Every ${n} years`
+    return n === 1 ? defaultT('task.recurrence.yearly') : defaultT('task.recurrence.everyYears', { count: n })
   }
   if (seconds % RECURRENCE_WEEK === 0) {
     const n = seconds / RECURRENCE_WEEK
-    return n === 1 ? 'Weekly' : `Every ${n} weeks`
+    return n === 1 ? defaultT('task.recurrence.weekly') : defaultT('task.recurrence.everyWeeks', { count: n })
   }
   if (seconds % RECURRENCE_DAY === 0) {
     const n = seconds / RECURRENCE_DAY
-    return n === 1 ? 'Daily' : `Every ${n} days`
+    return n === 1 ? defaultT('task.recurrence.daily') : defaultT('task.recurrence.everyDays', { count: n })
   }
   const hours = Math.round(seconds / 3600)
-  return `Every ${hours} hours`
+  return defaultT('task.recurrence.everyHours', { count: hours })
 }
 
 /** One calendar month ahead of `todayLocalDate`, clamped to the target month's last day. */

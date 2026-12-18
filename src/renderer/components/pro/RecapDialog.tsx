@@ -49,6 +49,7 @@ export function RecapDialog({ onClose, personId, round }: RecapDialogProps) {
   const recap = useMemo(() => {
     const tasks: Task[] = [...world.open, ...done].filter((task) => world.promiseFor(task) !== null)
     const items = recapItems({ from, to, people, includeMine }, tasks, world.ledger)
+    // i18n-ignore: the recap is text for other people, English by contract
     const title = round?.title ?? (people.length === 1 ? `Recap for ${world.nameOf(people[0])}` : 'Recap')
     return buildRecap({
       title,

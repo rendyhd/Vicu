@@ -63,13 +63,13 @@ export async function pickAndCopySoundFile(
   const sourcePath = dialogResult.filePaths[0]
   const ext = path.extname(sourcePath).toLowerCase()
   if (!ALLOWED_EXTENSIONS.has(ext)) {
-    return { success: false, error: 'Unsupported audio format' }
+    return { success: false, error: t('system.sound.unsupportedFormat') }
   }
 
   try {
     const stat = fs.statSync(sourcePath)
     if (stat.size > 10 * 1024 * 1024) {
-      return { success: false, error: 'File too large (max 10MB)' }
+      return { success: false, error: t('system.sound.tooLarge', { size: 10 }) }
     }
 
     const soundsDir = getSoundsDir()
@@ -94,7 +94,7 @@ export async function pickAndCopySoundFile(
 
     return { success: true, path: destPath, fileName }
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : 'Failed to copy file' }
+    return { success: false, error: err instanceof Error ? err.message : t('system.sound.copyFailed') }
   }
 }
 
@@ -124,7 +124,7 @@ export function readSoundBytes(): { success: true; data: Uint8Array; mimeType: s
       mimeType: mimeForExt(path.extname(filePath).toLowerCase()),
     }
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : 'Failed to read sound file' }
+    return { success: false, error: err instanceof Error ? err.message : 'Failed to read sound file' } // i18n-ignore: the sound just does not play, nothing is shown
   }
 }
 

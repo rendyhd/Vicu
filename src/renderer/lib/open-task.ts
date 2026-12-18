@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { ApiResult, Task } from './vikunja-types'
 import { useSelectionStore } from '@/stores/selection-store'
 
@@ -75,7 +76,7 @@ export async function openTaskInApp(deps: OpenTaskDeps, taskId: number): Promise
 
   const result = await deps.fetchTask(taskId)
   if (!result.success) {
-    deps.notify(`Could not open the task: ${result.error}`)
+    deps.notify(t('task.openCard.failed', { error: result.error }))
     return
   }
 

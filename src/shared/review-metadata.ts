@@ -171,8 +171,18 @@ export function todayLocalIsoDate(now: Date = new Date()): string {
 
 // Pill for the Review tree (design review D-13). A project that was never reviewed is grey, not an
 // alarm; an overdue review is the one amber state ("Due"); anything else says how long ago.
-export function formatStalenessPill(status: ReviewStatus): { text: string; tone: 'amber' | 'gray' } {
-  if (status.metadata.state === 'never') return { text: 'Not reviewed yet', tone: 'gray' }
-  if (status.isOverdue) return { text: 'Due', tone: 'amber' }
-  return { text: `${status.daysSinceReviewed ?? 0}d ago`, tone: 'gray' }
+// `kind` and `days` are what it says, for the catalog (contract section 28); `text` is its English.
+export interface StalenessPill {
+  text: string
+  tone: 'amber' | 'gray'
+  kind: 'never' | 'due' | 'ago'
+  /** Days since the last review, for `ago`. */
+  days: number
+}
+
+export function formatStalenessPill(status: ReviewStatus): StalenessPill {
+  const days = status.daysSinceReviewed ?? 0
+  if (status.metadata.state === 'never') return { text: 'Not reviewed yet', tone: 'gray', kind: 'never', days }
+  if (status.isOverdue) return { text: 'Due', tone: 'amber', kind: 'due', days }
+  return { text: `${days}d ago`, tone: 'gray', kind: 'ago', days }
 }

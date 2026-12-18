@@ -1,3 +1,4 @@
+import { trendSummary } from '@/lib/rule-words'
 import { Checkbox } from '@/components/shared/Checkbox'
 import { useId, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -287,7 +288,7 @@ function HistoryDialog({ carrier, onClose }: { carrier: RoutineCarrier<Task>; on
   return (
     <DialogFrame title={definition.name} onClose={onClose}>
       <div className="overflow-y-auto p-5">
-        <p className="mb-4 text-sm text-[var(--text-secondary)]">{trend.summary}</p>
+        <p className="mb-4 text-sm text-[var(--text-secondary)]">{trendSummary(trend.summaryParts)}</p>
         {loadingArchive && <p className="mb-2 text-xs text-[var(--text-secondary)]">{t('routines.history.loading')}</p>}
         {archiveError && <p className="mb-2 text-xs text-danger">{t('routines.history.loadFailed', { error: archiveError })}</p>}
         <div className="grid gap-6 sm:grid-cols-[17rem_minmax(0,1fr)]">

@@ -6,6 +6,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { interpretRedirect, type RedirectWording } from './oidc-url'
+import { currentLanguage, t } from '../../shared/i18n'
 
 export interface LoopbackCallbackOptions {
   /** 0 picks a free port (tests). */
@@ -37,7 +38,7 @@ export interface LoopbackCallback {
 
 export class BrowserSignInCancelledError extends Error {
   constructor() {
-    super('Sign-in in the browser was cancelled')
+    super(t('system.auth.browserCancelled'))
     this.name = 'BrowserSignInCancelledError'
   }
 }
@@ -49,7 +50,7 @@ function escapeHtml(text: string): string {
 /** The page the browser shows after the redirect. Self-contained: no script, no outside resources. */
 export function callbackPage(title: string, message: string): string {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="${escapeHtml(currentLanguage())}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>
 :root{color-scheme:light dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -73,11 +74,9 @@ function send(res: ServerResponse, status: number, html: string, onSent?: () => 
 
 function listenError(err: NodeJS.ErrnoException, port: number): Error {
   if (err.code === 'EADDRINUSE') {
-    return new Error(
-      `Browser sign-in needs port ${port} on this computer, but another program is using it. Close that program and try again.`,
-    )
+    return new Error(t('system.auth.portInUse', { port }))
   }
-  return new Error(`Could not start browser sign-in: ${err.message}`)
+  return new Error(t('system.auth.browserCouldNotStart', { reason: err.message }))
 }
 
 /**
@@ -122,11 +121,11 @@ export function listenForCallback(options: LoopbackCallbackOptions): Promise<Loo
   server.on('request', (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', redirectUri)
     if (req.method !== 'GET' || url.pathname !== path) {
-      send(res, 404, callbackPage('Not found', 'This address only finishes a Vicu sign-in.'))
+      send(res, 404, callbackPage(t('system.auth.callback.notFoundTitle'), t('system.auth.callback.notFoundBody')))
       return
     }
     if (done) {
-      send(res, 410, callbackPage('Already used', 'This sign-in has already finished. Go back to Vicu.'))
+      send(res, 410, callbackPage(t('system.auth.callback.usedTitle'), t('system.auth.callback.usedBody')))
       return
     }
     const state = url.searchParams.get('state')
@@ -134,19 +133,19 @@ export function listenForCallback(options: LoopbackCallbackOptions): Promise<Loo
     // end the sign-in, or any page could cancel it with one request to this port.
     if ((state !== null || url.searchParams.has('error')) && state !== expectedState) {
       // A tab left over from an earlier attempt: answer it, but keep waiting for this one.
-      send(res, 400, callbackPage('Sign-in expired', 'This page belongs to an earlier sign-in. Use the newest sign-in tab, or start again in Vicu.'))
+      send(res, 400, callbackPage(t('system.auth.callback.expiredTitle'), t('system.auth.callback.expiredBody')))
       return
     }
     const outcome = interpretRedirect(url.toString(), redirectUri, expectedState, options.wording)
     if (outcome.kind === 'code') {
       finish({ code: outcome.code })
-      send(res, 200, callbackPage('Signed in', 'You can close this tab and go back to Vicu.'), stop)
+      send(res, 200, callbackPage(t('system.auth.callback.signedInTitle'), t('system.auth.callback.signedInBody')), stop)
     } else if (outcome.kind === 'error') {
       finish({ error: outcome.error ? new ProviderRedirectError(outcome.message, outcome.error, outcome.description) : new Error(outcome.message) })
-      send(res, 400, callbackPage('Sign-in failed', outcome.message), stop)
+      send(res, 400, callbackPage(t('system.auth.callback.failedTitle'), outcome.message), stop)
     } else {
       // The right path without a code or an error: not a redirect from the provider.
-      send(res, 400, callbackPage('Nothing to do', 'This page did not come from a sign-in.'))
+      send(res, 400, callbackPage(t('system.auth.callback.nothingTitle'), t('system.auth.callback.nothingBody')))
     }
   })
 
@@ -156,7 +155,7 @@ export function listenForCallback(options: LoopbackCallbackOptions): Promise<Loo
       const { port } = server.address() as AddressInfo
       redirectUri = `http://127.0.0.1:${port}${path}`
       timer = setTimeout(() => {
-        finish({ error: new Error(`Sign-in in the browser was not finished within ${Math.round(timeoutMs / 60000)} minutes`) })
+        finish({ error: new Error(t('system.auth.browserTimedOut', { count: Math.round(timeoutMs / 60000) })) })
         stop()
       }, timeoutMs)
       signal?.addEventListener('abort', onAbort)

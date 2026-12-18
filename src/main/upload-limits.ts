@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 /**
  * Upload size limits, from the server's /info `max_file_size` string. Pure, so it can be tested.
  */
@@ -44,13 +45,13 @@ function trimmed(value: number): string {
 export function describeSize(bytes: number): string {
   if (bytes >= 1e6) return `${trimmed(bytes / 1e6)} MB`
   if (bytes >= 1e3) return `${trimmed(bytes / 1e3)} KB`
-  return `${bytes} bytes`
+  return t('system.files.bytes', { count: bytes })
 }
 
 /** The message for a file over the limit, or null when it fits. */
 export function uploadSizeError(size: number, maxBytes: number): string | null {
   if (size <= maxBytes) return null
-  return `File is too large to upload (${describeSize(size)}; this server accepts up to ${describeSize(maxBytes)})`
+  return t('system.files.uploadTooLarge', { size: describeSize(size), limit: describeSize(maxBytes) })
 }
 
 const MIN_UPLOAD_TIMEOUT_MS = 60_000

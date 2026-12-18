@@ -46,6 +46,7 @@ function currentServer(): string | null {
 
 const NOT_CONFIGURED: ApiResult<CarrierTask[]> = {
   success: false,
+  // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
   error: 'Vikunja is not configured. Open Settings to connect.',
 }
 
@@ -54,6 +55,7 @@ const NOT_CONFIGURED: ApiResult<CarrierTask[]> = {
  * carriers are not discovered then, so nobody else's are taken for the user's own, and a caller
  * must not read it as "there are none" (a sync would create a second carrier).
  */
+// i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
 export const OWNER_UNKNOWN_ERROR = 'Waiting to confirm the signed-in account'
 
 export function isOwnerUnknown(result: ApiResult<unknown>): boolean {

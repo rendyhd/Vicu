@@ -26,6 +26,7 @@ async function boot(): Promise<void> {
   await startHost({ oidcSignedIn })
   // Through a glob, so the web host's typecheck does not pull the whole renderer in a second time.
   const renderer = Object.values(import.meta.glob('../renderer/main.tsx'))[0]
+  // i18n-ignore: a programming error in the build, logged
   if (!renderer) throw new Error('The renderer entry was not found')
   await renderer()
 }
@@ -33,6 +34,6 @@ async function boot(): Promise<void> {
 boot().catch((err: unknown) => {
   console.error('[vicu] could not start:', err)
   const root = document.getElementById('root')
-  // The catalogs are not loaded yet at this point, so this one sentence is English.
+  // i18n-ignore: the catalogs are not loaded yet at this point, so this one sentence is English
   if (root) root.textContent = 'Vicu could not start. Reload the page to try again.'
 })

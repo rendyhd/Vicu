@@ -30,7 +30,8 @@ export function orderPeople<T extends CollabUser>(people: readonly T[], me: numb
   return [...mine, ...people.filter((p) => p.id !== me)]
 }
 
-function namesOf(people: readonly CollabUser[], me: number | null | undefined, you: string): string[] {
+/** The display names, you first under the word given for it (the catalog's, or the contract's English). */
+export function namesOf(people: readonly CollabUser[], me: number | null | undefined, you: string): string[] {
   return orderPeople(people, me).map((p) => (p.id === me ? you : displayName(p)))
 }
 

@@ -8,6 +8,7 @@ import { normaliseFeedUrl } from '../../../shared/calendar-events'
 import type { AddCalendarLinkInput } from '../../../shared/calendar-sources'
 import { CalendarReadError, asCalendarError, statusMessage } from '../http'
 import type { CalendarSource, ReadOutcome, SourceContext } from './types'
+import { t } from '../../../shared/i18n'
 
 export interface LinkConfig {
   url: string
@@ -26,7 +27,7 @@ async function readLink(url: string, ctx: SourceContext, previous?: { etag?: str
     if (!response.ok) throw statusMessage(response.status, 'link')
     const text = await response.text()
     if (!/BEGIN:VCALENDAR/i.test(text)) {
-      throw new CalendarReadError('That link does not give a calendar (no BEGIN:VCALENDAR).', 'format')
+      throw new CalendarReadError(t('system.calendar.link.notCalendar'), 'format')
     }
     // A server without ETag or Last-Modified sends the same file again: nothing to parse then.
     const hash = createHash('sha256').update(text).digest('hex')
@@ -56,15 +57,15 @@ export const icsLinkSource: CalendarSource<LinkConfig> = {
     try {
       return new URL(config.url).hostname
     } catch {
-      return 'Calendar link'
+      return t('system.calendar.names.link')
     }
   },
 
   async connect(input, ctx) {
     const value = (input ?? {}) as Partial<AddCalendarLinkInput>
     const url = normaliseFeedUrl(String(value.url ?? ''))
-    if (!url) throw new CalendarReadError('Paste a calendar link that starts with https:// or webcal://.', 'format')
-    const name = String(value.name ?? '').trim() || 'Calendar'
+    if (!url) throw new CalendarReadError(t('system.calendar.link.pasteLink'), 'format')
+    const name = String(value.name ?? '').trim() || t('system.calendar.names.calendar')
     // Read it once before saving, so a wrong link is said at once.
     const first = await readLink(url, ctx)
     return { config: { url }, name, calendars: [{ remoteId: FEED, name }], firstReads: { [FEED]: first } }

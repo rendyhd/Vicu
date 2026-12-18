@@ -60,6 +60,7 @@ import {
 import { GLOBAL_TASK_ORDER_KEY, isTaskOrderKey } from '../shared/task-order'
 import { isWritableLabelOrderPref } from '../shared/label-order'
 import { categoryIdOfKey, isCategoryId, projectIdOfCategoryKey, readCategoryPref } from '../shared/project-categories'
+import { t } from '../shared/i18n'
 
 /**
  * The synced preferences (docs/cross-app-semantics-v1.md section 11): the settings that change
@@ -205,15 +206,16 @@ const service = createSyncedDocumentService<SyncedPrefsDocument>({
   title: PREFS_CARRIER_TITLE,
   statusChannel: SYNCED_PREFS_STATUS_CHANNEL,
   stateKey: 'synced_prefs_sync',
+  // Getters, so each status is said in the language shown when it is set.
   messages: {
-    connect: 'Connect to Vikunja to sync preferences',
-    accountChanged: 'Account changed during the preferences sync',
-    retrying: 'Preferences changed during sync; retrying',
-    malformed: 'A malformed preferences carrier was ignored; valid data was preserved',
-    updateRequired: 'Update Vicu to sync preferences',
-    verifyFailed: 'Cannot verify the preferences carrier',
-    chooseInbox: 'Choose an Inbox project before syncing preferences',
-    failed: 'Preferences sync failed',
+    get connect() { return t('system.sync.prefs.connect') },
+    get accountChanged() { return t('system.sync.prefs.accountChanged') },
+    get retrying() { return t('system.sync.prefs.retrying') },
+    get malformed() { return t('system.sync.prefs.malformed') },
+    get updateRequired() { return t('system.sync.prefs.updateRequired') },
+    get verifyFailed() { return t('system.sync.prefs.verifyFailed') },
+    get chooseInbox() { return t('system.sync.prefs.chooseInbox') },
+    get failed() { return t('system.sync.prefs.failed') },
   },
   codec: prefsCodec,
   ensureState,
@@ -334,7 +336,7 @@ function isPendingPatternKey(key: string): boolean {
 /** Keeps patterns of tasks made offline on this device (`null` forgets one) and tells the windows. */
 function setPendingPatterns(values: Record<string, unknown>): SyncedPrefsSnapshot {
   const config = loadConfig()
-  if (!config) throw new Error('Configuration not loaded')
+  if (!config) throw new Error(t('system.sync.configNotLoaded'))
   rememberBaseline(config)
   const state = ensureState(config)
   const pending = { ...state.pending_patterns }
@@ -372,10 +374,11 @@ export function storedRepeatPattern(taskId: number): RepeatPattern | null {
  * value equal to the entry's is not written again. Returns the new snapshot.
  */
 export function setSyncedPreference(key: string, value: unknown): SyncedPrefsSnapshot {
+  // i18n-ignore: an argument check: the app only writes keys isWritablePref takes
   if (!isWritablePref(key, value)) throw new Error(`Invalid synced preference ${String(key)}`)
   if (isPendingPatternKey(key)) return setPendingPatterns({ [key]: value })
   const current = loadConfig()
-  if (!current) throw new Error('Configuration not loaded')
+  if (!current) throw new Error(t('system.sync.configNotLoaded'))
   const entry = ensureState(current).document.entries[key]
   if (entry && canonicalJson(entry.value ?? null) === canonicalJson(value)) return snapshotOf(current)
   const config = service.mutate((document, deviceId) => setSyncedPref(document, key, value, deviceId, Date.now()))
@@ -389,13 +392,14 @@ export function setSyncedPreference(key: string, value: unknown): SyncedPrefsSna
  */
 export function setSyncedPreferences(values: Record<string, unknown>): SyncedPrefsSnapshot {
   for (const [key, value] of Object.entries(values)) {
+    // i18n-ignore: an argument check: the app only writes keys isWritablePref takes
     if (!isWritablePref(key, value)) throw new Error(`Invalid synced preference ${String(key)}`)
   }
   const pending = Object.entries(values).filter(([key]) => isPendingPatternKey(key))
   if (pending.length > 0) setPendingPatterns(Object.fromEntries(pending))
   const entries = Object.entries(values).filter(([key]) => !isPendingPatternKey(key))
   const current = loadConfig()
-  if (!current) throw new Error('Configuration not loaded')
+  if (!current) throw new Error(t('system.sync.configNotLoaded'))
   const existing = ensureState(current).document.entries
   const changed = entries.filter(([key, value]) => {
     const entry = existing[key]

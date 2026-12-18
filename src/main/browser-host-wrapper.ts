@@ -80,11 +80,13 @@ export function resolveHostExecutable(env: HostExecutableEnv): string {
 }
 
 function assertSafePath(label: string, value: string, windows: boolean): void {
+  // i18n-ignore: a safety check of the browser link's own paths, logged
   if (!value) throw new Error(`Browser host ${label} is empty`)
   // Control characters end a line; a double quote cannot appear in a Windows path and would break
   // out of the quoting in the .bat. In a POSIX single-quoted string a double quote is fine.
   // eslint-disable-next-line no-control-regex
   const bad = windows ? /[\u0000-\u001f"]/ : /[\u0000-\u001f]/
+  // i18n-ignore: a safety check of the browser link's own paths, logged
   if (bad.test(value)) throw new Error(`Browser host ${label} contains a character that cannot be quoted`)
 }
 

@@ -1,3 +1,4 @@
+import { errorWords } from '@/lib/error-words'
 import { create } from 'zustand'
 import { COMPLETION_TOAST_MS } from '../../shared/completion-hold'
 
@@ -121,7 +122,9 @@ export const useToastStore = create<ToastState>((set, get) => {
 
   return {
     toasts: [],
-    push: (kind, message, options = {}) => {
+    push: (kind, said, options = {}) => {
+      // Sentences the classifiers keep in English are written in the language shown here.
+      const message = errorWords(said)
       const { key, action, onEngage, onClose } = options
       const secondAction = action ? options.secondAction : undefined
       const durationMs = options.durationMs === undefined ? TOAST_LIFETIME_MS : options.durationMs

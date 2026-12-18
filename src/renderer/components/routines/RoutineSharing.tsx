@@ -1,12 +1,13 @@
+import { visibleToWords } from '@/lib/rule-words'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Info } from 'lucide-react'
 import { useCollabMe, useProjectAccess, useProjectAccessMap } from '@/hooks/use-project-access'
 import { useMembersPermissions } from '@/hooks/use-project-shares'
 import { useProjects } from '@/hooks/use-projects'
-import { displayName, visibleToText } from '@/lib/collaboration'
+import { displayName } from '@/lib/collaboration'
 import {
-  SHARE_ROUTINE_EXPLANATION,
+  shareRoutineExplanation,
   defaultShareProject,
   eligibleShareProjects,
   keepInChoices,
@@ -101,7 +102,7 @@ export function RoutineShareField({
       <div>
         <div className={cn(LABEL, 'mb-1.5')}>{t('routines.sharing.shareWith')}</div>
         <p className="text-sm text-[var(--text-primary)]">{sharing.owner ? sharedByText(sharing.owner) : t('routines.sharing.sharedWithYou')}</p>
-        {sharing.shared && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{visibleToText([...(accessMap.get(currentProjectId ?? 0)?.members ?? [])], myId)}</p>}
+        {sharing.shared && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{visibleToWords([...(accessMap.get(currentProjectId ?? 0)?.members ?? [])], myId)}</p>}
       </div>
     )
   }
@@ -121,7 +122,7 @@ export function RoutineShareField({
           <Info className="h-3.5 w-3.5" />
         </button>
       </div>
-      {showInfo && <p id={infoId} className="mb-2 rounded-card bg-[var(--bg-secondary)] p-3 text-xs text-[var(--text-secondary)]">{SHARE_ROUTINE_EXPLANATION}</p>}
+      {showInfo && <p id={infoId} className="mb-2 rounded-card bg-[var(--bg-secondary)] p-3 text-xs text-[var(--text-secondary)]">{shareRoutineExplanation()}</p>}
       <select
         id={fieldId}
         className={SELECT}
@@ -159,7 +160,7 @@ export function RoutineShareField({
                     <span className="truncate">{project.title}</span>
                     {project.ownedByMe && <span className="shrink-0 text-caption text-[var(--text-secondary)]">{t('routines.sharing.yours')}</span>}
                   </span>
-                  <span className="block text-xs text-[var(--text-secondary)]">{visibleToText([...project.members], myId)}</span>
+                  <span className="block text-xs text-[var(--text-secondary)]">{visibleToWords([...project.members], myId)}</span>
                 </span>
               </label>
             ))}
@@ -168,7 +169,7 @@ export function RoutineShareField({
       )}
       {chosen && chosenProject && (
         <p className="mt-2 text-xs text-[var(--text-secondary)]">
-          {visibleToText([...chosenProject.members], myId)}
+          {visibleToWords([...chosenProject.members], myId)}
           {choices.length === 1 && <> · {t('routines.sharing.keptIn', { title: chosenProject.title })}</>}
         </p>
       )}

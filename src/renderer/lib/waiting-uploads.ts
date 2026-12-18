@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { OfflineFailedItemView, OfflineQueueItemView, OfflineQueueSnapshot } from '../../shared/offline-queue-types'
 
 /**
@@ -8,12 +9,12 @@ import type { OfflineFailedItemView, OfflineQueueItemView, OfflineQueueSnapshot 
 
 /** The toast after a file was kept for later. */
 export function queuedUploadText(fileName: string): string {
-  return `${fileName} uploads when you're back online`
+  return t('task.attachments.queuedOne', { name: fileName })
 }
 
 /** One toast for several files kept for later. */
 export function queuedUploadsText(names: readonly string[]): string {
-  return names.length === 1 ? queuedUploadText(names[0]) : `${names.length} files upload when you're back online`
+  return names.length === 1 ? queuedUploadText(names[0]) : t('task.attachments.queuedMany', { count: names.length })
 }
 
 export interface WaitingUpload {
@@ -30,8 +31,8 @@ export interface WaitingUpload {
 
 /** The line under the file name in the task's attachments. */
 export function waitingUploadStatus(upload: WaitingUpload): string {
-  if (upload.failed) return `Not uploaded: ${upload.error || 'the server refused it'}`
-  return upload.inline ? 'Waiting to upload · goes into the notes' : 'Waiting to upload'
+  if (upload.failed) return t('task.attachments.notUploaded', { reason: upload.error || t('task.attachments.serverRefused') })
+  return upload.inline ? t('task.attachments.waitingInline') : t('task.attachments.waiting')
 }
 
 /** The task's uploads that wait in the queue or were refused, oldest first. */
@@ -49,7 +50,7 @@ export function waitingUploadsFor(snapshot: OfflineQueueSnapshot | null, taskId:
       name: item.upload.name,
       inline: item.upload.inline,
       failed: true,
-      error: item.reason === 'too-large' ? 'more than the server accepts' : item.error,
+      error: item.reason === 'too-large' ? t('task.attachments.tooLarge') : item.error,
       canRetry: item.reason !== 'too-large',
     }))
   return [...pending, ...failed]

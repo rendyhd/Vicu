@@ -576,13 +576,12 @@ function showSummaryNotification(tasks: NotificationTasks, config: AppConfig, sl
 // --- Helpers ---
 
 function formatDueDate(dueDateStr: string, category: 'overdue' | 'due_today' | 'upcoming'): string {
-  if (category === 'due_today') return 'Due today'
-  if (category === 'upcoming') return 'Due tomorrow'
+  if (category === 'due_today') return t('system.notifications.dueToday')
+  if (category === 'upcoming') return t('system.notifications.dueTomorrow')
 
   // Overdue: whole calendar days since the due date's local day
   const diffDays = overdueDays(dueDateStr)
 
-  if (diffDays <= 0) return 'Due today'
-  if (diffDays === 1) return 'Overdue by 1 day'
-  return `Overdue by ${diffDays} days`
+  if (diffDays <= 0) return t('system.notifications.dueToday')
+  return t('system.notifications.overdueBy', { count: diffDays })
 }

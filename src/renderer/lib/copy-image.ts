@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 /** Formats the system clipboard takes as they are (Electron's `nativeImage` reads PNG and JPEG). */
 const CLIPBOARD_READY = new Set(['image/png', 'image/jpeg', 'image/jpg'])
 
@@ -16,7 +17,7 @@ export async function clipboardImageBytes(bytes: Uint8Array, mime: string): Prom
   try {
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('This image cannot be copied')
+    if (!context) throw new Error(t('task.viewer.cannotCopy'))
     context.drawImage(bitmap, 0, 0)
     const png = await canvas.convertToBlob({ type: 'image/png' })
     return new Uint8Array(await png.arrayBuffer())

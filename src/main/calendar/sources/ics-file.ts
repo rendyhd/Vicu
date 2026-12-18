@@ -13,6 +13,7 @@ import { createHash } from 'crypto'
 import { basename, extname } from 'path'
 import { CalendarReadError } from '../http'
 import type { CalendarSource, ReadOutcome } from './types'
+import { t } from '../../../shared/i18n'
 
 export interface FileConfig {
   path: string
@@ -37,7 +38,7 @@ export interface AddFileRequest {
 /** The file's name without its extension: "work" for C:\Users\sam\work.ics. */
 export function calendarNameOf(path: string): string {
   const base = basename(path)
-  return base.slice(0, base.length - extname(base).length).trim() || 'Calendar file'
+  return base.slice(0, base.length - extname(base).length).trim() || t('system.calendar.names.file')
 }
 
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code
@@ -50,22 +51,22 @@ export function createIcsFileSource(fs: CalendarFileSystem): CalendarSource<File
       info = await fs.stat(path)
     } catch (error) {
       const code = errorCode(error)
-      if (code === 'ENOENT' || code === 'ENOTDIR') throw new CalendarReadError(`The file ${name} is no longer there. Put it back, or remove this calendar.`, 'not-found')
-      if (code === 'EACCES' || code === 'EPERM') throw new CalendarReadError(`Vicu may not read ${name}.`, 'forbidden')
-      throw new CalendarReadError(`${name} could not be read.`, 'other')
+      if (code === 'ENOENT' || code === 'ENOTDIR') throw new CalendarReadError(t('system.calendar.file.gone', { name }), 'not-found')
+      if (code === 'EACCES' || code === 'EPERM') throw new CalendarReadError(t('system.calendar.file.forbidden', { name }), 'forbidden')
+      throw new CalendarReadError(t('system.calendar.file.unreadable', { name }), 'other')
     }
-    if (!info.isFile()) throw new CalendarReadError(`${name} is not a file.`, 'format')
-    if (info.size > MAX_CALENDAR_FILE_BYTES) throw new CalendarReadError(`${name} is too large to read (more than 15 MB).`, 'too-large')
+    if (!info.isFile()) throw new CalendarReadError(t('system.calendar.file.notFile', { name }), 'format')
+    if (info.size > MAX_CALENDAR_FILE_BYTES) throw new CalendarReadError(t('system.calendar.file.tooLarge', { name }), 'too-large')
     const mtime = Math.round(info.mtimeMs)
     if (previous && previous.size === info.size && previous.mtime === mtime) return { status: 'unchanged' }
     let text: string
     try {
       text = await fs.readFile(path)
     } catch {
-      throw new CalendarReadError(`${name} could not be read.`, 'other')
+      throw new CalendarReadError(t('system.calendar.file.unreadable', { name }), 'other')
     }
     if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
-    if (!/BEGIN:VCALENDAR/i.test(text)) throw new CalendarReadError(`${name} is not a calendar file (no BEGIN:VCALENDAR).`, 'format')
+    if (!/BEGIN:VCALENDAR/i.test(text)) throw new CalendarReadError(t('system.calendar.file.notCalendar', { name }), 'format')
     const hash = createHash('sha256').update(text).digest('hex')
     const validators = { size: info.size, mtime, hash }
     if (previous?.hash === hash) return { status: 'unchanged', validators }
@@ -81,13 +82,13 @@ export function createIcsFileSource(fs: CalendarFileSystem): CalendarSource<File
     },
 
     describe(config) {
-      return `File on this computer: ${basename(config.path)}`
+      return t('system.calendar.file.describe', { file: basename(config.path) })
     },
 
     async connect(input) {
       const request = (input ?? {}) as Partial<AddFileRequest>
       const path = typeof request.path === 'string' ? request.path : ''
-      if (!path) throw new CalendarReadError('Choose a calendar file.', 'format')
+      if (!path) throw new CalendarReadError(t('system.calendar.file.choose'), 'format')
       const name = String(request.name ?? '').trim() || calendarNameOf(path)
       // Read it once before saving, so a file that is not a calendar is said at once.
       const first = await readFileCalendar(path)

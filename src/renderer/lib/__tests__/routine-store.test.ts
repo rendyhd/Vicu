@@ -5,7 +5,7 @@ import {
   loadArchiveParts,
   loadRoutineArchive,
   loadRoutineCsvEntries,
-  ROUTINE_KEPT_CHANGING_ERROR,
+  routineKeptChangingError,
   shareRoutine,
   stopSharingRoutine,
   writeLostRoutineChanges,
@@ -654,7 +654,7 @@ describe('conditional carrier writes (cross-app semantics 6.8)', () => {
     }
     const mine = record('2026-10-06', { modifiedAt: '2026-10-06T08:00:00.000Z' })
     await expect(writeRoutineCarrier(server, carrierFor(server), { ...base, occurrences: { ...base.occurrences, [mine.key]: mine } }, { changed: [mine], today: TODAY }))
-      .rejects.toThrow(ROUTINE_KEPT_CHANGING_ERROR)
+      .rejects.toThrow(routineKeptChangingError())
     expect(server.log.filter((entry) => entry === 'patchTaskJson:1')).toHaveLength(ROUTINE_WRITE_ATTEMPTS)
     expect(server.carrier().occurrences[mine.key]).toBeUndefined()
   })

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 /**
  * Which task attachments the in-app image viewer can show, and the type to give their bytes.
  * Only formats Chromium draws in an <img>; HEIC, TIFF and the like open in the default app.
@@ -58,7 +59,7 @@ export function viewableImages(
   const images: ViewerImage[] = []
   for (const attachment of attachments ?? []) {
     const mime = viewableImageType(attachment.file)
-    if (mime) images.push({ id: attachment.id, name: attachment.file.name || `Image ${attachment.id}`, mime })
+    if (mime) images.push({ id: attachment.id, name: attachment.file.name || t('task.viewer.imageNumber', { id: attachment.id }), mime })
   }
   return images
 }

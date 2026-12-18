@@ -57,6 +57,13 @@ export function isConnectionError(error: string): boolean {
   return patterns.some((p) => error.includes(p))
 }
 
+/**
+ * What the server's own unhelpful token messages are replaced with. `isAuthError` looks for their
+ * words, so they are made in English; a window writes them in the language shown (`error-words.ts`).
+ */
+export const TOKEN_INVALID_MESSAGE = 'API token is invalid or expired. Generate a new token in Vikunja (Settings > API Tokens).'
+export const TOKEN_PERMISSIONS_MESSAGE = 'API token has insufficient permissions. Create a new token with read/write access to tasks and projects.'
+
 export function isAuthError(error: string): boolean {
   if (!error) return false
   return (

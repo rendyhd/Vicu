@@ -15,6 +15,8 @@
 // - Failures become plain sentences (`CalendarReadError`); a URL, user name or password is never in
 //   one, so the message can be shown and logged.
 
+import { t } from '../../shared/i18n'
+
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>
 
 export type CalendarErrorCode = 'auth' | 'forbidden' | 'not-found' | 'network' | 'timeout' | 'too-large' | 'server' | 'format' | 'other'
@@ -122,11 +124,11 @@ function basicHeader(auth: BasicAuth): string {
 /** A plain sentence for a network failure (Chromium's net::ERR_ codes, Node's errno codes). */
 export function networkMessage(error: unknown): CalendarReadError {
   const text = error instanceof Error ? `${error.message} ${(error as { code?: string }).code ?? ''}` : String(error)
-  if (/INTERNET_DISCONNECTED|ENETUNREACH|NETWORK_CHANGED/i.test(text)) return new CalendarReadError('No internet connection.', 'network')
-  if (/NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN/i.test(text)) return new CalendarReadError('Could not find the server. Check the address.', 'network')
-  if (/CERT|SSL|TLS/i.test(text)) return new CalendarReadError('The server\'s certificate is not valid, so Vicu did not connect.', 'network')
-  if (/TIMED_OUT|ETIMEDOUT/i.test(text)) return new CalendarReadError('The server took too long to answer.', 'timeout')
-  return new CalendarReadError('Could not reach the server. Check your connection.', 'network')
+  if (/INTERNET_DISCONNECTED|ENETUNREACH|NETWORK_CHANGED/i.test(text)) return new CalendarReadError(t('system.calendar.http.offline'), 'network')
+  if (/NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN/i.test(text)) return new CalendarReadError(t('system.calendar.http.notFound'), 'network')
+  if (/CERT|SSL|TLS/i.test(text)) return new CalendarReadError(t('system.calendar.http.certificate'), 'network')
+  if (/TIMED_OUT|ETIMEDOUT/i.test(text)) return new CalendarReadError(t('system.calendar.http.timeout'), 'timeout')
+  return new CalendarReadError(t('system.calendar.http.unreachable'), 'network')
 }
 
 export function calendarHttp(options: CalendarHttpOptions): CalendarHttp {
@@ -136,7 +138,7 @@ export function calendarHttp(options: CalendarHttpOptions): CalendarHttp {
 
   const run: FetchLike = async (url, init = {}) => {
     const method = String(init.method ?? 'GET').toUpperCase()
-    if (!READ_METHODS.has(method)) throw new CalendarReadError('Vicu only reads calendars.', 'other')
+    if (!READ_METHODS.has(method)) throw new CalendarReadError('Vicu only reads calendars.', 'other') // i18n-ignore: a guard against a programming error, never shown
     const plain = new Headers(init.headers ?? {})
     plain.delete('authorization')
     let signIn: string | null = null
@@ -165,22 +167,22 @@ export function calendarHttp(options: CalendarHttpOptions): CalendarHttp {
             ...init, method: currentMethod, body: requestBody, headers, signal: controller.signal, credentials: 'omit', redirect: 'manual',
           })
         } catch (error) {
-          if (controller.signal.aborted) throw new CalendarReadError('The server took too long to answer.', 'timeout')
+          if (controller.signal.aborted) throw new CalendarReadError(t('system.calendar.http.timeout'), 'timeout')
           throw networkMessage(error)
         }
         statuses.push(response.status)
         const location = response.headers.get('location')
         if (!followRedirects || !REDIRECT_STATUSES.has(response.status) || !location) break
         await response.body?.cancel().catch(() => {})
-        if (hop + 1 > MAX_REDIRECTS) throw new CalendarReadError('The server sent Vicu to too many other addresses.', 'other')
+        if (hop + 1 > MAX_REDIRECTS) throw new CalendarReadError(t('system.calendar.http.tooManyRedirects'), 'other')
         let next: URL
         try {
           next = new URL(location, current)
         } catch {
-          throw new CalendarReadError('The server sent Vicu to an address that does not work.', 'other')
+          throw new CalendarReadError(t('system.calendar.http.badRedirect'), 'other')
         }
         if (next.protocol !== 'https:' && next.protocol !== 'http:') {
-          throw new CalendarReadError('The server sent Vicu to an address that is not a web address.', 'other')
+          throw new CalendarReadError(t('system.calendar.http.redirectNotWeb'), 'other')
         }
         // 303 asks for the new address with GET (HEAD stays HEAD); every other redirect keeps the
         // read method and its body (PROPFIND and REPORT carry an XML body).
@@ -194,17 +196,17 @@ export function calendarHttp(options: CalendarHttpOptions): CalendarHttp {
       if (response.type === 'opaqueredirect' || response.status === 0) return response
       const length = Number(response.headers.get('content-length') ?? '')
       if (Number.isFinite(length) && length > budget) {
-        throw new CalendarReadError('The calendar is too large to read.', 'too-large')
+        throw new CalendarReadError(t('system.calendar.http.tooLarge'), 'too-large')
       }
       let body: ArrayBuffer
       try {
         body = await response.arrayBuffer()
       } catch (error) {
-        if (controller.signal.aborted) throw new CalendarReadError('The server took too long to answer.', 'timeout')
+        if (controller.signal.aborted) throw new CalendarReadError(t('system.calendar.http.timeout'), 'timeout')
         throw networkMessage(error)
       }
       budget -= body.byteLength
-      if (budget < 0) throw new CalendarReadError('The calendar is too large to read.', 'too-large')
+      if (budget < 0) throw new CalendarReadError(t('system.calendar.http.tooLarge'), 'too-large')
       const nullBody = response.status === 204 || response.status === 304 || method === 'HEAD'
       const copy = new Response(nullBody ? null : body, { status: response.status, statusText: response.statusText, headers: response.headers })
       Object.defineProperty(copy, 'url', { value: response.url || current })
@@ -223,22 +225,22 @@ export type CalendarSubject = 'link' | 'account'
 export function statusMessage(status: number, subject: CalendarSubject): CalendarReadError {
   if (status === 401) {
     return subject === 'account'
-      ? new CalendarReadError('Wrong user name or app password.', 'auth', status)
-      : new CalendarReadError('The calendar asks for a sign-in. Use the secret address, which needs none.', 'auth', status)
+      ? new CalendarReadError(t('system.calendar.http.wrongPassword'), 'auth', status)
+      : new CalendarReadError(t('system.calendar.http.linkNeedsSignIn'), 'auth', status)
   }
   if (status === 403) {
     return subject === 'account'
-      ? new CalendarReadError('The server refused access (403). Check that the app password may read calendars.', 'forbidden', status)
-      : new CalendarReadError('The calendar refused the link (403). It may have been reset: make a new link and add it again.', 'forbidden', status)
+      ? new CalendarReadError(t('system.calendar.http.accountForbidden'), 'forbidden', status)
+      : new CalendarReadError(t('system.calendar.http.linkForbidden'), 'forbidden', status)
   }
   if (status === 404 || status === 410) {
     return subject === 'account'
-      ? new CalendarReadError('The calendar is no longer on the server (404).', 'not-found', status)
-      : new CalendarReadError('The calendar link no longer works (404). Make a new link and add it again.', 'not-found', status)
+      ? new CalendarReadError(t('system.calendar.http.accountGone'), 'not-found', status)
+      : new CalendarReadError(t('system.calendar.http.linkGone'), 'not-found', status)
   }
-  if (status === 429) return new CalendarReadError('The server asks Vicu to wait (429). It tries again later.', 'server', status)
-  if (status >= 500) return new CalendarReadError(`The server had a problem (${status}). Vicu tries again later.`, 'server', status)
-  return new CalendarReadError(`The calendar answered ${status}.`, 'other', status)
+  if (status === 429) return new CalendarReadError(t('system.calendar.http.rateLimited'), 'server', status)
+  if (status >= 500) return new CalendarReadError(t('system.calendar.http.serverProblem', { status }), 'server', status)
+  return new CalendarReadError(t('system.calendar.http.otherStatus', { status }), 'other', status)
 }
 
 /**
@@ -251,7 +253,7 @@ export function asCalendarError(error: unknown, http: Pick<CalendarHttp, 'status
   const failed = [...http.statuses].reverse().find((status) => status >= 400)
   if (failed) return statusMessage(failed, subject)
   return new CalendarReadError(
-    subject === 'account' ? 'The server did not answer like a CalDAV server.' : 'The calendar could not be read.',
+    subject === 'account' ? t('system.calendar.http.notCalDav') : t('system.calendar.couldNotRead'),
     'format',
   )
 }

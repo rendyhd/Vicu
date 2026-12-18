@@ -166,8 +166,9 @@ A sentence that is missing from your language is written in English, so a recap 
 - **Your own data.** Task titles, project names, labels and notes are yours and are never changed.
 - **Dates.** Month and weekday names come from your system's region, not from the catalogs.
 - **Text from other places.** Messages from your Vikunja server, and the answers of an assistant model.
-- **Some lines the apps write themselves.** A few texts are put together by rules both apps share and are still English, more of them on the desktop than on mobile: the names of the guided sessions and of the weekly review's steps, the ready-made questions in Ask, and on the desktop also the words next to a date ("Today", "Yesterday", "2 days ago"), a project's review status, the repeat choices of an event, the summary line of a routine's history and parts of Pro (an initiative's fields, the weekly review's Pro steps, the quarterly impact). They will move into the catalogs, so there is no need to report them.
-- **Some error messages,** in both apps, and the names of the assistant's providers. On mobile also the line of a reminder at a place ("Arriving at Home") and what a widget says when it has no tasks to show.
+- **Names Vicu gives once.** When Vicu makes something for you it names it in English, and from then on it is your data: a list made from a saved filter, an event imported as "Busy" or "(No title)", the "Confirm with ..." task of a promise.
+- **Messages saved earlier.** A change that failed, in the sync list, and the last error of a connected calendar keep the language they were written in.
+- **A few messages on mobile** are still English: the errors of the document scanner, the camera and speech recognition, "(No title)" for an event of a phone calendar, "Current location", and on iOS the sign-in in the browser, "Shared item" and "Search failed". They will move into the catalog, so there is no need to report them.
 - **Small iOS pieces** that have their own files and are not part of this framework yet: the iOS widgets and the permission questions the system asks.
 - **The website and the user guide.**
 

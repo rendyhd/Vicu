@@ -15,6 +15,7 @@ import { useFocusBlock } from './use-focus-block'
 import { useWorkMode } from './use-work-mode'
 import { useStandaloneProjects } from './use-standalone-projects'
 import { useWorkMuted } from './use-work-muted'
+import { t, type TranslationKey } from '../../shared/i18n'
 import { estimateOf, type ProLedger } from '../../shared/pro/ledger'
 import { NULL_DATE } from '@/lib/constants'
 import type { Task, TaskQueryParams } from '@/lib/vikunja-types'
@@ -58,11 +59,11 @@ const OPEN_PARAMS: TaskQueryParams = { filter: 'done = false', keep_nested_subta
 
 const LENGTH_CYCLE = [15, 30, 45, 60, 90, 120]
 
-const HANDLED_LABEL: Record<LeftoverAction, string> = {
-  today: 'Moved to today',
-  tomorrow: 'Moved to tomorrow',
-  no_date: 'Date removed',
-  done: 'Done',
+const HANDLED_LABEL: Record<LeftoverAction, TranslationKey> = {
+  today: 'planner.planMyDay.handledToday',
+  tomorrow: 'planner.planMyDay.handledTomorrow',
+  no_date: 'planner.planMyDay.handledNoDate',
+  done: 'planner.planMyDay.done',
 }
 
 /** Every task the session changed: how it was, and what it wrote, for Undo all. */
@@ -303,7 +304,7 @@ export function usePlanSession() {
     } else {
       write(task, leftoverChanges(task, action, new Date()))
     }
-    setHandled((prev) => new Map(prev).set(task.id, { task, label: HANDLED_LABEL[action] }))
+    setHandled((prev) => new Map(prev).set(task.id, { task, label: t(HANDLED_LABEL[action]) }))
   }
 
   /** Ticks the focus block's tasks (21.11). */

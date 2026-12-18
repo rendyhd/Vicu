@@ -94,6 +94,7 @@ export function createProjectCounts(deps: ProjectCountDeps): ProjectCounts {
   return {
     count(projectId, done) {
       const server = deps.server()
+      // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
       if (!server) return Promise.resolve({ success: false, error: 'Vikunja is not configured. Open Settings to connect.' })
       const key = keyOf(server, projectId, done)
       const cached = cache.get(key)

@@ -242,6 +242,7 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
     case 'project': {
       const projectId = view === 'inbox' ? ws.inboxProjectId : typeof args.project_id === 'number' ? args.project_id : null
       if (projectId === null) throw new ToolError('invalid_arguments', 'project_id is needed with view project')
+      // i18n-ignore: tool error result returned to the assistant model
       if (!projectOf(ws, projectId)) throw new ToolError('not_found', `No project ${projectId}`)
       const tasks = inMode(visible(await ctx.fetchTasks({ filter: `done = false && project_id = ${projectId}` }))
         .filter((task) => task.project_id === projectId && !task.done), ctx)
@@ -276,6 +277,7 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
       const id = typeof args.custom_list_id === 'string' ? args.custom_list_id : null
       if (id === null) throw new ToolError('invalid_arguments', 'custom_list_id is needed with view custom_list')
       const list = ws.customLists.find((l) => l.id === id)
+      // i18n-ignore: tool error result returned to the assistant model
       if (!list) throw new ToolError('not_found', `No custom list ${id}`)
       const server = buildCustomListServerFilter(list.filter, now)
       const tasks = visible(await ctx.fetchTasks({
@@ -288,6 +290,7 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
       break
     }
     default:
+      // i18n-ignore: tool error result returned to the assistant model
       throw new ToolError('invalid_arguments', `Unknown view ${view}`)
   }
   const start = (pageArg - 1) * size
@@ -320,6 +323,7 @@ export function repeatText(task: Pick<Task, 'repeat_after' | 'repeat_mode'>, pat
 export async function getTask(args: Args, ctx: ToolContext): Promise<unknown> {
   const id = typeof args.task_id === 'number' ? args.task_id : NaN
   const task = Number.isInteger(id) ? await ctx.fetchTask(id) : null
+  // i18n-ignore: tool error result returned to the assistant model
   if (!task || !isVisibleTask(task) || !projectOf(ctx.ws, task.project_id)) throw new ToolError('not_found', `No task ${args.task_id}`)
   const notes = notesPlainText(task.description)
   const subtasks = visible((task.related_tasks?.subtask ?? []) as Task[])
@@ -342,6 +346,7 @@ export async function runReadTool(name: string, args: Args, ctx: ToolContext): P
     case 'find_tasks': return findTasks(args, ctx)
     case 'list_view': return listView(args, ctx)
     case 'get_task': return getTask(args, ctx)
+    // i18n-ignore: tool error result returned to the assistant model
     default: throw new ToolError('invalid_arguments', `Unknown tool ${name}`)
   }
 }

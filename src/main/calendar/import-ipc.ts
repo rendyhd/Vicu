@@ -35,11 +35,11 @@ export function registerCalendarImportIpc(): void {
     if (!path) return { success: true, data: null }
     try {
       const info = await stat(path)
-      if (info.size > MAX_FILE_BYTES) return { success: false, error: 'The file is too large to import (more than 5 MB).' }
+      if (info.size > MAX_FILE_BYTES) return { success: false, error: t('system.calendar.import.tooLarge') }
       const text = stripBom(await readFile(path, 'utf8'))
       return importPreview(text, basename(path), toLocalDate(new Date()))
     } catch {
-      return { success: false, error: 'The file could not be opened.' }
+      return { success: false, error: t('system.calendar.import.openFailed') }
     }
   })
 }

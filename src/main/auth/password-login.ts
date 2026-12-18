@@ -5,6 +5,7 @@ import { createBackupAPIToken } from './oidc-login'
 import { loadConfig, saveConfig } from '../config'
 import { isTotpChallenge, parseVikunjaProblem } from './totp'
 import { vikunjaUserAgent } from '../user-agent'
+import { t } from '../../shared/i18n'
 
 const LOGIN_TIMEOUT = 15_000
 
@@ -60,7 +61,7 @@ export async function loginWithPassword(
     clearTimeout(timer)
 
     if (response.status === 403) {
-      return { success: false, error: 'Invalid username or password' }
+      return { success: false, error: t('system.auth.wrongPassword') }
     }
 
     if (!response.ok) {
@@ -75,7 +76,7 @@ export async function loginWithPassword(
     const data = await response.json() as { token?: string }
     const jwt = data.token
     if (!jwt) {
-      return { success: false, error: 'Login response missing token' }
+      return { success: false, error: t('system.auth.loginNoToken') }
     }
 
     // Store JWT
@@ -119,11 +120,11 @@ export async function loginWithPassword(
     return { success: true, token: jwt }
   } catch (err: unknown) {
     if (err instanceof Error && err.name === 'AbortError') {
-      return { success: false, error: 'Login timed out' }
+      return { success: false, error: t('system.auth.loginTimedOut') }
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Login failed',
+      error: err instanceof Error ? err.message : t('system.auth.loginFailed'),
     }
   }
 }

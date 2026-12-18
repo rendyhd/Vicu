@@ -13,6 +13,7 @@ import { VadTurnTracker, vadTurnSettings } from '../../../shared/ai/turns'
 import type { SpeechEvent } from '../../../shared/ai/types'
 import type { NativeHandle, SpeechNative } from './native'
 import { cutterSettings, joinPhraseTexts, PhraseCutter } from './phrase-cutter'
+import { t } from '../../../shared/i18n'
 
 const SAMPLE_RATE = SPEECH.audio.sample_rate_hz
 
@@ -31,17 +32,17 @@ export class SpeechEngine {
 
   /** The detector, opened once and reset per recording. */
   openVad(): NativeHandle {
-    if (this.closed) throw new Error('Speech has shut down.')
+    if (this.closed) throw new Error(t('system.speech.shutDown'))
     if (!this.vad) {
       this.vad = this.native.vadOpen(this.vadPath, 2)
-      if (!this.vad) throw new Error('The voice detector could not be loaded.')
+      if (!this.vad) throw new Error(t('system.speech.vadNotLoaded'))
     }
     this.native.vadReset(this.vad)
     return this.vad
   }
 
   vadFeed(samples: Float32Array): number[] {
-    if (!this.vad) throw new Error('The voice detector is not open.')
+    if (!this.vad) throw new Error(t('system.speech.vadNotOpen'))
     return this.native.vadFeed(this.vad, samples)
   }
 
@@ -165,7 +166,7 @@ export class SpeechSession {
   start(): void {
     this.engine.openVad()
     void this.engine.loadModel(this.options.modelPath, this.options.engine).then((handle) => {
-      if (!handle && this.state !== 'done') this.fail('The speech model could not be loaded.')
+      if (!handle && this.state !== 'done') this.fail(t('system.speech.modelNotLoaded'))
     })
     this.state = 'recording'
     this.emit({ type: 'ready' })
@@ -179,7 +180,7 @@ export class SpeechSession {
     try {
       probabilities = this.engine.vadFeed(part)
     } catch (err) {
-      this.fail(err instanceof Error ? err.message : 'The voice detector failed.')
+      this.fail(err instanceof Error ? err.message : t('system.speech.vadFailed'))
       return
     }
     for (const phrase of this.cutter.push(part, probabilities)) this.transcribe(phrase)

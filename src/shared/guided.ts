@@ -306,30 +306,72 @@ export function projectHealth<T extends GuidedTask>(world: GuidedWorld<T>, proje
   }
 }
 
-/** The health line: the parts of 14.5 joined with ` · `. */
+/** One part of the health line (14.5), for an app that writes it from its catalog (section 28). */
+export type HealthPart =
+  | { kind: 'noOpen' }
+  | { kind: 'open'; count: number }
+  | { kind: 'untouched'; count: number; days: number }
+  | { kind: 'overdue'; count: number }
+  | { kind: 'nothingScheduled' }
+  | { kind: 'lastDone'; days: number }
+
+/** The parts of the health line, in the order they are said. */
+export function healthParts(health: ProjectHealth): HealthPart[] {
+  const parts: HealthPart[] = [health.open === 0 ? { kind: 'noOpen' } : { kind: 'open', count: health.open }]
+  if (health.untouched > 0) parts.push({ kind: 'untouched', count: health.untouched, days: GUIDED_LIMITS.review_untouched_days })
+  if (health.overdue > 0) parts.push({ kind: 'overdue', count: health.overdue })
+  if (health.open > 0 && !health.scheduled) parts.push({ kind: 'nothingScheduled' })
+  if (health.lastDoneDays !== null) parts.push({ kind: 'lastDone', days: health.lastDoneDays })
+  return parts
+}
+
+/** What joins the parts of a health line. */
+export const HEALTH_SEPARATOR = ' · '
+
+/** The health line in the contract's English: the parts of 14.5 joined with ` · `. */
 export function healthLine(health: ProjectHealth): string {
-  const parts = [health.open === 0 ? 'No open tasks' : `${health.open} open`]
-  if (health.untouched > 0) parts.push(`${health.untouched} untouched for ${GUIDED_LIMITS.review_untouched_days}+ days`)
-  if (health.overdue > 0) parts.push(`${health.overdue} overdue`)
-  if (health.open > 0 && !health.scheduled) parts.push('nothing scheduled')
-  if (health.lastDoneDays !== null) parts.push(`last done ${ago(health.lastDoneDays)}`)
-  return parts.join(' · ')
+  return healthParts(health).map((part) => {
+    switch (part.kind) {
+      case 'noOpen': return 'No open tasks'
+      case 'open': return `${part.count} open`
+      case 'untouched': return `${part.count} untouched for ${part.days}+ days`
+      case 'overdue': return `${part.count} overdue`
+      case 'nothingScheduled': return 'nothing scheduled'
+      case 'lastDone': return `last done ${ago(part.days)}`
+    }
+  }).join(HEALTH_SEPARATOR)
 }
 
 // --- How long ago (14.6) ---------------------------------------------------------------------
 
-export function ago(days: number): string {
-  if (days <= 0) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 14) return `${days} days ago`
-  if (days < 60) return `${Math.floor(days / 7)} weeks ago`
-  if (days < 730) return `${Math.floor(days / 30)} months ago`
-  return `${Math.floor(days / 365)} years ago`
+/** How long ago as a unit and a number (14.6), for an app that writes it from its catalog. */
+export type AgoParts =
+  | { unit: 'today' | 'yesterday' }
+  | { unit: 'days' | 'weeks' | 'months' | 'years'; count: number }
+
+export function agoParts(days: number): AgoParts {
+  if (days <= 0) return { unit: 'today' }
+  if (days === 1) return { unit: 'yesterday' }
+  if (days < 14) return { unit: 'days', count: days }
+  if (days < 60) return { unit: 'weeks', count: Math.floor(days / 7) }
+  if (days < 730) return { unit: 'months', count: Math.floor(days / 30) }
+  return { unit: 'years', count: Math.floor(days / 365) }
 }
 
-/** "Added 3 weeks ago" on a card, or null without a created date. */
+/** How long ago in the contract's English. */
+export function ago(days: number): string {
+  const parts = agoParts(days)
+  return 'count' in parts ? `${parts.count} ${parts.unit} ago` : parts.unit
+}
+
+/** Days since a card's task was made, or null without a created date. */
+export function addedDays(task: GuidedTask, today: LocalDate): number | null {
+  return daysSince(task.created, today)
+}
+
+/** "Added 3 weeks ago" on a card in the contract's English, or null without a created date. */
 export function addedAgo(task: GuidedTask, today: LocalDate): string | null {
-  const days = daysSince(task.created, today)
+  const days = addedDays(task, today)
   return days === null ? null : `Added ${ago(days)}`
 }
 
@@ -415,10 +457,16 @@ export type AgendaItemId = 'inbox' | 'overdue' | 'review' | 'weekly'
 
 export interface AgendaItem {
   id: AgendaItemId
+  /** The title in the contract's English; an app shows its own catalog's (section 28). */
   title: string
   /** Null for `weekly`. */
   count: number | null
+  /** The detail in the contract's English. `waiting` and `lastDoneDays` are its parts. */
   detail: string | null
+  /** `inbox`: how many of its tasks have waited over a week (0 says nothing). */
+  waiting?: number
+  /** `weekly`: days since the last weekly review, or null when it was never done. */
+  lastDoneDays?: number | null
 }
 
 export function askAgenda<T extends GuidedTask>(world: GuidedWorld<T>, weeklyReviewLast: unknown): AgendaItem[] {
@@ -430,7 +478,7 @@ export function askAgenda<T extends GuidedTask>(world: GuidedWorld<T>, weeklyRev
       const age = task ? world.ageDays(task) : null
       return age !== null && age >= GUIDED_LIMITS.inbox_age_days
     }).length
-    items.push({ id: 'inbox', title: 'Sort the Inbox', count: inbox.length, detail: waiting > 0 ? `${waiting} waiting over a week` : null })
+    items.push({ id: 'inbox', title: 'Sort the Inbox', count: inbox.length, detail: waiting > 0 ? `${waiting} waiting over a week` : null, waiting })
   }
   const overdue = overdueQueue(world)
   if (overdue.length > 0) items.push({ id: 'overdue', title: 'Sort out overdue', count: overdue.length, detail: null })
@@ -438,7 +486,7 @@ export function askAgenda<T extends GuidedTask>(world: GuidedWorld<T>, weeklyRev
   if (review.length > 0) items.push({ id: 'review', title: 'Review projects', count: review.length, detail: null })
   if (isWeeklyReviewDue(weeklyReviewLast, world.today)) {
     const age = weeklyReviewAge(weeklyReviewLast, world.today)
-    items.push({ id: 'weekly', title: 'Weekly review', count: null, detail: age === null ? 'Not done yet' : `Last done ${ago(age)}` })
+    items.push({ id: 'weekly', title: 'Weekly review', count: null, detail: age === null ? 'Not done yet' : `Last done ${ago(age)}`, lastDoneDays: age })
   }
   return items
 }

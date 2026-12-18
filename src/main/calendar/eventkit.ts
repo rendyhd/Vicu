@@ -17,6 +17,7 @@ import { EVENTKIT_DENIED_MESSAGE, type EventKitStatusView } from '../../shared/c
 import { CalendarReadError } from './http'
 import { EventKitHelper } from './eventkit-helper'
 import { createEventKitSource } from './sources/eventkit'
+import { t } from '../../shared/i18n'
 
 export function eventKitHelperPath(): string {
   return app.isPackaged
@@ -26,7 +27,8 @@ export function eventKitHelperPath(): string {
 
 function missingMessage(): string {
   return app.isPackaged
-    ? 'The calendars of this Mac are not part of this build of Vicu: its calendar helper is missing.'
+    ? t('system.calendar.mac.helperMissing')
+    // i18n-ignore: said only in an unpackaged development run
     : 'The calendar helper is not built. Run npm run calendar:helper, then start Vicu again.'
 }
 
@@ -34,7 +36,7 @@ let helper: EventKitHelper | null = null
 
 /** The one helper; throws a CalendarReadError with a sentence when there is none. */
 export function eventKitHelper(): EventKitHelper {
-  if (!isMac) throw new CalendarReadError('The calendars of this computer can only be read on a Mac.', 'other')
+  if (!isMac) throw new CalendarReadError(t('system.calendar.mac.onlyOnMac'), 'other')
   const path = eventKitHelperPath()
   if (!existsSync(path)) throw new CalendarReadError(missingMessage(), 'other')
   if (!helper) {
@@ -68,7 +70,7 @@ export async function eventKitStatus(added: boolean): Promise<EventKitStatusView
     const problem = access === 'denied' || access === 'restricted' || access === 'write-only' ? EVENTKIT_DENIED_MESSAGE : undefined
     return { supported: true, access, problem, added }
   } catch (error) {
-    return { supported: true, added, problem: error instanceof CalendarReadError ? error.message : 'The calendars of this Mac could not be read.' }
+    return { supported: true, added, problem: error instanceof CalendarReadError ? error.message : t('system.calendar.mac.couldNotRead') }
   }
 }
 
@@ -78,7 +80,8 @@ export async function eventKitStatus(added: boolean): Promise<EventKitStatusView
  */
 export function notAskedMessage(): string {
   return app.isPackaged
-    ? 'macOS did not ask whether Vicu may read your calendars. Allow Vicu in System Settings, Privacy & Security, Calendars.'
+    ? t('system.calendar.mac.notAskedPackaged')
+    // i18n-ignore: said only in an unpackaged development run
     : 'macOS does not ask for a development build (Electron.app has no calendar usage string). Try a packaged build of Vicu.'
 }
 

@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n'
+
 export const INVALID_TOTP_ERROR_CODE = 1017
 export const USED_TOTP_ERROR_CODE = 1025
 export const TOTP_PASSCODE_LENGTH = 6
@@ -12,7 +14,7 @@ export function parseVikunjaProblem(
   text: string,
   status: number
 ): { errorCode?: number; message: string } {
-  let message = `Request failed (${status})`
+  let message = t('system.auth.requestFailedStatus', { status })
   let errorCode: number | undefined
 
   try {

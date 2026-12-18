@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import type { VoiceAvailability, VoiceErrorCode, VoiceEvent, VoiceEventEnvelope } from '../../../shared/voice-types'
 
 // The one speech recognizer the UI talks to (docs/voice-input.md). Whatever engine main runs
@@ -94,7 +95,7 @@ export function createRecognizer(bridge: VoiceBridge, locale?: () => string | un
       try {
         result = await bridge.start({ locale: locale?.() })
       } catch (err) {
-        result = { success: false, code: 'failed', error: err instanceof Error ? err.message : 'Voice input could not start.' }
+        result = { success: false, code: 'failed', error: err instanceof Error ? err.message : t('voice.errors.couldNotStart') }
       }
       if (handlers !== next) {
         // Cancelled while starting: make sure main lets go of the helper it may have started.

@@ -18,6 +18,7 @@ import { CalendarReadError } from '../http'
 import type { HelperEvent } from '../eventkit-helper'
 import { eventToIcs, hashOf } from './eventkit'
 import type { CalendarCopy, CalendarSource, CopyDocument, RemoteCalendar } from './types'
+import { t } from '../../../shared/i18n'
 
 /** Run the script with a command and its arguments; resolves its JSON answer. */
 export type OutlookRunner = (command: 'status' | 'calendars' | 'events', args?: Record<string, string | number>) => Promise<unknown>
@@ -86,7 +87,7 @@ export function outlookCalendars(folders: readonly OutlookFolder[]): RemoteCalen
   const counts = new Map<string, number>()
   for (const folder of folders) counts.set(folder.name, (counts.get(folder.name) ?? 0) + 1)
   return folders.map((folder) => {
-    const name = folder.name.trim() || 'Calendar'
+    const name = folder.name.trim() || t('system.calendar.names.calendar')
     return { remoteId: folder.id, name: (counts.get(folder.name) ?? 0) > 1 ? `${name} (${folder.account})` : name }
   })
 }
@@ -96,7 +97,7 @@ function problemOf(answer: unknown): CalendarReadError | null {
   if (error === undefined) return null
   if (error === 'missing') return new CalendarReadError(OUTLOOK_MISSING_MESSAGE, 'not-found')
   if (error === 'closed') return new CalendarReadError(OUTLOOK_CLOSED_MESSAGE, 'network')
-  return new CalendarReadError('Outlook could not be read. Check that classic Outlook is open and not showing a dialog, then try again.', 'other')
+  return new CalendarReadError(t('system.calendar.outlook.unreadable'), 'other')
 }
 
 /** Outlook on this PC: missing, closed or running (never throws; 'missing' when the script fails). */
@@ -133,13 +134,13 @@ export function createOutlookSource(runnerOf: () => OutlookRunner): CalendarSour
     },
 
     describe(config) {
-      return config.accounts.length ? `Classic Outlook on this PC: ${config.accounts.join(', ')}` : 'Classic Outlook on this PC'
+      return config.accounts.length ? t('system.calendar.outlook.describeAccounts', { accounts: config.accounts.join(', ') }) : t('system.calendar.outlook.describe')
     },
 
     async connect() {
       const list = await folders(runnerOf())
-      if (list.length === 0) throw new CalendarReadError('Classic Outlook has no calendars to show.', 'not-found')
-      return { config: { accounts: accountsOf(list) }, name: 'Classic Outlook', calendars: outlookCalendars(list) }
+      if (list.length === 0) throw new CalendarReadError(t('system.calendar.outlook.noCalendars'), 'not-found')
+      return { config: { accounts: accountsOf(list) }, name: t('system.calendar.names.outlook'), calendars: outlookCalendars(list) }
     },
 
     async listCalendars() {
@@ -162,10 +163,10 @@ export function createOutlookSource(runnerOf: () => OutlookRunner): CalendarSour
       const problem = problemOf(answer)
       if (problem) throw problem
       const value = (answer ?? {}) as { events?: unknown; missing?: unknown; truncated?: unknown }
-      if (Array.isArray(value.missing) && value.missing.includes(remoteId)) throw new CalendarReadError('This calendar is no longer in Outlook.', 'not-found')
+      if (Array.isArray(value.missing) && value.missing.includes(remoteId)) throw new CalendarReadError(t('system.calendar.outlook.calendarGone'), 'not-found')
       const items = Array.isArray(value.events) ? (value.events as OutlookItem[]) : []
       if (value.truncated === true || items.length > MAX_OUTLOOK_EVENTS) {
-        throw new CalendarReadError(`This calendar has more than ${MAX_OUTLOOK_EVENTS} events in these weeks, too many to read.`, 'too-large')
+        throw new CalendarReadError(t('system.calendar.tooManyEvents', { count: MAX_OUTLOOK_EVENTS }), 'too-large')
       }
       const documents: CopyDocument[] = []
       for (const item of items) {

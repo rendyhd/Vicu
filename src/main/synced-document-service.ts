@@ -139,6 +139,7 @@ export interface SyncedDocumentService<Doc> {
 
 /** The user id is not known yet: no carrier is discovered, nothing is written, the sync waits. */
 class OwnerUnknownError extends Error {}
+// i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
 const OWNER_WAIT_MESSAGE = 'Waiting to confirm the signed-in account'
 
 function looksOffline(message: string): boolean {
@@ -403,7 +404,7 @@ export function createSyncedDocumentService<Doc>(options: SyncedDocumentOptions<
 
   function mutate(change: (document: Doc, deviceId: string) => Doc): AppConfig {
     const config = loadConfig()
-    if (!config) throw new Error('Configuration not loaded')
+    if (!config) throw new Error(t('system.sync.configNotLoaded'))
     options.beforeChange?.(config)
     const state = options.ensureState(config)
     persist(config, change(codec.normalize(state.document), state.device_id), true)

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { t } from '../../shared/i18n'
 import { api } from '@/lib/api'
 import { clipboardImageBytes } from '@/lib/copy-image'
 import { attachmentBytesQuery } from './use-attachment-bytes'
@@ -22,7 +23,7 @@ export function useAttachmentActions(taskId: number) {
     async (attachmentId: number, fileName: string) => {
       setNotice(null)
       const result = await api.openTaskAttachment(taskId, attachmentId, fileName)
-      if (!result.success) setNotice({ text: `Could not open ${fileName}: ${result.error}`, error: true })
+      if (!result.success) setNotice({ text: t('task.viewer.couldNotOpen', { name: fileName, error: result.error }), error: true })
     },
     [taskId],
   )
@@ -34,10 +35,10 @@ export function useAttachmentActions(taskId: number) {
       try {
         const result = await api.saveTaskAttachment(taskId, attachmentId, fileName)
         if (!result.success) {
-          setNotice({ text: `Could not save ${fileName}: ${result.error}`, error: true })
+          setNotice({ text: t('task.viewer.couldNotSave', { name: fileName, error: result.error }), error: true })
         } else if (result.data.saved) {
           const where = result.data.path?.split(/[\\/]/).slice(-2, -1)[0]
-          setNotice({ text: where ? `Saved to ${where}` : 'Saved', error: false })
+          setNotice({ text: where ? t('task.viewer.savedTo', { folder: where }) : t('task.viewer.saved'), error: false })
         }
       } finally {
         setSavingId(null)
@@ -55,10 +56,10 @@ export function useAttachmentActions(taskId: number) {
         const original = await queryClient.fetchQuery(attachmentBytesQuery(taskId, attachmentId, 'original'))
         const result = await api.writeClipboardImage(await clipboardImageBytes(original, mime))
         if (!result.success) throw new Error(result.error)
-        setNotice({ text: 'Image copied', error: false })
+        setNotice({ text: t('task.viewer.imageCopied'), error: false })
       } catch (err) {
-        const reason = err instanceof Error ? err.message : 'unknown error'
-        setNotice({ text: `Could not copy ${fileName}: ${reason}`, error: true })
+        const reason = err instanceof Error ? err.message : t('sync.panel.unknownError')
+        setNotice({ text: t('task.viewer.couldNotCopy', { name: fileName, error: reason }), error: true })
       }
     },
     [taskId, queryClient],

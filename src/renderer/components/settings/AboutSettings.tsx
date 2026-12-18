@@ -211,7 +211,7 @@ export function UpdatesView({
 
   const checkedLine = status?.checkedAt
     ? t('settings.about.checkedAt', {
-      when: midSentence(formatDateDisplay('row', new Date(status.checkedAt), new Date(), false, format)),
+      when: midSentence(formatDateDisplay('row', new Date(status.checkedAt), new Date(), false, format), format),
     })
     : ''
 

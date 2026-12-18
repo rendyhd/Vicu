@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useCallback } from 'react'
 import { useUpdateTask } from './use-task-mutations'
 import type { Task } from '@/lib/vikunja-types'
@@ -25,5 +26,5 @@ export function useToggleFlags(): (tasks: readonly Task[]) => void {
 
 /** The flag's menu text for these tasks. */
 export function flagActionLabel(tasks: readonly Pick<Task, 'is_favorite'>[]): string {
-  return tasks.length > 0 && tasks.every((task) => task.is_favorite === true) ? 'Remove flag' : 'Flag'
+  return tasks.length > 0 && tasks.every((task) => task.is_favorite === true) ? t('pro.cardChips.removeFlag') : t('pro.cardChips.flag')
 }

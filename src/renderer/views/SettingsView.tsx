@@ -301,7 +301,9 @@ export function SettingsView() {
         syncCustomLists: api.syncCustomLists,
         syncSyncedPrefs: api.syncSyncedPrefs,
         // Without an offline queue (the web version) nothing is waiting.
+        // i18n-ignore: result error is ignored by the sign-out check, never shown
         replayNow: can('offlineQueue') ? api.offlineQueue.replayNow : async () => ({ success: false as const, error: 'No offline queue' }),
+        // i18n-ignore: result error is ignored by the sign-out check, never shown
         snapshot: can('offlineQueue') ? api.offlineQueue.snapshot : async () => ({ success: false as const, error: 'No offline queue' }),
         getConfig: api.getConfig,
       }))

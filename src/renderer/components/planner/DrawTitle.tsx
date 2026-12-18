@@ -7,7 +7,8 @@ import { formatDateDisplay } from '@/lib/date-display'
 import { readEventText } from '@/lib/event-quick-add'
 import { formatBlockRange } from '../../../shared/date-display'
 import { startOfLocalDay, toLocalDate, type LocalDate } from '../../../shared/due-dates'
-import { MAX_EVENT_MINUTES, choiceIndex, repeatChoices, repeatText, type EventRepeat } from '../../../shared/plan-events'
+import { MAX_EVENT_MINUTES, choiceIndex, repeatChoices, type EventRepeat } from '../../../shared/plan-events'
+import { eventRepeatChoiceLabel, eventRepeatText } from '@/lib/rule-words'
 import { atClock, minutesOfDay } from '../../../shared/time-blocks'
 
 export type DrawnKind = 'task' | 'event'
@@ -162,9 +163,9 @@ export function DrawTitle({ anchorRef, day, start, end, initialKind = 'task', pr
             }}
             className="mt-2 w-full rounded-control border border-border bg-bg-card px-1.5 py-1 text-meta text-text"
           >
-            {current === -1 && <option value={-1}>{repeatText(repeat)}</option>}
+            {current === -1 && <option value={-1}>{eventRepeatText(repeat)}</option>}
             {choices.map((option, index) => (
-              <option key={option.label} value={index}>
+              <option key={eventRepeatChoiceLabel(option, place.day)} value={index}>
                 {option.label}
               </option>
             ))}

@@ -1,3 +1,4 @@
+import { locationReminderWords } from '@/lib/rule-words'
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { ArrowDown, ArrowUp, Flag, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -15,7 +16,6 @@ import { estimateOf } from '../../../shared/pro/ledger'
 import { startDayOf } from '../../../shared/pro/start-dates'
 import { formatDateDisplay, formatWeekdayDate } from '../../../shared/date-display'
 import { earliestReminderMs } from '../../../shared/custom-list-sort'
-import { locationReminderLabel } from '../../../shared/synced-prefs'
 import { USUAL_TABLE_COLUMNS, type TableColumnKey } from '../../../shared/pro/list-conditions'
 import { useTranslation } from 'react-i18next'
 import type { TranslationKey } from '../../../shared/i18n'
@@ -78,7 +78,7 @@ export function TaskTable({ tasks, onOpen, columns = USUAL_TABLE_COLUMNS }: {
     if (value === null) {
       // A reminder at a place has no time: the column names the place.
       const place = column === 'reminder' ? reminderFor(task.id) : null
-      return place ? locationReminderLabel(place.trigger, place.placeName) : ''
+      return place ? locationReminderWords(place.trigger, place.placeName) : ''
     }
     switch (column) {
       case 'due':

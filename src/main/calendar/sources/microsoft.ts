@@ -13,6 +13,7 @@
 import type { CalendarHttp } from '../http'
 import { idTokenClaims, type ProviderEndpoints } from '../oauth'
 import { checkCount, getJson, oauthAccountSource, type AccountEvent, type FoundCalendar } from './oauth-account'
+import { t } from '../../../shared/i18n'
 
 const PAGE = 250
 const EVENT_FIELDS = 'id,subject,start,end,isAllDay,showAs,isCancelled,responseStatus,location'
@@ -125,7 +126,7 @@ export const microsoftSource = oauthAccountSource({
     const claims = idTokenClaims(tokens.idToken)
     const text = (name: string) => (typeof claims[name] === 'string' ? (claims[name] as string) : '')
     const id = text('tid') && text('oid') ? `${text('tid')}:${text('oid')}` : text('sub')
-    const email = text('preferred_username') || text('email') || text('name') || 'Microsoft account'
+    const email = text('preferred_username') || text('email') || text('name') || t('system.calendar.names.microsoft')
     return { id: id || email, email }
   },
 })

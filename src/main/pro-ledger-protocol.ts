@@ -40,9 +40,11 @@ function decode(marker: RegExpMatchArray, what: string): { version: number; json
   const version = Number(marker[1])
   try {
     const bytes = base64ToBytes(marker[2])
+    // i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
     if (bytes.byteLength > HIDDEN_TASK_READ_MAX_BYTES) return { version, error: `${what} is too large` }
     return { version, json: JSON.parse(bytesToUtf8(bytes)) }
   } catch {
+    // i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
     return { version, error: `Cannot decode ${what}` }
   }
 }
@@ -52,10 +54,12 @@ export function parseProLedgerEnvelope(description?: string | null): ParsedEnvel
   const marker = description!.match(LEDGER_RE)
   if (!marker) return { isCarrier: true, error: 'Malformed Pro ledger' }
   const { version, json, error } = decode(marker, 'the Pro ledger')
+  // i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
   if (version > PRO_LEDGER_VERSION) return { isCarrier: true, futureVersion: version, error: `Pro ledger version ${version} is not supported` }
   if (error) return { isCarrier: true, error }
   const payloadVersion = (json as { version?: unknown } | null)?.version
   if (typeof payloadVersion === 'number' && payloadVersion > PRO_LEDGER_VERSION) {
+    // i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
     return { isCarrier: true, futureVersion: payloadVersion, error: `Pro ledger version ${payloadVersion} is not supported` }
   }
   try {
@@ -67,6 +71,7 @@ export function parseProLedgerEnvelope(description?: string | null): ParsedEnvel
 
 function encode(kind: 'pro' | 'pro-archive', document: unknown, what: string): string {
   const bytes = utf8Bytes(JSON.stringify(document))
+  // i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
   if (bytes.byteLength > HIDDEN_TASK_WRITE_MAX_BYTES) throw new Error(`${what} is too large`)
   return `<!-- vicu-${kind}:v${PRO_LEDGER_VERSION}:${bytesToBase64Url(bytes)} -->`
 }

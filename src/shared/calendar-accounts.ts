@@ -80,25 +80,28 @@ export function accountProblem(message: string | undefined): 'sign-in' | 'org' |
   return null
 }
 
+/** What does not fit in an own client; the window writes its sentence from the catalog (semantics 28). */
+export type OwnClientProblem = 'noId' | 'badId' | 'microsoftId' | 'googleId' | 'noSecret' | 'badSecret'
+
 /**
  * The form's own-client input checked: trimmed, the id in the provider's shape, a Google secret.
  * Gives the sentence to show when it does not fit.
  */
-export function checkOwnClient(provider: CalendarAccountProvider, input: OwnOAuthClientInput): { ok: true; value: OwnOAuthClientInput } | { ok: false; error: string } {
+export function checkOwnClient(provider: CalendarAccountProvider, input: OwnOAuthClientInput): { ok: true; value: OwnOAuthClientInput } | { ok: false; error: string; problem: OwnClientProblem } {
   const clientId = String(input?.clientId ?? '').trim()
   const clientSecret = String(input?.clientSecret ?? '').trim()
-  if (!clientId) return { ok: false, error: 'Enter the client id.' }
-  if (clientId.length > 200 || /\s/.test(clientId)) return { ok: false, error: 'That is not a client id.' }
+  if (!clientId) return { ok: false, problem: 'noId', error: 'Enter the client id.' }
+  if (clientId.length > 200 || /\s/.test(clientId)) return { ok: false, problem: 'badId', error: 'That is not a client id.' }
   if (provider === 'microsoft') {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId)) {
-      return { ok: false, error: 'A Microsoft client id is the "Application (client) ID", such as 1b2c3d4e-0000-0000-0000-123456789abc.' }
+      return { ok: false, problem: 'microsoftId', error: 'A Microsoft client id is the "Application (client) ID", such as 1b2c3d4e-0000-0000-0000-123456789abc.' }
     }
     return { ok: true, value: { clientId } }
   }
   if (!/\.apps\.googleusercontent\.com$/i.test(clientId)) {
-    return { ok: false, error: 'A Google client id ends with .apps.googleusercontent.com.' }
+    return { ok: false, problem: 'googleId', error: 'A Google client id ends with .apps.googleusercontent.com.' }
   }
-  if (!clientSecret) return { ok: false, error: 'Enter the client secret of the Desktop client.' }
-  if (clientSecret.length > 200 || /\s/.test(clientSecret)) return { ok: false, error: 'That is not a client secret.' }
+  if (!clientSecret) return { ok: false, problem: 'noSecret', error: 'Enter the client secret of the Desktop client.' }
+  if (clientSecret.length > 200 || /\s/.test(clientSecret)) return { ok: false, problem: 'badSecret', error: 'That is not a client secret.' }
   return { ok: true, value: { clientId, clientSecret } }
 }

@@ -11,6 +11,7 @@ import { planTaskUpdate } from './notes-save-step'
 import { createFields, type OfflineQueue } from './queue'
 import { sendTaskUpdate, type RepeatServices, type SendAttempt } from './task-update-send'
 import { hasTaskId, type QueuedAction, type UpdateAction } from './types'
+import { t } from '../../shared/i18n'
 
 /** The slice of the Vikunja client the replay needs. Tests pass fakes. */
 export interface ReplayApi extends RepeatServices {
@@ -227,7 +228,7 @@ async function sendAction(queue: OfflineQueue, api: ReplayApi, action: QueuedAct
     try {
       payload = createFields(action.fields)
     } catch (err) {
-      return { kind: 'broken', reason: 'rejected', error: err instanceof Error ? err.message : 'The task is not valid' }
+      return { kind: 'broken', reason: 'rejected', error: err instanceof Error ? err.message : t('system.offline.replay.taskInvalid') }
     }
     if (action.maybeSent) {
       // Look for what the unconfirmed attempt sent, which may differ from what the create holds now.
@@ -243,7 +244,7 @@ async function sendAction(queue: OfflineQueue, api: ReplayApi, action: QueuedAct
 
   const taskId = hasTaskId(action) ? targetTask(queue, action) : null
   if (taskId === null) {
-    return { kind: 'broken', reason: 'dependency-failed', error: 'The task this change belongs to was never created' }
+    return { kind: 'broken', reason: 'dependency-failed', error: t('system.offline.replay.taskNeverCreated') }
   }
 
   switch (action.type) {
@@ -275,7 +276,7 @@ async function sendAction(queue: OfflineQueue, api: ReplayApi, action: QueuedAct
     case 'remove-relation': {
       // The other task was created offline and its create never made it: nothing to relate to.
       if (action.otherTaskId < 0) {
-        return { kind: 'broken', reason: 'dependency-failed', error: 'The other task was never created' }
+        return { kind: 'broken', reason: 'dependency-failed', error: t('system.offline.replay.otherTaskNeverCreated') }
       }
       const result = action.type === 'add-relation'
         ? await api.createTaskRelation(taskId, action.otherTaskId, action.kind)
@@ -305,7 +306,7 @@ async function sendAction(queue: OfflineQueue, api: ReplayApi, action: QueuedAct
     case 'delete-comment': {
       const commentId = queue.resolveCommentRef(action.commentId)
       if (commentId === null || commentId < 0) {
-        return { kind: 'broken', reason: 'dependency-failed', error: 'The comment this change belongs to was never created' }
+        return { kind: 'broken', reason: 'dependency-failed', error: t('system.offline.replay.commentNeverCreated') }
       }
       const result =
         action.type === 'update-comment'
@@ -383,7 +384,7 @@ async function resolveLabel(
   const created = await api.createLabel({ title: title.trim() })
   if (!created.success) return { step: fail(created) }
   const id = (created.data as { id?: unknown } | null)?.id
-  if (typeof id !== 'number') return { step: { kind: 'broken', reason: 'rejected', error: 'The server did not return the new label' } }
+  if (typeof id !== 'number') return { step: { kind: 'broken', reason: 'rejected', error: t('system.offline.replay.noNewLabel') } }
   return { labelId: id }
 }
 
@@ -403,7 +404,7 @@ async function sendUpload(
     try {
       bytes = await queue.files.read(action.file)
     } catch {
-      return { kind: 'broken', reason: 'rejected', error: `The saved image "${action.name}" could not be read` }
+      return { kind: 'broken', reason: 'rejected', error: t('system.offline.replay.imageUnreadable', { name: action.name }) }
     }
     // Reading took a moment; the user may have discarded the action meanwhile.
     if (!queue.isQueued(action.id)) return { kind: 'cancelled' }

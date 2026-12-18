@@ -21,6 +21,7 @@ import { clientFor, oauthClientsView, setOwnClient } from './oauth-clients'
 import type { OAuthAccountConfig } from './sources/oauth-account'
 import type { CalendarSource, ConnectResult, SourceContext } from './sources/types'
 import type { StoredConnection } from './store'
+import { t } from '../../shared/i18n'
 
 /** What the service lends the account IPC. */
 export interface OAuthIpcDeps {
@@ -37,6 +38,7 @@ export interface OAuthIpcDeps {
 }
 
 /** Said when the user cancelled the sign-in: the dialog shows nothing for it. */
+// i18n-ignore: compared in the window, which hides it
 export const SIGN_IN_CANCELLED = 'The sign-in was cancelled.'
 
 let active: AbortController | null = null
@@ -56,11 +58,11 @@ function bringVicuForward(): void {
 }
 
 function noClient(provider: CalendarAccountProvider): CalendarReadError {
-  return new CalendarReadError(`This version of Vicu has no ${CALENDAR_ACCOUNT_PROVIDERS[provider].label} sign-in registered yet. Use your own OAuth client.`, 'auth')
+  return new CalendarReadError(t('system.calendar.oauth.noOfficialClient', { provider: CALENDAR_ACCOUNT_PROVIDERS[provider].label }), 'auth')
 }
 
 async function signIn(provider: CalendarAccountProvider, client: OAuthClient, ctx: SourceContext): Promise<TokenSet> {
-  if (!ctx.signInFetch) throw new CalendarReadError('Vicu could not start the sign-in on this computer.', 'other')
+  if (!ctx.signInFetch) throw new CalendarReadError(t('system.calendar.oauth.couldNotStart'), 'other')
   cancelSignIn()
   const controller = new AbortController()
   active = controller
@@ -92,17 +94,17 @@ export function registerCalendarOAuthIpc(deps: OAuthIpcDeps): void {
   handleTrusted('calendar:oauth-clients', () => oauthClientsView())
 
   handleTrusted('calendar:oauth-set-client', async (_event, provider: unknown, input: OwnOAuthClientInput | null) => {
-    if (!isCalendarAccountProvider(provider)) return { success: false, error: 'Unknown account type.' }
+    if (!isCalendarAccountProvider(provider)) return { success: false, error: 'Unknown account type.' } // i18n-ignore: an argument check the app's own UI cannot trigger
     try {
       await setOwnClient(provider, input === null ? null : { clientId: String(input?.clientId ?? ''), clientSecret: input?.clientSecret === undefined ? undefined : String(input.clientSecret) })
       return { success: true, data: await oauthClientsView() }
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'The client could not be saved.' }
+      return { success: false, error: error instanceof Error ? error.message : t('system.calendar.oauth.clientNotSaved') }
     }
   })
 
   handleTrusted('calendar:oauth-sign-in', async (_event, provider: unknown) => {
-    if (!isCalendarAccountProvider(provider)) return { success: false, error: 'Unknown account type.' }
+    if (!isCalendarAccountProvider(provider)) return { success: false, error: 'Unknown account type.' } // i18n-ignore: an argument check the app's own UI cannot trigger
     try {
       const client = await clientFor(provider)
       if (!client) throw noClient(provider)
@@ -120,7 +122,7 @@ export function registerCalendarOAuthIpc(deps: OAuthIpcDeps): void {
 
   handleTrusted('calendar:oauth-reconnect', async (_event, connectionId: unknown) => {
     const connection = deps.connection(String(connectionId))
-    if (!connection || !isCalendarAccountProvider(connection.kind)) return { success: false, error: 'This account is no longer connected.' }
+    if (!connection || !isCalendarAccountProvider(connection.kind)) return { success: false, error: t('system.calendar.oauth.accountGone') }
     const provider = connection.kind
     try {
       const old = (await deps.configOf(connection)) as OAuthAccountConfig | null
@@ -130,7 +132,7 @@ export function registerCalendarOAuthIpc(deps: OAuthIpcDeps): void {
       const tokens = await signIn(provider, client, deps.ctx)
       const result = await deps.sources[provider].connect({ tokens, client }, deps.ctx)
       if (old && old.account.id && result.config.account.id !== old.account.id) {
-        throw new CalendarReadError(`That is a different account. Sign in as ${old.account.email}.`, 'auth')
+        throw new CalendarReadError(t('system.calendar.oauth.differentAccount', { email: old.account.email }), 'auth')
       }
       await deps.replaceConfig(connection.id, result.config)
       return { success: true, data: await deps.view() }

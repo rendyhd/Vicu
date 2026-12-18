@@ -853,7 +853,9 @@ A conversation without messages does not start empty:
   device and nothing is sent for it.
 - **Starters** follow: a few questions for the list Ask was opened from, `ask.starters` in the
   fixture, by kind: `today`, `upcoming`, `inbox` (the Inbox project), `project` (another project)
-  and `other` (anything else). Tapping one sends its text, exactly, as the person's message.
+  and `other` (anything else). A starter is shown in the language the app is shown in, from the
+  app's catalog, whose English is the fixture's text (semantics 28). Tapping one sends the text
+  shown, exactly, as the person's message.
 
 ---
 
@@ -1141,7 +1143,7 @@ dictation draft (section 4): `due_said` is read by the quick-add date rules in d
 
 While the switch is on, Ask also has the read tools `pro.askTools` (`get_promises`, `get_person`,
 `get_portfolio`, `get_initiative`), run on the device against its own data, and the starters
-`pro.starters` in an empty conversation. `get_promises` returns at most
+`pro.starters` in an empty conversation (shown and sent as in 5.7). `get_promises` returns at most
 `pro.limits.get_promises_max` promises.
 
 ### 11.4 The Copilot prompt

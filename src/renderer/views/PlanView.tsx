@@ -246,7 +246,7 @@ function PlanScreen() {
     const from = localDateOf(task.due_date)
     const to = localDateOf(changes.due_date)
     if (from === to) return
-    toast.success(t('planner.view.plannedDueMoved', { day: midSentence(dayPhrase(to)), from: midSentence(dayPhrase(from)) }), {
+    toast.success(t('planner.view.plannedDueMoved', { day: midSentence(dayPhrase(to), fmt), from: midSentence(dayPhrase(from), fmt) }), {
       action: {
         label: t('planner.view.undo'),
         onAction: () => {
@@ -266,7 +266,7 @@ function PlanScreen() {
     if (!changes) return
     change(task, changes, false)
     selectDay(day)
-    toast.success(t('planner.view.movedTo', { day: midSentence(dayPhrase(day)) }), {
+    toast.success(t('planner.view.movedTo', { day: midSentence(dayPhrase(day), fmt) }), {
       action: {
         label: t('planner.view.undo'),
         onAction: () => {

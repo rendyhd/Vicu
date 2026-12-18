@@ -13,6 +13,7 @@ const EVENT: HandlerEvent = { sender: { id: 1 } }
 
 /** Register one channel (the web host's `handleTrusted`). */
 export const handle: Handle = (channel, listener) => {
+  // i18n-ignore: a programming error in the web host, never shown
   if (handlers.has(channel)) throw new Error(`The channel "${channel}" is registered twice`)
   handlers.set(channel, listener)
 }
@@ -29,6 +30,7 @@ function copy<T>(value: T): T {
 /** Said when the page calls a channel the web version does not have (see unavailable.ts). */
 export class NotInBrowserError extends Error {
   constructor(readonly channel: string) {
+    // i18n-ignore: a programming error in the web host, never shown
     super(`"${channel}" is not available in the browser`)
     this.name = 'NotInBrowserError'
   }

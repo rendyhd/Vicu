@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AI_LIMITS } from '../../shared/ai/contract'
 import { localDateTimeOf } from '../../shared/ai/dictation'
@@ -87,7 +88,7 @@ export function useOrganizeSuggestions({ session, listName, defaultProjectId, id
     })
     if (!result.success) {
       if (result.error.kind === 'cancelled') return
-      const message = `No suggestions: ${errorText(result.error)}`
+      const message = t('guided.noSuggestions', { reason: errorText(result.error) })
       setFailure((prev) => prev ?? message)
       announce(message)
       return

@@ -32,6 +32,7 @@ export async function silentReauth(vikunjaUrl: string): Promise<string> {
   // 1. Get the stored provider key
   const providerKey = getProviderKey()
   if (!providerKey) {
+    // i18n-ignore: silent sign-in failures are logged; the window hears Session expired
     throw new Error('No OIDC provider key stored — cannot attempt silent reauth')
   }
 
@@ -40,6 +41,7 @@ export async function silentReauth(vikunjaUrl: string): Promise<string> {
   const provider = providers.find((p) => p.key === providerKey)
   if (!provider) {
     throw new Error(
+      // i18n-ignore: silent sign-in failures are logged; the window hears Session expired
       `OIDC provider "${providerKey}" not found on this Vikunja instance`
     )
   }
@@ -72,8 +74,9 @@ export async function silentReauth(vikunjaUrl: string): Promise<string> {
     const codePromise = new Promise<string>((resolve, reject) => {
       const checkRedirect = (event: Electron.Event, url: string): void => {
         const outcome = interpretRedirect(url, redirectUri, state, {
+          // i18n-ignore: the silent sign-in's failures are logged; the window hears "Session expired"
           errorPrefix: 'Silent reauth failed',
-          defaultErrorDescription: 'session expired',
+          defaultErrorDescription: 'session expired', // i18n-ignore: logged only
         })
         if (outcome.kind === 'ignore') return
         event.preventDefault()
@@ -91,6 +94,7 @@ export async function silentReauth(vikunjaUrl: string): Promise<string> {
     // 8. Set up timeout
     const timeoutPromise = new Promise<never>((_resolve, reject) => {
       setTimeout(() => {
+        // i18n-ignore: silent sign-in failures are logged; the window hears Session expired
         reject(new Error('Silent reauth timed out after 15 seconds'))
       }, SILENT_AUTH_TIMEOUT)
     })
@@ -120,6 +124,7 @@ export async function silentReauth(vikunjaUrl: string): Promise<string> {
 
     if (!tokenResponse.ok) {
       const body = await tokenResponse.text().catch(() => '')
+      // i18n-ignore: silent sign-in failures are logged; the window hears Session expired
       throw new Error(
         `Silent reauth token exchange failed (${tokenResponse.status}): ${body}`
       )
@@ -128,6 +133,7 @@ export async function silentReauth(vikunjaUrl: string): Promise<string> {
     const tokenData = await tokenResponse.json() as { token: string }
     const jwt = tokenData.token
     if (!jwt) {
+      // i18n-ignore: silent sign-in failures are logged; the window hears Session expired
       throw new Error('Token exchange response missing "token" field')
     }
 

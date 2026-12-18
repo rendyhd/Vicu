@@ -26,6 +26,7 @@ export function releasedOn(status: UpdateStatus | null): Date | null {
 }
 
 /** The first words of the "Vicu web" section the release workflow adds to a release's notes (scripts/release-web.mjs). */
+// i18n-ignore: matches the English text of the release notes the workflow writes
 const WEB_SECTION_START = 'Vicu in a browser, as a container next to your Vikunja server'
 
 /**

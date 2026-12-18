@@ -1,5 +1,6 @@
 import { hostFetch } from '@host/http'
 import { normalizeHttpBaseUrl } from '../../shared/task-links'
+import { t } from '../../shared/i18n'
 
 export interface OIDCProvider {
   name: string
@@ -87,18 +88,18 @@ export async function discoverAuthMethods(vikunjaUrl: string): Promise<ServerAut
     const response = await hostFetch(url, { signal: controller.signal })
 
     if (!response.ok) {
-      return { ...fallback, discovery_error: `HTTP ${response.status} from /api/v2/info` }
+      return { ...fallback, discovery_error: t('system.auth.discovery.status', { status: response.status }) }
     }
 
     let parsed: unknown
     try {
       parsed = await response.json()
     } catch {
-      return { ...fallback, discovery_error: 'Invalid response from /api/v2/info (expected JSON)' }
+      return { ...fallback, discovery_error: t('system.auth.discovery.notJson') }
     }
 
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { ...fallback, discovery_error: 'Unexpected response from /api/v2/info' }
+      return { ...fallback, discovery_error: t('system.auth.discovery.unexpected') }
     }
 
     const info = parsed as InfoResponse
@@ -115,8 +116,8 @@ export async function discoverAuthMethods(vikunjaUrl: string): Promise<ServerAut
     }
   } catch (err) {
     const discovery_error = err instanceof Error && err.name === 'AbortError'
-      ? 'Timed out waiting for /api/v2/info'
-      : 'Could not reach /api/v2/info'
+      ? t('system.auth.discovery.timedOut')
+      : t('system.auth.discovery.unreachable')
     return { ...fallback, discovery_error }
   } finally {
     clearTimeout(timer)

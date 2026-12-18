@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { addLocalDays, startOfLocalDay, type LocalDate } from '../../shared/due-dates'
 import type { CalendarEvent, CalendarEventsResult, CalendarFeedView } from '../../shared/calendar-events'
 import { can } from '@/lib/capabilities'
+import { calendarEventTitle } from '@/lib/calendar-words'
+import { useTranslation } from 'react-i18next'
 import type { AddCalendarLinkInput, CaldavDiscoverInput, CaldavSaveInput, CalendarSourcesView } from '../../shared/calendar-sources'
 
 // Connected calendars on the Plan screen (contract 20.9). Main reads them; this asks for the days on
@@ -59,16 +61,21 @@ export function useCalendarEvents(days: readonly LocalDate[]): {
   }, [client])
 
   const feeds = query.data?.feeds ?? []
+  // A Busy-only calendar's titles are written here in the language shown, so they follow a change.
+  const { t } = useTranslation()
   return useMemo(() => {
     const byId = new Map(feeds.map((feed) => [feed.id, feed]))
+    const read = query.data?.events ?? EMPTY
+    const busyOnly = (event: CalendarEvent) => byId.get(event.calendarId)?.busyOnly === true
+    const events = read.some(busyOnly) ? read.map((event) => (busyOnly(event) ? { ...event, title: calendarEventTitle(event, true) } : event)) : read
     return {
-      events: query.data?.events ?? EMPTY,
+      events,
       feeds,
       colorOf: (id: string) => byId.get(id)?.color,
       countsAsBusy: (id: string) => byId.get(id)?.countsAsBusy !== false,
       isFetching: query.isFetching,
     }
-  }, [query.data, query.isFetching])
+  }, [query.data, query.isFetching, t])
 }
 
 /** The connections and their calendars, for the settings. */

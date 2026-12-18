@@ -1,5 +1,6 @@
 import type { ApiResult } from './api-result'
 import { MAX_PAGE_SIZE } from './api-v2'
+import { t } from '../shared/i18n'
 
 /**
  * Safety valve against a server that never ends a collection. Reaching it is
@@ -80,6 +81,6 @@ export async function collectAllPages<T>(
   console.warn(`[api] Stopped paginating after ${maxPages} pages; the server kept returning results`)
   return {
     success: false,
-    error: `Stopped after ${maxPages} pages because the server kept returning results.`,
+    error: t('system.api.tooManyPages', { count: maxPages }),
   }
 }

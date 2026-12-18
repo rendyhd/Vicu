@@ -1,3 +1,4 @@
+import { dayChoiceName, moveStepName } from '@/lib/rule-words'
 import { useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
@@ -159,7 +160,7 @@ export function WhenPanel({ value, onChange, now: nowProp, moveFrom }: WhenPanel
               onClick={() => apply(choice.time ? { date: choice.date, time: choice.time } : withDate(selected, choice.date), true)}
               className="flex min-h-7 items-center justify-between gap-2 rounded-control px-2 py-1 text-left text-meta text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
             >
-              <span>{choice.label}</span>
+              <span>{dayChoiceName(choice.id)}</span>
               <span className="text-[var(--text-secondary)]">{dayChoiceHint(choice, fmt)}</span>
             </button>
           ))}
@@ -172,7 +173,7 @@ export function WhenPanel({ value, onChange, now: nowProp, moveFrom }: WhenPanel
             const day = moveDay(localDateOf(movable), step, today)
             return (
               <TimeChip key={step} pressed={false} onClick={() => apply(whenValueOfDue(moveBy(movable, step, today)), true)}>
-                {`${moveStep(step).label} · ${formatWeekdayDay(startOfLocalDay(day), fmt)}`}
+                {`${moveStepName(step)} · ${formatWeekdayDay(startOfLocalDay(day), fmt)}`}
               </TimeChip>
             )
           })}

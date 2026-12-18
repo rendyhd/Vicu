@@ -20,6 +20,7 @@ export type {
   CustomListWireFilter,
 } from '../shared/config-types'
 
+// i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
 export const CUSTOM_LIST_CARRIER_TITLE = 'Vicu custom lists (sync metadata — do not delete)'
 export const CUSTOM_LIST_MARKER_PREFIX = '<!-- vicu-custom-lists:'
 /** Search text that finds the carrier server side (the marker name inside the HTML comment). */
@@ -435,11 +436,13 @@ export function parseCustomListEnvelope(description?: string | null): ParsedCust
   if (!any || any.index === undefined) {
     // An unclosed marker is still a carrier, just not a readable one.
     return MARKER_START_RE.test(description)
+      // i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
       ? { isCarrier: true, body: description, error: 'Malformed custom-list metadata' }
       : { isCarrier: false, body: description }
   }
   const body = `${description.slice(0, any.index)}${description.slice(any.index + any[0].length)}`.trimEnd()
   const marker = any[0].match(MARKER_RE)
+  // i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
   if (!marker) return { isCarrier: true, body, error: 'Malformed custom-list metadata' }
   const version = Number(marker[1])
   if (version !== CUSTOM_LIST_SYNC_VERSION) {
@@ -458,6 +461,7 @@ export function parseCustomListEnvelope(description?: string | null): ParsedCust
     validateCustomListDocument(document)
     return { isCarrier: true, body, version, document: normalizeDocument(document) }
   } catch (error) {
+    // i18n-ignore: the hidden carrier's own title and format checks, written to or read from the server
     return { isCarrier: true, body, version, error: error instanceof Error ? error.message : 'Cannot decode custom-list metadata' }
   }
 }

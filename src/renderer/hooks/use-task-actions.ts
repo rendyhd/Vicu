@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { api } from '@/lib/api'
 import { isWebHost } from '@/lib/capabilities'
 import { APP_CONFIG_QUERY_KEY } from '@/hooks/use-app-config'
@@ -33,6 +34,16 @@ import { taskDescendants, unfinishedDescendants } from '@/lib/task-hierarchy'
  * Bulk operations loop per task, letting each mutation reconcile its caches.
  * The `record*` helpers persist the most recent project/label for one-click reuse.
  */
+/** Four whole sentences instead of two counts glued together. */
+function completeAllQuestion(t: TFunction, taskCount: number, subtaskCount: number): string {
+  if (taskCount === 1) {
+    return subtaskCount === 1 ? t('taskActions.completeAllOneOne') : t('taskActions.completeAllOneMany', { subtasks: subtaskCount })
+  }
+  return subtaskCount === 1
+    ? t('taskActions.completeAllManyOne', { tasks: taskCount })
+    : t('taskActions.completeAllManyMany', { tasks: taskCount, subtasks: subtaskCount })
+}
+
 export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLElement | null } = {}) {
   const { returnFocusTo } = options
   const qc = useQueryClient()
@@ -133,8 +144,8 @@ export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLEle
     ).size
     if (descendantCount > 0) {
       const ok = await confirmDelete(
-        `Complete ${targets.length} ${targets.length === 1 ? 'task' : 'tasks'} and ${descendantCount} unfinished ${descendantCount === 1 ? 'subtask' : 'subtasks'}?`,
-        { force: true, confirmLabel: 'Complete all', destructive: false, returnFocusTo },
+        completeAllQuestion(t, targets.length, descendantCount),
+        { force: true, confirmLabel: t('taskActions.completeAll'), destructive: false, returnFocusTo },
       )
       if (!ok) return
     }
@@ -146,7 +157,7 @@ export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLEle
       }
     })
     clearSelection()
-  }, [tasks, completeTask, clearSelection, returnFocusTo])
+  }, [tasks, completeTask, clearSelection, returnFocusTo, t])
 
   const deleteAll = useCallback(async () => {
     if (tasks.length === 0) return
@@ -156,8 +167,8 @@ export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLEle
     if (structuralTask) {
       const count = taskDescendants(structuralTask).length
       const deleteChildren = await confirmDelete(
-        `Delete this task and ${count} ${count === 1 ? 'subtask' : 'subtasks'}?`,
-        { force: true, confirmLabel: 'Delete all', destructive: true, returnFocusTo },
+        t('taskActions.deleteWithSubtasks', { count }),
+        { force: true, confirmLabel: t('taskActions.deleteAll'), destructive: true, returnFocusTo },
       )
       if (deleteChildren) {
         deleteTask.mutate({ task: structuralTask, deleteSubtasks: true })
@@ -165,8 +176,8 @@ export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLEle
         return
       }
       const keepChildren = await confirmDelete(
-        `Keep ${count === 1 ? 'the subtask' : 'the subtasks'} as standalone tasks and delete only the parent?`,
-        { force: true, confirmLabel: 'Keep subtasks', destructive: false, returnFocusTo },
+        t('taskActions.keepSubtasksQuestion', { count }),
+        { force: true, confirmLabel: t('taskActions.keepSubtasks'), destructive: false, returnFocusTo },
       )
       if (keepChildren) {
         deleteTask.mutate({ task: structuralTask, deleteSubtasks: false })
@@ -176,20 +187,20 @@ export function useTaskActions(tasks: Task[], options: { returnFocusTo?: HTMLEle
     }
     if (tasks.some((task) => taskDescendants(task).length > 0)) {
       await confirmDelete(
-        'This selection includes a parent task. Open that parent to choose whether its subtasks should be deleted or kept.',
-        { force: true, confirmLabel: 'Close', destructive: false, returnFocusTo },
+        t('taskActions.selectionHasParent'),
+        { force: true, confirmLabel: t('taskActions.close'), destructive: false, returnFocusTo },
       )
       return
     }
     const message =
       tasks.length > 1
-        ? `Delete ${tasks.length} tasks? This cannot be undone.`
-        : 'Delete this task? This cannot be undone.'
+        ? t('taskActions.deleteManyQuestion', { count: tasks.length })
+        : t('taskActions.deleteOneQuestion')
     const ok = await confirmDelete(message, { returnFocusTo })
     if (!ok) return
     tasks.forEach((t) => deleteTask.mutate({ task: t }))
     clearSelection()
-  }, [tasks, deleteTask, clearSelection, returnFocusTo])
+  }, [tasks, deleteTask, clearSelection, returnFocusTo, t])
 
   const copyAll = useCallback(
     () => copySelectedTitles(qc, new Set(tasks.map((t) => t.id))),

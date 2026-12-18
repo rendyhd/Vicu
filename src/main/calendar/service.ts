@@ -141,7 +141,7 @@ const ctx: SourceContext = {
 }
 
 function messageOf(error: unknown): string {
-  return error instanceof CalendarReadError ? error.message : 'The calendar could not be read.'
+  return error instanceof CalendarReadError ? error.message : t('system.calendar.couldNotRead')
 }
 
 function stateOf(calendarId: string): CalendarState {
@@ -181,7 +181,7 @@ async function configOf(connection: StoredConnection): Promise<unknown | null> {
     config = SOURCES[connection.kind].parseConfig(value)
   }
   if (!config) {
-    connectionErrors.set(connection.id, 'The saved address or sign-in could not be read on this computer. Remove it and add it again.')
+    connectionErrors.set(connection.id, t('system.calendar.sealedUnreadable'))
     return null
   }
   configs.set(connection.id, config)
@@ -206,7 +206,7 @@ function setCopy(calendar: StoredCalendar, state: CalendarState, copy: CalendarC
     state.parsed = parseIcsDocuments(kept.documents.map((doc) => doc.ics))
   } catch {
     state.parsed = undefined
-    state.error = 'The calendar could not be read: it is not a valid calendar file.'
+    state.error = t('system.calendar.notValidFile')
   }
 }
 
@@ -290,7 +290,7 @@ async function refreshCalendar(connection: StoredConnection, calendar: StoredCal
       const kept = new Set<unknown>(previous?.busyOnly === current.busyOnly ? previous.documents : [])
       const documents = reduceDocuments(outcome.documents, current.busyOnly, kept)
       if (SINGLE_FILE.has(connection.kind) && outcome.documents.length > 0 && documents.length === 0) {
-        throw new CalendarReadError('The calendar could not be read: it is not a valid calendar file.', 'format')
+        throw new CalendarReadError(t('system.calendar.notValidFile'), 'format')
       }
       setCopy(current, state, { documents, validators: outcome.validators, fetchedAt: Date.now(), busyOnly: current.busyOnly })
       keepCopy(calendar.id, state)
@@ -527,13 +527,13 @@ async function eventsBetween(from: Date, to: Date): Promise<CalendarEventsResult
     if (!state.parsed) continue
     try {
       const found = occurrencesBetween(state.parsed, calendar.id, from, to, MAX_RANGE_EVENTS + 1)
-      state.warning = found.length > MAX_RANGE_EVENTS ? `Shows the first ${MAX_RANGE_EVENTS} events of these days only.` : undefined
+      state.warning = found.length > MAX_RANGE_EVENTS ? t('system.calendar.firstEventsOnly', { count: MAX_RANGE_EVENTS }) : undefined
       for (const event of found.slice(0, MAX_RANGE_EVENTS)) {
         // Busy only: the title and place never reach a window.
         events.push(calendar.busyOnly ? busyOnlyEvent(event) : event)
       }
     } catch {
-      state.error = 'The calendar could not be read: it is not a valid calendar file.'
+      state.error = t('system.calendar.notValidFile')
     }
   }
   return { events, feeds: allFeeds(readCalendarStore()) }
@@ -616,13 +616,13 @@ function registerEventKitIpc(): void {
   // Asks macOS for the permission when it has not been asked, then lists the calendars to pick.
   handleTrusted('calendar:eventkit-discover', async () => {
     try {
-      if (added()) return { success: false, error: 'The calendars of this Mac are already added. Choose which to show in the list.' }
+      if (added()) return { success: false, error: t('system.calendar.macAlreadyAddedChoose') }
       const helper = eventKitHelper()
       const access = await helper.request()
       if (access === 'not-determined') return { success: false, error: notAskedMessage() }
       if (access !== 'full') return { success: false, error: (await eventKitStatus(false)).problem ?? EVENTKIT_DENIED_MESSAGE }
       const calendars = foundCalendars(await helper.calendars())
-      if (calendars.length === 0) return { success: false, error: 'This Mac has no calendars with events. Add an account in System Settings, Internet Accounts.' }
+      if (calendars.length === 0) return { success: false, error: t('system.calendar.mac.noCalendars') }
       return { success: true, data: calendars }
     } catch (error) {
       return { success: false, error: messageOf(error) }
@@ -631,7 +631,7 @@ function registerEventKitIpc(): void {
 
   handleTrusted('calendar:eventkit-save', async (_event, input: EventKitSaveInput) => {
     try {
-      if (added()) return { success: false, error: 'The calendars of this Mac are already added.' }
+      if (added()) return { success: false, error: t('system.calendar.macAlreadyAdded') }
       const result = await eventkitSource.connect(undefined, ctx)
       const shown = new Set(Array.isArray(input?.shown) ? input.shown.map(String) : [])
       const connection = await addConnection('eventkit', result, (calendar) => shown.has(calendar.remoteId), input?.busyOnly === true)
@@ -727,7 +727,7 @@ async function addCalendarFile(event: Electron.IpcMainInvokeEvent, input: AddCal
     for (const connection of readCalendarStore().connections.filter((c) => c.kind === 'ics-file')) {
       const config = (await configOf(connection)) as FileConfig | null
       if (config && (isWindows ? config.path.toLowerCase() === path.toLowerCase() : config.path === path)) {
-        return { success: false as const, error: `${basename(path)} is already added as ${connection.name}.` }
+        return { success: false as const, error: t('system.calendar.fileAlreadyAdded', { file: basename(path), name: connection.name }) }
       }
     }
     const result = await icsFileSource.connect({ path, name: input?.name }, ctx)
@@ -758,8 +758,8 @@ async function outlookStatus(): Promise<OutlookStatusView> {
 
 async function discoverOutlook() {
   pruneDrafts()
-  if (!isWindows) return { success: false as const, error: 'Classic Outlook can only be read on Windows.' }
-  if (outlookAdded()) return { success: false as const, error: 'Classic Outlook is already added. Choose which of its calendars to show in the list.' }
+  if (!isWindows) return { success: false as const, error: t('system.calendar.outlook.onlyWindows') }
+  if (outlookAdded()) return { success: false as const, error: t('system.calendar.outlook.alreadyAdded') }
   try {
     const result = await outlookSource.connect(undefined, ctx)
     return { success: true as const, data: saveDraft('outlook', result) }
@@ -815,7 +815,7 @@ export function registerCalendarIpc(): void {
   handleTrusted('calendar:caldav-save', async (_event, draftId: string, input: CaldavSaveInput) => {
     pruneDrafts()
     const draft = drafts.get(String(draftId))
-    if (!draft) return { success: false, error: 'The sign-in has expired. Sign in again.' }
+    if (!draft) return { success: false, error: t('system.calendar.draftExpired') }
     drafts.delete(String(draftId))
     const shown = new Set(Array.isArray(input?.shown) ? input.shown.map(String) : [])
     const connection = await addConnection(draft.kind, draft.result, (calendar) => shown.has(calendar.remoteId), input?.busyOnly === true)

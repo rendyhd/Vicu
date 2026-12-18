@@ -25,6 +25,7 @@ export function ImpactSummary({ onClose }: { onClose: () => void }) {
   const [growth, setGrowth] = useState('')
   const quarter = quarterOf(toLocalDate(new Date()), back)
   const impact = useMemo(
+    // i18n-ignore: impact text is built by the shared English builder (text for other people)
     () => buildImpact({ ledger, quarter, growth, projectName: portfolio.titleOf, personName: (id) => people.get(id)?.title ?? 'someone' }),
     [ledger, quarter.from, growth, portfolio.titleOf, people],
   )

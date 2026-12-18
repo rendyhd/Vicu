@@ -25,7 +25,9 @@ export async function draftEscalationIfDue(queryClient: QueryClient, ledger: Pro
     tasks: new Map(open.map((task) => [task.id, task])),
     personName: (id) => labels.find((label) => label.id === id)?.title ?? 'They',
     projectName: (id) => projects.find((project) => project.id === id)?.title ?? 'another initiative',
+    // i18n-ignore: the escalation draft is text for other people, English by contract
     dateText: (day) => {
+      // i18n-ignore: the escalation draft is text for other people, English by contract
       const [y, m, d] = day.split('-').map(Number)
       return formatWeekdayDate(new Date(y, m - 1, d, 12), now, fmt)
     },

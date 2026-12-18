@@ -258,6 +258,24 @@ const HAS_WORD = /\p{L}{2,}/u
 const LOOKS_LIKE_ID = /^[a-z0-9]+([._:/-][A-Za-z0-9]+)*$/
 
 /**
+ * Prose: a literal that reads as a sentence or a phrase for a person, wherever it stands (returned
+ * by a function, kept in a constant or a table, put in an `error` answer). `{}` stands for a `${...}`
+ * part. Either it opens with a capitalised word and goes on in lower case ("Could not save",
+ * "Shared with {}", "Yesterday, {}"), or it opens with a value and goes on with two plain words
+ * ("{} days ago", "“{}” could not be copied").
+ */
+const PROSE_CAPITAL = /^[“"'(]*[A-Z][A-Za-z’']*[,:]? (?:[a-z“"'(]|\{\}|\d)/
+const PROSE_AFTER_VALUE = /^[“"'(]*\{\}[”"')]*[,:]? [a-z’']{2,} [a-z’']{2,}/
+/** Code, markup, a query or an address: not prose, whatever its first words look like. */
+const NOT_PROSE = /[<>;\\=]|\(\)|:\/\/|^(?:SELECT|INSERT|UPDATE|DELETE|CREATE|GET|POST|PUT|PATCH|Bearer|Basic) /
+export const looksLikeProse = (text) => (PROSE_CAPITAL.test(text) || PROSE_AFTER_VALUE.test(text)) && !NOT_PROSE.test(text.replace(/\{\}/g, ''))
+
+/** Calls whose text is for a developer or a matcher, never for the screen. */
+const QUIET_OBJECTS = new Set(['console', 'log', 'logger', 'Logger', 'debug'])
+const QUIET_CALLS = new Set(['describe', 'it', 'test', 'expect', 'invariant', 'assert', 'debug', 'log', 'RegExp', 't', 'englishT'])
+const MATCH_METHODS = new Set(['startsWith', 'endsWith', 'includes', 'indexOf', 'lastIndexOf', 'test', 'match', 'matchAll', 'search', 'replace', 'replaceAll', 'split', 'localeCompare', 'has', 'querySelector', 'querySelectorAll', 'closest', 'matches', 'getByText', 'getByRole', 'getByLabelText'])
+
+/**
  * The hardcoded texts of one source file: `{ line, text }` for JSX text, text attributes, text in
  * JSX expressions, text properties and text calls. A line with `i18n-ignore` in a comment on it or
  * right above it is skipped (text that is the same in every language: a brand, a format example).
@@ -266,12 +284,43 @@ export function hardcodedIn(ts, fileName, code) {
   const source = ts.createSourceFile(fileName, code, ts.ScriptTarget.Latest, true, fileName.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
   const lines = code.split('\n')
   const found = []
+  /** Literals already counted by a rule that knows where they show, so the prose rule does not count them again. */
+  const counted = new Set()
   const ignored = (line) => /i18n-ignore/.test(lines[line] ?? '') || /i18n-ignore/.test(lines[line - 1] ?? '')
   const add = (node, text) => {
+    counted.add(node)
     const clean = text.replace(/\s+/g, ' ').trim()
     if (!HAS_WORD.test(clean)) return
     const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line
     if (!ignored(line)) found.push({ line: line + 1, text: clean })
+  }
+  /** A literal with `{}` for each `${...}` part, for the prose rule. */
+  const withValues = (node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text
+    if (ts.isTemplateExpression(node)) return node.head.text + node.templateSpans.map((s) => '{}' + s.literal.text).join('')
+    return null
+  }
+  /** True where a literal is a name, a type, a key or something to compare with: never shown as it is. */
+  const quiet = (node) => {
+    const parent = node.parent
+    if (!parent) return false
+    if (ts.isLiteralTypeNode(parent) || ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isExternalModuleReference?.(parent)) return true
+    if ((ts.isPropertyAssignment(parent) || ts.isPropertySignature(parent) || ts.isEnumMember(parent)) && parent.name === node) return true
+    if (ts.isElementAccessExpression(parent) && parent.argumentExpression === node) return true
+    if (ts.isCaseClause(parent)) return true
+    if (ts.isBinaryExpression(parent)) {
+      const op = parent.operatorToken.kind
+      if (op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsEqualsToken || op === ts.SyntaxKind.EqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsToken) return true
+    }
+    if (ts.isCallExpression(parent) || ts.isNewExpression(parent)) {
+      const callee = parent.expression
+      if (ts.isIdentifier(callee) && QUIET_CALLS.has(callee.text)) return true
+      if (ts.isPropertyAccessExpression(callee)) {
+        if (MATCH_METHODS.has(callee.name.text)) return true
+        if (ts.isIdentifier(callee.expression) && QUIET_OBJECTS.has(callee.expression.text)) return true
+      }
+    }
+    return false
   }
   /** The text of a string or template literal (`${...}` parts left out), or null for anything else. */
   const literal = (node) => {
@@ -304,7 +353,7 @@ export function hardcodedIn(ts, fileName, code) {
   const visit = (node) => {
     if (ts.isJsxText(node)) add(node, node.text)
     else if (ts.isJsxAttribute(node) && node.initializer && TEXT_ATTRIBUTES.has(node.name.getText(source))) {
-      if (ts.isStringLiteral(node.initializer)) add(node, node.initializer.text)
+      if (ts.isStringLiteral(node.initializer)) add(node.initializer, node.initializer.text)
       else if (ts.isJsxExpression(node.initializer) && node.initializer.expression) shown(node.initializer.expression, sentence)
     } else if (ts.isJsxExpression(node) && node.expression && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))) {
       shown(node.expression, sentence)
@@ -316,6 +365,10 @@ export function hardcodedIn(ts, fileName, code) {
       const direct = ts.isIdentifier(callee) && TEXT_CALLS.has(callee.text)
       const onObject = ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && TEXT_CALL_OBJECTS.has(callee.expression.text)
       if (direct || onObject) for (const arg of node.arguments) shown(arg, sentence)
+    } else if (!counted.has(node)) {
+      // Prose anywhere else: a sentence a function returns or a table holds is text for a person too.
+      const text = withValues(node)
+      if (text !== null && looksLikeProse(text.replace(/\s+/g, ' ').trim()) && !quiet(node)) add(node, text)
     }
     ts.forEachChild(node, visit)
   }
@@ -323,8 +376,12 @@ export function hardcodedIn(ts, fileName, code) {
   return found
 }
 
-/** Where hardcoded text is looked for: the windows and the main process. */
-const SCANNED = ['src/renderer', 'src/main']
+/**
+ * Where hardcoded text is looked for: the windows, the main process and the web host. `src/shared`
+ * is left out on purpose: its rules keep the contract's English, which the vectors pin, and the
+ * display point writes the catalog's text (contract section 28; the `*-words` tests compare them).
+ */
+const SCANNED = ['src/renderer', 'src/main', 'src/web']
 
 /** Every file with hardcoded text: repo-relative path (forward slashes) -> its texts. */
 export async function scanHardcoded(root = ROOT) {

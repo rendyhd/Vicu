@@ -65,6 +65,7 @@ export function TriageDialog({ task, onClose }: { task: Task; onClose: () => voi
       update.mutate({ id: task.id, changes: { title: confirmTitle(name, title) }, original: task })
       if (!(task.labels ?? []).some((label) => label.id === person)) addLabel.mutate({ taskId: task.id, labelId: person })
     } else if (choice === 'decline') {
+      // i18n-ignore: written to the ledger as a log entry, not shown as a message
       await portfolio.addLog({ kind: 'decision', text: `Declined "${title}"${reason.trim() ? `: ${reason.trim()}` : ''}`, initiative: null })
       complete.mutate(task)
     } else if (choice === 'ask') {

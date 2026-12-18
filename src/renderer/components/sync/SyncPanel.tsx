@@ -1,3 +1,4 @@
+import { errorWords } from '@/lib/error-words'
 import { useId, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, LogIn, RefreshCw, X } from 'lucide-react'
@@ -89,7 +90,7 @@ function FailedRow({
         <p className="break-words text-[11px] text-[var(--text-secondary)]">{t('sync.panel.serverSaid', { error: item.error })}</p>
       )}
       {(item.reason === 'other-account' || item.reason === 'token-permission') && item.error && (
-        <p className="break-words text-[11px] text-[var(--text-secondary)]">{item.error}</p>
+        <p className="break-words text-[11px] text-[var(--text-secondary)]">{errorWords(item.error)}</p>
       )}
       <p className="text-caption text-[var(--text-secondary)] opacity-70">{formatAbsoluteDateTime(item.failedAt, fmt)}</p>
     </li>

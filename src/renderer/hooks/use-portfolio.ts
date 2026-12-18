@@ -65,6 +65,7 @@ export function usePortfolio() {
           const current = value(projectId)
           if (!current) return
           touch('initiatives', projectId, parkedValue(current, toLocalDate(new Date()), reason))
+          // i18n-ignore: written to the ledger as a log entry (a decision), not shown as a message
           log(touch, { kind: 'decision', text: `Parked ${titleOf(projectId)}${reason.trim() ? `: ${reason.trim()}` : ''}`, initiative: projectId })
         }),
       unpark: (projectId: number) =>

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { CustomListSyncStatus, UnsyncedDocuments } from './vikunja-types'
 
 /**
@@ -13,33 +14,37 @@ export interface UnsyncedDocumentItem {
   note: string
 }
 
-const LABELS: Record<keyof UnsyncedDocuments, string> = {
-  customLists: 'Custom list changes',
-  preferences: 'Settings changes (the Inbox, the task order, location reminders)',
-  proLedger: 'Pro changes (promises, verdicts, initiatives, meetings)',
+function documentLabel(key: keyof UnsyncedDocuments): string {
+  switch (key) {
+    case 'customLists': return t('sync.unsynced.customLists')
+    case 'preferences': return t('sync.unsynced.preferences')
+    case 'proLedger': return t('sync.unsynced.proLedger')
+  }
 }
+
+const DOCUMENT_KEYS: Array<keyof UnsyncedDocuments> = ['customLists', 'preferences', 'proLedger']
 
 function statusNote(status: CustomListSyncStatus): string {
   switch (status.state) {
     case 'offline':
-      return 'Sent when the server can be reached.'
+      return t('sync.unsynced.sentWhenReachable')
     case 'error':
     case 'update_required':
       return status.message
     case 'syncing':
-      return 'Sending now.'
+      return t('sync.unsynced.sendingNow')
     case 'pending':
-      return status.message ? `${status.message}.` : 'Sending soon.'
+      return status.message ? `${status.message}.` : t('sync.unsynced.sendingSoon')
     default:
-      return 'Sending soon.'
+      return t('sync.unsynced.sendingSoon')
   }
 }
 
 export function unsyncedDocumentItems(documents: UnsyncedDocuments | undefined): UnsyncedDocumentItem[] {
   if (!documents) return []
-  return (Object.keys(LABELS) as Array<keyof UnsyncedDocuments>).flatMap((key) => {
+  return DOCUMENT_KEYS.flatMap((key) => {
     const status = documents[key]
-    return status ? [{ key, label: LABELS[key], note: statusNote(status) }] : []
+    return status ? [{ key, label: documentLabel(key), note: statusNote(status) }] : []
   })
 }
 
@@ -52,9 +57,9 @@ export function stalledDocumentsLabel(documents: UnsyncedDocuments | undefined):
     !!status && (status.state === 'offline' || status.state === 'error' || status.state === 'update_required')
   const lists = stalled(documents?.customLists)
   const settings = stalled(documents?.preferences) || stalled(documents?.proLedger)
-  if (lists && settings) return 'Lists and settings waiting'
-  if (lists) return 'Custom lists waiting'
-  if (settings) return 'Settings waiting'
+  if (lists && settings) return t('sync.unsynced.stalledBoth')
+  if (lists) return t('sync.unsynced.stalledLists')
+  if (settings) return t('sync.unsynced.stalledSettings')
   return null
 }
 
@@ -62,7 +67,7 @@ export function stalledDocumentsLabel(documents: UnsyncedDocuments | undefined):
 export function discardDocumentsPrompt(items: UnsyncedDocumentItem[]): string {
   const lists = items.some((item) => item.key === 'customLists')
   const settings = items.some((item) => item.key === 'preferences')
-  const what = lists && settings ? 'custom-list and settings changes' : lists ? 'custom-list changes' : 'settings changes'
-  return `Discard the ${what} that have not reached the server? `
-    + `${lists && settings ? 'Your custom lists and settings go' : lists ? 'Your custom lists go' : 'Your settings go'} back to what the server has.`
+  if (lists && settings) return t('sync.unsynced.discardBoth')
+  if (lists) return t('sync.unsynced.discardLists')
+  return t('sync.unsynced.discardSettings')
 }

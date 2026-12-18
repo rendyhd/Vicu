@@ -423,7 +423,7 @@ export function runProSuite(options: { zone: string; expectedOffsetMinutesInNove
       }
       it('matching', () => {
         const m = v.importMatch
-        const match = matchImport({ ok: true, source: { kind: 'meeting', title: '', date: '2026-11-12' }, items: m.items as ImportItem[], problems: [] }, m.world)
+        const match = matchImport({ ok: true, source: { kind: 'meeting', title: '', date: '2026-11-12' }, items: m.items as ImportItem[], problems: [], details: [] }, m.world)
         const rows = match.rows.map(({ item: _item, type: _type, ...row }) => row)
         expect(rows).toEqual(m.rows)
         expect(match.notMentioned).toEqual(m.notMentioned)

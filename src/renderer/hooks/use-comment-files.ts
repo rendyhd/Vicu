@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { readUploadAnswer } from '../../shared/attachment-upload'
@@ -48,19 +49,19 @@ export function useCommentFiles(taskId: number) {
       setNotice(null)
       return true
     }
-    setNotice('This task has not reached the server yet. You can attach files once it has.')
+    setNotice(t('comments.files.notSynced'))
     return false
   }, [taskId])
 
   const upload = useMutation({
-    meta: { action: 'attach the file' },
+    meta: { action: t('errors.actions.attachFile') },
     mutationFn: async ({ item, key }: { item: FileToAttach; key: number }) => {
       try {
         const result = await api.uploadTaskAttachment(taskId, await fileToUint8Array(item.file), item.name, item.mime)
         if (!result.success) throw apiError(result)
         const answer = readUploadAnswer<TaskAttachment>(result.data)
         const attachment = answer.attachments[0]
-        if (!attachment) throw new Error(answer.error ?? 'The server did not say what it stored')
+        if (!attachment) throw new Error(answer.error ?? t('comments.files.noAnswer'))
         // Taken out while it was on its way: nobody has seen it yet, so it does not stay on the task.
         const wanted = (useCommentsPaneStore.getState().stagedFiles[taskId] ?? NO_FILES).some((file) => file.key === key)
         if (!wanted) {
@@ -91,7 +92,7 @@ export function useCommentFiles(taskId: number) {
   )
 
   const pick = useMutation({
-    meta: { action: 'attach the file' },
+    meta: { action: t('errors.actions.attachFile') },
     mutationFn: async () => {
       changePicking(taskId, 1)
       try {
@@ -100,7 +101,7 @@ export function useCommentFiles(taskId: number) {
         const { attachments, error } = result.data
         changeStaged(taskId, (files) => [...files, ...attachments.map((attachment) => ({ key: nextKey++, name: attachment.file.name, attachment }))])
         if (attachments.length > 0) qc.setQueryData<TaskAttachment[]>(listKey, (cached) => addToList(cached, attachments))
-        if (error) setNotice(`Some files could not be attached: ${error}`)
+        if (error) setNotice(t('comments.files.someFailed', { error }))
       } finally {
         changePicking(taskId, -1)
       }

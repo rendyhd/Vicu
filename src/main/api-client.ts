@@ -23,6 +23,7 @@ import {
 } from './api-v2'
 import { sanitizeProjectPatch, sanitizeTaskPatch } from '../shared/merge-patches'
 import { SESSION_ENDED_MESSAGE } from '../shared/error-classify'
+import { t } from '../shared/i18n'
 import type { ApiError, ApiResult } from './api-result'
 import { collectAllPages } from './paginate'
 import { bytesToBase64 } from '../shared/bytes'
@@ -197,6 +198,7 @@ interface Connection {
 async function getConfigOrFail(): Promise<Connection | ApiError> {
   const config = loadConfig()
   if (!config || !config.vikunja_url) {
+    // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
     return { success: false, error: 'Vikunja is not configured. Open Settings to connect.' }
   }
 
@@ -211,6 +213,7 @@ async function getConfigOrFail(): Promise<Connection | ApiError> {
       return { url: config.vikunja_url, token: asyncToken, apiToken: false }
     } catch {
       notifyAuthRequired()
+      // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
       return { success: false, error: 'Session expired. Please sign in again.' }
     }
   }
@@ -218,6 +221,7 @@ async function getConfigOrFail(): Promise<Connection | ApiError> {
   // API token path — prefer encrypted store, fall back to config (pre-migration)
   const token = storedApiToken() || config.api_token
   if (!token) {
+    // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
     return { success: false, error: 'Vikunja is not configured. Open Settings to connect.' }
   }
   return { url: config.vikunja_url, token, apiToken: true }
@@ -258,7 +262,7 @@ export async function fetchProjectTaskTotal(projectId: number, done: boolean): P
   if (!result.success) return result
   const total = readEnvelopeTotal(result.data)
   return total === null
-    ? { success: false, error: 'The server did not report a task total' }
+    ? { success: false, error: 'The server did not report a task total' } // i18n-ignore: only feeds the progress ring, never shown
     : { success: true, data: total }
 }
 
@@ -274,7 +278,7 @@ export async function fetchTaskTotal(filter: string): Promise<ApiResult<number>>
   if (!result.success) return result
   const total = readEnvelopeTotal(result.data)
   return total === null
-    ? { success: false, error: 'The server did not report a task total' }
+    ? { success: false, error: 'The server did not report a task total' } // i18n-ignore: only feeds the progress ring, never shown
     : { success: true, data: total }
 }
 
@@ -685,9 +689,8 @@ export async function downloadTaskAttachment(
 
 // --- Collaboration (docs/cross-app-semantics-v1.md section 9) ---
 
-const TOKEN_LACKS_PERMISSION =
-  'Your API token does not have this permission. In Vikunja, give the token the permissions for task comments, task assignees and project sharing, or sign in with your password instead.'
-const TOKEN_CANNOT_FOLLOW = 'Vikunja does not let API tokens follow tasks. Sign in with your password to use Notify me.'
+const tokenLacksPermission = () => t('system.api.tokenLacksCollabPermission')
+const tokenCannotFollow = () => t('system.api.tokenCannotFollow')
 
 /** How long a token that read the project list counts as working without asking again. */
 const TOKEN_CHECK_FRESH_MS = 60_000
@@ -744,12 +747,12 @@ async function collabResult<T>(
   result: ApiResult<T>,
   c: Connection,
   forbidden?: string,
-  tokenMessage = TOKEN_LACKS_PERMISSION,
+  tokenMessage?: string,
 ): Promise<ApiResult<T>> {
   if (result.success) return result
   if (result.statusCode === 403 && forbidden) return { ...result, error: forbidden }
   if (result.statusCode === 401 && c.apiToken && (await tokenReadsProjects(c.url, c.token))) {
-    return { success: false, error: tokenMessage, statusCode: 403, errorCode: result.errorCode, tokenPermission: true }
+    return { success: false, error: tokenMessage ?? tokenLacksPermission(), statusCode: 403, errorCode: result.errorCode, tokenPermission: true }
   }
   return result
 }
@@ -784,7 +787,7 @@ export async function fetchProjectTeamShares(projectId: number): Promise<ApiResu
   return collabResult(await requestAllPagesWithRetry<unknown>(`${c.url}${API_BASE_PATH}/projects/${projectId}/teams`, c.token), c)
 }
 
-const NOT_ADMIN = 'Only an admin of this project can change who it is shared with.'
+const notAdmin = () => t('system.api.notAdmin')
 
 export async function shareProjectWithUser(projectId: number, username: string, permission: number): Promise<ApiResult<unknown>> {
   const c = await getConfigOrFail()
@@ -794,7 +797,7 @@ export async function shareProjectWithUser(projectId: number, username: string, 
     username,
     permission,
   })
-  return collabResult(result, c, NOT_ADMIN)
+  return collabResult(result, c, notAdmin())
 }
 
 export async function updateProjectUserShare(projectId: number, username: string, permission: number): Promise<ApiResult<unknown>> {
@@ -807,7 +810,7 @@ export async function updateProjectUserShare(projectId: number, username: string
     c.token,
     { permission },
   )
-  return collabResult(result, c, NOT_ADMIN)
+  return collabResult(result, c, notAdmin())
 }
 
 export async function removeProjectUserShare(projectId: number, username: string): Promise<ApiResult<void>> {
@@ -819,7 +822,7 @@ export async function removeProjectUserShare(projectId: number, username: string
     `${c.url}${API_BASE_PATH}/projects/${projectId}/users/${encodeURIComponent(username)}`,
     c.token,
   )
-  return collabResult(result, c, NOT_ADMIN)
+  return collabResult(result, c, notAdmin())
 }
 
 /** Users matching a search: an exact username, or a name or email of someone who made themselves findable. */
@@ -836,7 +839,7 @@ export async function searchUsers(query: string): Promise<ApiResult<unknown[]>> 
   return { success: true, data: envelopeItems(result.data) }
 }
 
-const NO_WRITE_ACCESS = 'You can only read this project, so this was not changed.'
+const noWriteAccess = () => t('system.api.noWriteAccess')
 
 /** Assign a user. An already assigned user (400, code 4021) counts as done. */
 export async function addTaskAssignee(taskId: number, userId: number): Promise<ApiResult<unknown>> {
@@ -847,7 +850,7 @@ export async function addTaskAssignee(taskId: number, userId: number): Promise<A
     user_id: userId,
   })
   if (!result.success && result.errorCode === VIKUNJA_ERROR_ALREADY_ASSIGNED) return { success: true, data: null }
-  return collabResult(result, c, NO_WRITE_ACCESS)
+  return collabResult(result, c, noWriteAccess())
 }
 
 /** Unassign a user (idempotent on the server). */
@@ -856,7 +859,7 @@ export async function removeTaskAssignee(taskId: number, userId: number): Promis
   if ('success' in c) return c
 
   const result = await requestWithRetry<void>('DELETE', `${c.url}${API_BASE_PATH}/tasks/${taskId}/assignees/${userId}`, c.token)
-  return collabResult(result, c, NO_WRITE_ACCESS)
+  return collabResult(result, c, noWriteAccess())
 }
 
 /** One page of a task's comments, newest first (the thread shows them oldest first). */
@@ -880,10 +883,10 @@ export async function createTaskComment(taskId: number, html: string): Promise<A
   const result = await requestWithRetry<unknown>('POST', `${c.url}${API_BASE_PATH}/tasks/${taskId}/comments`, c.token, {
     comment: html,
   })
-  return collabResult(result, c, NO_WRITE_ACCESS)
+  return collabResult(result, c, noWriteAccess())
 }
 
-const ONLY_THE_AUTHOR = 'Only the person who wrote a comment can change or delete it.'
+const onlyTheAuthor = () => t('system.api.onlyTheAuthor')
 
 export async function updateTaskComment(taskId: number, commentId: number, html: string): Promise<ApiResult<unknown>> {
   const c = await getConfigOrFail()
@@ -892,7 +895,7 @@ export async function updateTaskComment(taskId: number, commentId: number, html:
   const result = await patchWithRetry<unknown>(`${c.url}${API_BASE_PATH}/tasks/${taskId}/comments/${commentId}`, c.token, {
     comment: html,
   })
-  return collabResult(result, c, ONLY_THE_AUTHOR)
+  return collabResult(result, c, onlyTheAuthor())
 }
 
 export async function deleteTaskComment(taskId: number, commentId: number): Promise<ApiResult<void>> {
@@ -900,7 +903,7 @@ export async function deleteTaskComment(taskId: number, commentId: number): Prom
   if ('success' in c) return c
 
   const result = await requestWithRetry<void>('DELETE', `${c.url}${API_BASE_PATH}/tasks/${taskId}/comments/${commentId}`, c.token)
-  return collabResult(result, c, ONLY_THE_AUTHOR)
+  return collabResult(result, c, onlyTheAuthor())
 }
 
 /** Clear your unread flag on a task (idempotent). */
@@ -918,7 +921,7 @@ export async function subscribeToTask(taskId: number): Promise<ApiResult<unknown
 
   const result = await requestWithRetry<unknown>('POST', `${c.url}${API_BASE_PATH}/subscriptions/task/${taskId}`, c.token)
   if (!result.success && result.errorCode === VIKUNJA_ERROR_ALREADY_SUBSCRIBED) return { success: true, data: null }
-  return collabResult(result, c, undefined, TOKEN_CANNOT_FOLLOW)
+  return collabResult(result, c, undefined, tokenCannotFollow())
 }
 
 export async function unsubscribeFromTask(taskId: number): Promise<ApiResult<void>> {
@@ -926,7 +929,7 @@ export async function unsubscribeFromTask(taskId: number): Promise<ApiResult<voi
   if ('success' in c) return c
 
   const result = await requestWithRetry<void>('DELETE', `${c.url}${API_BASE_PATH}/subscriptions/task/${taskId}`, c.token)
-  return collabResult(result, c, undefined, TOKEN_CANNOT_FOLLOW)
+  return collabResult(result, c, undefined, tokenCannotFollow())
 }
 
 /** A user's avatar as a data URL (the server answers SVG for its initials provider, else an image). */
@@ -939,8 +942,8 @@ export async function fetchAvatar(username: string, size: number): Promise<ApiRe
     c.token,
   )
   if (!result.success) return result
-  if (result.data.length > MAX_AVATAR_BYTES) return { success: false, error: 'The avatar is too large' }
+  if (result.data.length > MAX_AVATAR_BYTES) return { success: false, error: 'The avatar is too large' } // i18n-ignore: avatar failures are silent, initials show instead
   const type = sniffImageType(result.data)
-  if (!type) return { success: false, error: 'The avatar is not an image' }
+  if (!type) return { success: false, error: 'The avatar is not an image' } // i18n-ignore: avatar failures are silent, initials show instead
   return { success: true, data: `data:${type};base64,${bytesToBase64(result.data)}` }
 }

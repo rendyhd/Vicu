@@ -2883,11 +2883,12 @@
       "save": "保存客户端",
       "loading": "加载中…",
       "noClient": "此版本的 Vicu 尚未注册 {{provider}} 登录。若想现在连接，请注册你自己的 OAuth 客户端并在此处填写。",
-      "signInNote": "Vicu 会打开浏览器进行登录。它只会请求{{permission}}。登录信息会加密保存在这台电脑上，绝不会发送到你的 Vikunja 服务器。",
       "advancedOwn": "高级：使用你自己的 OAuth 客户端",
       "advancedUse": "高级：使用我自己的客户端",
       "finish": "请在浏览器中完成登录，然后回到这里。",
-      "signInWith": "使用 {{provider}} 登录"
+      "signInWith": "使用 {{provider}} 登录",
+      "signInNoteMicrosoft": "Vicu 会打开浏览器进行登录。它只会请求read your calendars (Calendars.ReadBasic): times, titles and places, never descriptions or attachments。登录信息会加密保存在这台电脑上，绝不会发送到你的 Vikunja 服务器。",
+      "signInNoteGoogle": "Vicu 会打开浏览器进行登录。它只会请求see your calendar list and view your events, read-only。登录信息会加密保存在这台电脑上，绝不会发送到你的 Vikunja 服务器。"
     },
     "local": {
       "fileName": "文件名",

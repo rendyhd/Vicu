@@ -1,3 +1,4 @@
+import { mirrorWords, proWeeklyStepTitle } from '@/lib/pro/weekly-words'
 import { useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -14,7 +15,7 @@ import { useAvailability } from '@/hooks/use-availability'
 import type { Task } from '@/lib/vikunja-types'
 import type { LocalDate } from '../../../shared/due-dates'
 import { startOfWeek } from '../../../shared/due-dates'
-import { mirrorText, proWeeklySteps, weeklyDoneSteps, weeklyMirror, withWeeklyDone, type ProWeeklyStepId } from '../../../shared/pro/weekly'
+import { proWeeklySteps, weeklyDoneSteps, weeklyMirror, withWeeklyDone, type ProWeeklyStepId } from '../../../shared/pro/weekly'
 import { rankedInitiatives } from '../../../shared/pro/portfolio'
 import type { TranslationKey } from '../../../shared/i18n'
 
@@ -88,7 +89,7 @@ export function WeeklyProSteps({ tasks, today }: { tasks: readonly Task[]; today
     <section aria-label={t('pro.weeklySteps.review')} className="mb-4 flex flex-col gap-2" data-pro-weekly>
       {mirror && (
         <p className="rounded-card border border-accent-blue/40 bg-accent-blue/8 px-4 py-3 text-meta text-[var(--text-primary)]" data-pro-mirror>
-          {mirrorText(mirror)}
+          {mirrorWords(mirror)}
         </p>
       )}
       {steps.length > 0 && (
@@ -105,7 +106,7 @@ export function WeeklyProSteps({ tasks, today }: { tasks: readonly Task[]; today
                   : <Circle aria-label={t('pro.weeklySteps.notDone')} className="h-5 w-5 shrink-0 text-[var(--text-secondary)]" />}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    <h2 className={cn('text-task-title font-medium text-[var(--text-primary)]', stepDone && 'text-[var(--text-secondary)]')}>{step.title}</h2>
+                    <h2 className={cn('text-task-title font-medium text-[var(--text-primary)]', stepDone && 'text-[var(--text-secondary)]')}>{proWeeklyStepTitle(step.id)}</h2>
                     <span className="text-meta tabular-nums text-[var(--text-secondary)]">{step.count}</span>
                   </div>
                   <p className="text-meta text-[var(--text-secondary)]">{hint}</p>

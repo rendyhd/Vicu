@@ -38,7 +38,7 @@ export interface RequestOptionsLike {
 const NULL_BODY_STATUSES = new Set([101, 204, 205, 304])
 
 function abortError(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError')
+  return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError') // i18n-ignore: the standard abort reason, never shown
 }
 
 /** A fetch that answers a redirect with its 3xx status and a Location header, never following it. */

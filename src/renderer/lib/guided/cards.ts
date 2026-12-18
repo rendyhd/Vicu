@@ -4,6 +4,8 @@
  * the changes Next writes, what the session changed, its summary line and what Undo all puts back.
  * Pure: the views run the mutations.
  */
+import { t } from '../../../shared/i18n'
+import { commaList } from '../rule-words'
 import { NULL_DATE } from '../constants'
 import { isNoDueDate } from '../due-dates'
 import { dueForApi } from '../../../shared/ai/dictation'
@@ -162,16 +164,16 @@ export function sessionCounts(log: SessionLog): SessionCounts {
 
 /** "Sorted 12: 5 scheduled, 4 moved, 2 completed, 1 deleted", or "Nothing changed". */
 export function summaryText(counts: SessionCounts): string {
-  if (counts.sorted === 0) return 'Nothing changed'
+  if (counts.sorted === 0) return t('guided.sessionSummary.nothing')
   const parts = [
-    counts.scheduled > 0 && `${counts.scheduled} scheduled`,
-    counts.unscheduled > 0 && `${counts.unscheduled} without a date now`,
-    counts.moved > 0 && `${counts.moved} moved`,
-    counts.renamed > 0 && `${counts.renamed} renamed`,
-    counts.completed > 0 && `${counts.completed} completed`,
-    counts.deleted > 0 && `${counts.deleted} deleted`,
+    counts.scheduled > 0 && t('guided.sessionSummary.scheduled', { count: counts.scheduled }),
+    counts.unscheduled > 0 && t('guided.sessionSummary.unscheduled', { count: counts.unscheduled }),
+    counts.moved > 0 && t('guided.sessionSummary.moved', { count: counts.moved }),
+    counts.renamed > 0 && t('guided.sessionSummary.renamed', { count: counts.renamed }),
+    counts.completed > 0 && t('guided.sessionSummary.completed', { count: counts.completed }),
+    counts.deleted > 0 && t('guided.sessionSummary.deleted', { count: counts.deleted }),
   ].filter((part): part is string => typeof part === 'string')
-  return `Sorted ${counts.sorted}: ${parts.join(', ')}`
+  return t('guided.sessionSummary.sorted', { count: counts.sorted, parts: commaList(parts) })
 }
 
 /** One step of Undo all. */

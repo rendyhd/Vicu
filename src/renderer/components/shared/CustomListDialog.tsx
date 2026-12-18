@@ -1,3 +1,4 @@
+import { ruleProblemWords } from '@/lib/rule-problem-words'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Info, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -178,7 +179,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
   if (!open) return null
 
   const savedRule = ruleFromDisplay(ruleText, namedLabels, namedProjects)
-  const ruleProblem = 'problem' in savedRule ? savedRule.problem : null
+  const ruleProblem = 'problem' in savedRule ? ruleProblemWords(savedRule.detail) : null
   // Suggestions only while the rule is being written, as on Android.
   const suggestions = ruleFocused ? suggestRule(ruleText, ruleCursor, namedLabels, namedProjects) : []
 

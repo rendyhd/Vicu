@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useMemo } from 'react'
 import { useTasks } from './use-tasks'
 import { OPEN_TASKS_PARAMS } from './use-availability'
@@ -42,7 +43,7 @@ export function usePromiseWorld(): PromiseWorld {
       openById,
       promiseFor,
       people,
-      nameOf: (id) => (id != null ? people.get(id)?.title ?? 'Someone' : 'No one'),
+      nameOf: (id) => (id != null ? people.get(id)?.title ?? t('pro.common.someone') : t('pro.common.noOne')),
       isOnHoldLabel: prefs.labelOnHold,
       isPerson: prefs.isPerson,
     }

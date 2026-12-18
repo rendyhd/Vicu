@@ -27,6 +27,7 @@ import {
 } from './custom-list-protocol'
 import { createSyncedDocumentService, type SyncedDocumentCodec } from './synced-document-service'
 import type { CustomListSyncStatus } from '../shared/config-types'
+import { t } from '../shared/i18n'
 
 export type { CustomListSyncStatus }
 
@@ -105,15 +106,16 @@ const service = createSyncedDocumentService<CustomListSyncDocumentV1>({
   title: CUSTOM_LIST_CARRIER_TITLE,
   statusChannel: 'custom-list-sync-status',
   stateKey: 'custom_lists_sync',
+  // Getters, so each status is said in the language shown when it is set.
   messages: {
-    connect: 'Connect to Vikunja to sync custom lists',
-    accountChanged: 'Account changed during custom-list sync',
-    retrying: 'Custom lists changed during sync; retrying',
-    malformed: 'A malformed custom-list carrier was ignored; valid data was preserved',
-    updateRequired: 'Update Vicu to sync custom lists',
-    verifyFailed: 'Cannot verify custom-list carrier',
-    chooseInbox: 'Choose an Inbox project before syncing custom lists',
-    failed: 'Custom-list sync failed',
+    get connect() { return t('system.sync.customLists.connect') },
+    get accountChanged() { return t('system.sync.customLists.accountChanged') },
+    get retrying() { return t('system.sync.customLists.retrying') },
+    get malformed() { return t('system.sync.customLists.malformed') },
+    get updateRequired() { return t('system.sync.customLists.updateRequired') },
+    get verifyFailed() { return t('system.sync.customLists.verifyFailed') },
+    get chooseInbox() { return t('system.sync.customLists.chooseInbox') },
+    get failed() { return t('system.sync.customLists.failed') },
   },
   codec: customListCodec,
   ensureState: ensureSyncState,

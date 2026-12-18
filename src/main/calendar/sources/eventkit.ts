@@ -21,6 +21,7 @@ import { EVENTKIT_DENIED_MESSAGE } from '../../../shared/calendar-eventkit'
 import { CalendarReadError } from '../http'
 import type { EventKitHelper, HelperCalendar, HelperEvent } from '../eventkit-helper'
 import type { CalendarCopy, CalendarSource, CopyDocument, RemoteCalendar } from './types'
+import { t } from '../../../shared/i18n'
 
 export interface EventKitConfig {
   /** The accounts the calendars came from, for the description. */
@@ -40,7 +41,7 @@ export function foundCalendars(calendars: readonly HelperCalendar[]): EventKitFo
   const titles = new Map<string, number>()
   for (const calendar of calendars) titles.set(calendar.title, (titles.get(calendar.title) ?? 0) + 1)
   return calendars.map((calendar) => {
-    const title = calendar.title.trim() || 'Calendar'
+    const title = calendar.title.trim() || t('system.calendar.names.calendar')
     const name = (titles.get(calendar.title) ?? 0) > 1 ? `${title} (${accountOf(calendar)})` : title
     return { remoteId: calendar.id, name, account: accountOf(calendar), color: calendar.color, suggested: calendar.type !== 'birthday' }
   })
@@ -74,6 +75,7 @@ export function isTentative(event: HelperEvent): boolean {
  * this Mac's local dates (EventKit gives local midnights): its end is the day after its last day.
  * Classic Outlook (outlook.ts) builds the same documents from its appointments.
  */
+// i18n-ignore: the product name inside an iCalendar document, never shown
 export function eventToIcs(event: HelperEvent, product = 'Mac calendars'): string | null {
   if (!isShown(event)) return null
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//Vicu//${product}//EN`, 'BEGIN:VEVENT', `UID:${escapeText(event.key)}`]
@@ -106,7 +108,7 @@ export function hashOf(documents: readonly CopyDocument[]): string {
 async function requireAccess(helper: EventKitHelper): Promise<void> {
   const access = await helper.status()
   if (access === 'full') return
-  if (access === 'not-determined') throw new CalendarReadError('Vicu has not been allowed to read the calendars of this Mac yet. Add them again to be asked.', 'forbidden')
+  if (access === 'not-determined') throw new CalendarReadError(t('system.calendar.mac.notAsked'), 'forbidden')
   throw new CalendarReadError(EVENTKIT_DENIED_MESSAGE, 'forbidden')
 }
 
@@ -125,16 +127,16 @@ export function createEventKitSource(helperOf: () => EventKitHelper): CalendarSo
     },
 
     describe(config) {
-      return config.accounts.length ? `On this Mac: ${config.accounts.join(', ')}` : 'On this Mac'
+      return config.accounts.length ? t('system.calendar.mac.describeAccounts', { accounts: config.accounts.join(', ') }) : t('system.calendar.mac.describe')
     },
 
     async connect() {
       const helper = helperOf()
       await requireAccess(helper)
       const calendars = await helper.calendars()
-      if (calendars.length === 0) throw new CalendarReadError('This Mac has no calendars with events. Add an account in System Settings, Internet Accounts.', 'not-found')
+      if (calendars.length === 0) throw new CalendarReadError(t('system.calendar.mac.noCalendars'), 'not-found')
       const list: RemoteCalendar[] = foundCalendars(calendars).map(({ remoteId, name }) => ({ remoteId, name }))
-      return { config: { accounts: accountsOf(calendars) }, name: 'Mac calendars', calendars: list }
+      return { config: { accounts: accountsOf(calendars) }, name: t('system.calendar.names.mac'), calendars: list }
     },
 
     async listCalendars() {
@@ -157,9 +159,9 @@ export function createEventKitSource(helperOf: () => EventKitHelper): CalendarSo
       const windowFrom = sameWindow ? Number(previous!.validators.from) : request.from.getTime() - WINDOW_BEFORE
       const windowTo = sameWindow ? Number(previous!.validators.to) : request.to.getTime() + WINDOW_AFTER
       const answer = await helper.events([remoteId], windowFrom, windowTo)
-      if (answer.missing.includes(remoteId)) throw new CalendarReadError('This calendar is no longer on this Mac.', 'not-found')
+      if (answer.missing.includes(remoteId)) throw new CalendarReadError(t('system.calendar.mac.calendarGone'), 'not-found')
       if (answer.truncated || answer.events.length > MAX_EVENTS) {
-        throw new CalendarReadError(`This calendar has more than ${MAX_EVENTS} events in these weeks, too many to read.`, 'too-large')
+        throw new CalendarReadError(t('system.calendar.tooManyEvents', { count: MAX_EVENTS }), 'too-large')
       }
       const documents: CopyDocument[] = []
       for (const event of answer.events) {

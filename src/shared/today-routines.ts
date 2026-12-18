@@ -39,9 +39,13 @@ export interface TodayRoutinesPlan<T> {
   visible: TodayRoutineRow<T>[]
   /** The rows behind the line. */
   hidden: TodayRoutineRow<T>[]
-  /** The closed line: `2 later today` or `Show 3 more`; null when nothing is behind it. */
+  /** The closed line in the contract's English: `2 later today` or `Show 3 more`; null when nothing is behind it. */
   lineText: string | null
+  /** What the closed line says, for an app that writes it from its catalog (contract section 28). */
+  line: { kind: 'more' | 'later'; count: number } | null
 }
+
+type TodayRoutinesPlanLine = { kind: 'more' | 'later'; count: number } | null
 
 export interface TodayRoutineItem {
   routineId: string
@@ -93,8 +97,9 @@ export function planTodayRoutines<T>(
   const dueNow = ordered.filter((row) => row.dueNow)
   const visible = limit === 'all' ? dueNow : dueNow.slice(0, limit)
   const hidden = ordered.filter((row) => !visible.includes(row))
-  const lineText = hidden.length === 0
+  const line: TodayRoutinesPlanLine = hidden.length === 0
     ? null
-    : hidden.some((row) => row.dueNow) ? `Show ${hidden.length} more` : `${hidden.length} later today`
-  return { rows: ordered, visible, hidden, lineText }
+    : { kind: hidden.some((row) => row.dueNow) ? 'more' : 'later', count: hidden.length }
+  const lineText = line === null ? null : line.kind === 'more' ? `Show ${line.count} more` : `${line.count} later today`
+  return { rows: ordered, visible, hidden, lineText, line }
 }

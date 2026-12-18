@@ -694,7 +694,7 @@ function DraftCardView({ card, disabled, ws, newProjects, extra, dimmed = false 
           <span className={cn(fieldClass('reminder'), 'inline-flex items-center gap-1')}>
             {'before_due_minutes' in draft.reminder
               ? t('ai.dictationPanel.remindBefore', { minutes: draft.reminder.before_due_minutes })
-              : t('ai.dictationPanel.remindAt', { when: midSentence(formatDateChip(instantOfLocal(draft.reminder.at), false, new Date(), fmt)) })}
+              : t('ai.dictationPanel.remindAt', { when: midSentence(formatDateChip(instantOfLocal(draft.reminder.at), false, new Date(), fmt), fmt) })}
             <button type="button" aria-label={t('ai.dictationPanel.removeReminder')} disabled={disabled} onClick={() => update({ reminder: null })} className="text-[var(--text-secondary)] hover:text-danger">
               <X className="h-3 w-3" />
             </button>

@@ -39,6 +39,7 @@ export interface AutostartEntryOptions {
 export function autostartDesktopEntry(options: AutostartEntryOptions): string {
   // A line break in the path would start a new key in the entry.
   // eslint-disable-next-line no-control-regex
+  // i18n-ignore: a safety check of the autostart entry, logged
   if (/[\u0000-\u001f\u007f]/.test(options.exec)) throw new Error('The executable path contains a control character')
   const exec = [quoteDesktopExecArg(options.exec), ...(options.startHidden ? ['--hidden'] : [])].join(' ')
   return (

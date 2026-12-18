@@ -19,6 +19,7 @@ export class OfflineAttachmentFiles {
   constructor(readonly dir: string) {}
 
   private pathFor(file: string): string {
+    // i18n-ignore: an invariant of the queue's own files
     if (!STORED_NAME.test(file)) throw new Error(`Invalid offline attachment name: ${file}`)
     return join(this.dir, file)
   }

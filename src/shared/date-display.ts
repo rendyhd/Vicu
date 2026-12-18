@@ -10,12 +10,26 @@ import { diffLocalDays, toLocalDate } from './due-dates'
 //
 // Dates are read in the process time zone; `now` and `value` are instants.
 
-/** What the UI needs to phrase a date: the region locale and the clock. */
+/**
+ * The relative day words (section 8.2). They are the app's strings: a window passes its catalog's
+ * words for the language shown (section 28); the contract's English is used when none are given.
+ */
+export interface DateWords {
+  today: string
+  yesterday: string
+  tomorrow: string
+  /** "{n} days ago", for 2 days and more. */
+  daysAgo: (n: number) => string
+}
+
+/** What the UI needs to phrase a date: the region locale, the clock and the relative day words. */
 export interface DateFormat {
   /** A BCP 47 tag such as `en-US` or `en-GB`. */
   locale: string
   /** True for the 12-hour clock ("3:00 PM"), false for the 24-hour clock ("15:00"). */
   hour12: boolean
+  /** The words for today, yesterday, tomorrow and "{n} days ago"; the contract's English when left out. */
+  words?: DateWords
 }
 
 /** Where a date is shown; each context has its own rule in section 8.3 of the contract. */
@@ -55,12 +69,15 @@ const NAMES = {
   ],
 }
 
-const WORDS = {
+/** The contract's English words (`dateDisplay.words` in the fixture). */
+export const ENGLISH_DATE_WORDS: DateWords = {
   today: 'Today',
   yesterday: 'Yesterday',
   tomorrow: 'Tomorrow',
   daysAgo: (n: number) => `${n} days ago`,
 }
+
+const wordsOf = (fmt: DateFormat | undefined): DateWords => fmt?.words ?? ENGLISH_DATE_WORDS
 
 const PATTERNS: Record<'en-US' | 'en-GB', Pattern> = {
   'en-US': {
@@ -266,27 +283,31 @@ function withTime(day: string, value: Date, dateOnly: boolean, fmt: DateFormat, 
   return dateOnly ? day : `${day}, ${p.time(value, fmt.hour12)}`
 }
 
-function rowDay(diff: number, value: Date, now: Date, p: Phrases): string {
+function rowDay(diff: number, value: Date, now: Date, p: Phrases, w: DateWords): string {
   if (diff <= -7) return shortDate(value, now, p)
-  if (diff <= -2) return WORDS.daysAgo(-diff)
-  if (diff === -1) return WORDS.yesterday
-  if (diff === 0) return WORDS.today
-  if (diff === 1) return WORDS.tomorrow
+  if (diff <= -2) return w.daysAgo(-diff)
+  if (diff === -1) return w.yesterday
+  if (diff === 0) return w.today
+  if (diff === 1) return w.tomorrow
   if (diff <= 6) return p.weekdayShort(value)
   return shortDate(value, now, p)
 }
 
 /** Yesterday, today and tomorrow say the word and the date; any other day its weekday date. */
-function chipDay(diff: number, value: Date, now: Date, p: Phrases): string {
-  if (diff === -1) return `${WORDS.yesterday}, ${shortDate(value, now, p)}`
-  if (diff === 0) return `${WORDS.today}, ${shortDate(value, now, p)}`
-  if (diff === 1) return `${WORDS.tomorrow}, ${shortDate(value, now, p)}`
+function chipDay(diff: number, value: Date, now: Date, p: Phrases, w: DateWords): string {
+  if (diff === -1) return `${w.yesterday}, ${shortDate(value, now, p)}`
+  if (diff === 0) return `${w.today}, ${shortDate(value, now, p)}`
+  if (diff === 1) return `${w.tomorrow}, ${shortDate(value, now, p)}`
   return weekdayDate(value, now, p)
 }
 
-/** A chip phrase in the middle of a sentence ("Remind today, Nov 4"): its word in lower case. */
-export function midSentence(phrase: string): string {
-  const relative = [WORDS.yesterday, WORDS.today, WORDS.tomorrow].some((word) => phrase.startsWith(word))
+/**
+ * A chip phrase in the middle of a sentence ("Remind today, Nov 4"): its word in lower case. Pass
+ * the format the phrase was written with, so its words are the ones looked for.
+ */
+export function midSentence(phrase: string, fmt?: DateFormat): string {
+  const w = wordsOf(fmt)
+  const relative = [w.yesterday, w.today, w.tomorrow].some((word) => word !== '' && phrase.startsWith(word))
   return relative ? phrase.charAt(0).toLowerCase() + phrase.slice(1) : phrase
 }
 
@@ -303,37 +324,38 @@ export function formatDateDisplay(
   fmt: DateFormat,
 ): string {
   const p = phrasesFor(fmt.locale)
+  const w = wordsOf(fmt)
   const diff = calendarDiff(now, value)
 
   switch (context) {
     case 'row':
-      return withTime(rowDay(diff, value, now, p), value, dateOnly, fmt, p)
+      return withTime(rowDay(diff, value, now, p, w), value, dateOnly, fmt, p)
     case 'row.inToday':
       if (diff === 0) return dateOnly ? '' : p.time(value, fmt.hour12)
-      return withTime(rowDay(diff, value, now, p), value, dateOnly, fmt, p)
+      return withTime(rowDay(diff, value, now, p, w), value, dateOnly, fmt, p)
     case 'row.inDayGroup':
       return dateOnly ? '' : p.time(value, fmt.hour12)
     case 'chip':
-      return withTime(chipDay(diff, value, now, p), value, dateOnly, fmt, p)
+      return withTime(chipDay(diff, value, now, p, w), value, dateOnly, fmt, p)
     case 'header.day':
-      if (diff === 0) return WORDS.today
-      if (diff === 1) return WORDS.tomorrow
+      if (diff === 0) return w.today
+      if (diff === 1) return w.tomorrow
       if (diff >= 2 && diff <= 6) return p.weekdayDay(value)
       return weekdayDate(value, now, p)
     case 'header.full':
       return p.fullDate(value, value.getFullYear() !== now.getFullYear())
     case 'logbook.group':
       // A completion a little in the future (a clock that is ahead) counts as today.
-      if (diff >= 0) return WORDS.today
-      if (diff === -1) return WORDS.yesterday
+      if (diff >= 0) return w.today
+      if (diff === -1) return w.yesterday
       if (diff >= -6) return weekdayDate(value, now, p)
       return p.monthYear(value)
     case 'logbook.time':
       return p.time(value, fmt.hour12)
     case 'comment.day':
       // The day divider of a comment thread; a comment a little in the future counts as today.
-      if (diff >= 0) return WORDS.today
-      if (diff === -1) return WORDS.yesterday
+      if (diff >= 0) return w.today
+      if (diff === -1) return w.yesterday
       return weekdayDate(value, now, p)
   }
 }
@@ -351,7 +373,7 @@ export function formatBlockRange(start: Date, end: Date, fmt: DateFormat): strin
 export function formatBlockRow(start: Date, end: Date, now: Date, fmt: DateFormat): string {
   const range = formatBlockRange(start, end, fmt)
   const diff = calendarDiff(now, start)
-  return diff === 0 ? range : `${rowDay(diff, start, now, phrasesFor(fmt.locale))}, ${range}`
+  return diff === 0 ? range : `${rowDay(diff, start, now, phrasesFor(fmt.locale), wordsOf(fmt))}, ${range}`
 }
 
 /**

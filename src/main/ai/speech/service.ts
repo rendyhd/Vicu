@@ -3,11 +3,12 @@ import { join } from 'path'
 import { SPEECH, speechModel, type SpeechModelInfo } from '../../../shared/ai/contract'
 import type { SpeechDownloadProgress, SpeechEvent, SpeechStartOptions, SpeechStatus } from '../../../shared/ai/types'
 import { sendToAppWindows } from '../../offline/service'
-import { ensureMicrophone, MIC_DENIED_REASON } from '../../voice/service'
+import { ensureMicrophone, micDeniedReason } from '../../voice/service'
 import { getAiSettings, patchAiSettings } from '../settings-store'
 import { deleteModelFiles, downloadModel, isDownloaded, modelFilePath, partialBytes, type FetchLike } from './downloads'
 import { SpeechEngine, SpeechSession } from './engine'
 import { loadSpeechNative, speechLibraryPath, VS_ENGINE_PARAKEET, VS_ENGINE_WHISPER } from './native'
+import { t } from '../../../shared/i18n'
 
 // Local speech for the windows (docs/ai-assistant-v1.md section 3): one recording at a time, fed
 // with 16 kHz mono audio by the window that started it (`speech:audio`), events back as
@@ -87,7 +88,7 @@ function progress(event: SpeechDownloadProgress): void {
 
 export function startModelDownload(id: string): { success: boolean; error?: string } {
   const model = speechModel(id)
-  if (!model) return { success: false, error: 'Unknown model.' }
+  if (!model) return { success: false, error: 'Unknown model.' } // i18n-ignore: an argument check the app's own UI cannot trigger
   if (downloads.has(id)) return { success: true }
   const controller = new AbortController()
   const entry = { controller, progress: partialBytes(speechModelsDir(), model) }
@@ -111,7 +112,7 @@ export function startModelDownload(id: string): { success: boolean; error?: stri
     .catch((err: unknown) => {
       downloads.delete(id)
       const cancelled = controller.signal.aborted
-      const message = cancelled ? 'Paused.' : err instanceof Error ? err.message : 'The download failed.'
+      const message = cancelled ? 'Paused.' : err instanceof Error ? err.message : t('system.speech.downloadFailed')
       if (!cancelled) downloadErrors.set(id, message)
       progress({ id, downloadedBytes: partialBytes(speechModelsDir(), model), totalBytes: model.size, done: false, error: message })
     })
@@ -158,13 +159,13 @@ export async function startSpeechSession(
 ): Promise<{ success: true; sessionId: number } | { success: false; error: string; code: 'unavailable' | 'mic-denied' | 'busy' }> {
   const speech = getEngine()
   const model = activeModel()
-  if (!speech || !model) return { success: false, code: 'unavailable', error: 'Local speech needs a downloaded speech model (Settings, Assistant).' }
+  if (!speech || !model) return { success: false, code: 'unavailable', error: t('system.speech.needsModel') }
   if (active && active.sender !== sender && !active.sender.isDestroyed() && !active.session.finished) {
-    return { success: false, code: 'busy', error: 'Speech is in use in another window.' }
+    return { success: false, code: 'busy', error: t('system.speech.busy') }
   }
   active?.session.cancel()
   active = null
-  if (await ensureMicrophone()) return { success: false, code: 'mic-denied', error: MIC_DENIED_REASON }
+  if (await ensureMicrophone()) return { success: false, code: 'mic-denied', error: micDeniedReason() }
 
   const id = nextSessionId++
   const language = typeof options.language === 'string' && /^(auto|[a-z]{2})$/.test(options.language) ? options.language : getAiSettings().speech.language
@@ -190,7 +191,7 @@ export async function startSpeechSession(
     session.start()
   } catch (err) {
     active = null
-    return { success: false, code: 'unavailable', error: err instanceof Error ? err.message : 'Speech could not start.' }
+    return { success: false, code: 'unavailable', error: err instanceof Error ? err.message : t('system.speech.couldNotStart') }
   }
   return { success: true, sessionId: id }
 }

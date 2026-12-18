@@ -1,3 +1,4 @@
+import { readinessLabel } from '@/lib/pro/weekly-words'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
@@ -6,7 +7,7 @@ import { usePortfolio } from '@/hooks/use-portfolio'
 import { usePersonLabels } from '@/hooks/use-people'
 import { usePro } from '@/hooks/use-pro'
 import { toLocalDate } from '../../../shared/due-dates'
-import { READINESS_ITEMS, READINESS_LABELS, readiness, type ReadinessItem } from '../../../shared/pro/portfolio'
+import { READINESS_ITEMS, readiness, type ReadinessItem } from '../../../shared/pro/portfolio'
 import { recordValue, type LogValue, type Readiness } from '../../../shared/pro/ledger'
 
 const FIELD = 'w-full rounded-control border border-border bg-bg-page px-2 py-1 text-meta text-text'
@@ -63,12 +64,12 @@ export function InitiativePanel({ projectId }: { projectId: number }) {
         <div className="mt-3 grid gap-2 sm:grid-cols-2" data-pro-readiness>
           {READINESS_ITEMS.filter((item): item is Exclude<ReadinessItem, 'sponsor' | 'owner' | 'capacity'> => item !== 'sponsor' && item !== 'owner' && item !== 'capacity').map((item) => (
             <label key={item} className="block text-meta text-text-secondary">
-              {READINESS_LABELS[item]}
+              {readinessLabel(item)}
               <input defaultValue={(value.ready?.[item] as string | undefined) ?? ''} onBlur={(event) => event.target.value !== ((value.ready?.[item] as string | undefined) ?? '') && setReady(item, event.target.value)} className={FIELD} />
             </label>
           ))}
           <div className="text-meta text-text-secondary">
-            {READINESS_LABELS.capacity}
+            {readinessLabel('capacity')}
             {value.ready?.capacity ? (
               <p className="py-1 text-text">{value.ready.capacity.by ? t('pro.initiative.agreedWith', { on: value.ready.capacity.on, name: people.get(value.ready.capacity.by)?.title ?? t('pro.initiative.someone') }) : t('pro.initiative.agreed', { on: value.ready.capacity.on })}</p>
             ) : (

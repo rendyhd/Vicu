@@ -1,3 +1,4 @@
+import { stalenessPillText } from '@/lib/rule-words'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, MoreHorizontal, Plus } from 'lucide-react'
@@ -217,7 +218,7 @@ function StalenessPill({ node }: { node: ReviewTreeNode }) {
   return (
     // Not through cn(): tailwind-merge reads text-caption as a colour and drops it next to the tone.
     <span className={`vicu-chip shrink-0 rounded-chip px-[7px] py-0.5 text-caption ${tones[pill.tone]}`}>
-      {pill.text}
+      {stalenessPillText(pill)}
     </span>
   )
 }

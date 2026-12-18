@@ -1,3 +1,4 @@
+import { nameListText } from '@/lib/rule-words'
 import { useRef } from 'react'
 import { useNavigate, useMatches } from '@tanstack/react-router'
 import { SelectionPill } from './SelectionPill'
@@ -9,7 +10,6 @@ import { normalizeHex } from '@/lib/constants'
 import { ProgressRing } from '@/components/shared/ProgressRing'
 import { RollingCount } from '@/components/shared/RollingCount'
 import { Tooltip } from '@/components/overlay/Tooltip'
-import { nameList } from '@/lib/collaboration'
 import { useCollabMe, useProjectAccess } from '@/hooks/use-project-access'
 import {
   DropLine,
@@ -264,11 +264,12 @@ function StandaloneMark({ projectId }: { projectId: number }) {
 
 /** A shared project's mark after its name: the Users icon, with who else can see it. */
 function SharedMark({ projectId }: { projectId: number }) {
+  const { t } = useTranslation()
   const access = useProjectAccess(projectId)
   const me = useCollabMe()
   if (!access.shared) return null
-  const others = nameList(access.members.filter((m) => m.id !== me?.id), me?.id)
-  const text = others ? `Shared with ${others}` : 'Shared'
+  const others = nameListText(access.members.filter((m) => m.id !== me?.id), me?.id)
+  const text = others ? t('sidebar.sharedWith', { names: others }) : t('sidebar.shared')
   return (
     <>
       <Tooltip label={text}>

@@ -4,6 +4,7 @@ import type { LocalDate } from '../../../shared/due-dates'
 import { effectiveDue, missesOf } from '../../../shared/pro/promises'
 import type { OwedValue } from '../../../shared/pro/ledger'
 
+// i18n-ignore: text for other people (the copied 1:1 agenda), English by contract
 export const UNCLEAR_ITEM = "What's still unclear?"
 
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -35,10 +36,12 @@ export function personAgenda(
     const note = due && due < today ? ' (overdue)' : due === today ? ' (due today)' : ''
     items.push(`${task.title.trim()}${note}${misses > 0 ? `, ${misses === 1 ? 'missed once' : `missed ${misses} times`}` : ''}`)
   }
+  // i18n-ignore: text for other people (the copied 1:1 agenda), English by contract
   for (const task of [...mine].sort(byDue)) items.push(`Mine: ${task.title.trim()}`)
   const personId = theirs[0] ? world.promiseFor(theirs[0])?.person : mine[0] ? world.promiseFor(mine[0])?.person : null
   for (const record of Object.values(world.ledger.owed)) {
     const owed = record.value as OwedValue | null
+    // i18n-ignore: text for other people (the copied 1:1 agenda), English by contract
     if (owed && !owed.resolved && personId != null && owed.from === personId) items.push(`Decision needed: ${owed.what}`)
   }
   const shown = (topics?.tasks ?? []).filter((task) => !topics?.hidden.includes(task.id)).map((task) => task.title.trim())

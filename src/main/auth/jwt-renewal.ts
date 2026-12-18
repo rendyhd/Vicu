@@ -61,6 +61,7 @@ function classifyHttpStatus(status: number): JWTRenewalErrorKind {
 export async function renewJWT(vikunjaUrl: string): Promise<string> {
   const refreshToken = getRefreshToken()
   if (!refreshToken) {
+    // i18n-ignore: internal refresh failure, logged; the window hears Session expired
     throw new JWTRenewalError('No refresh token available', 'no-refresh-token')
   }
 
@@ -83,6 +84,7 @@ export async function renewJWT(vikunjaUrl: string): Promise<string> {
   } catch (err) {
     clearTimeout(timer)
     if (err instanceof Error && err.name === 'AbortError') {
+      // i18n-ignore: internal refresh failure, logged; the window hears Session expired
       throw new JWTRenewalError('JWT refresh timed out', 'network-error')
     }
     throw new JWTRenewalError(
@@ -129,6 +131,7 @@ export async function renewJWT(vikunjaUrl: string): Promise<string> {
 
   if (parseError !== undefined) {
     throw new JWTRenewalError(
+      // i18n-ignore: internal refresh failure, logged; the window hears Session expired
       `JWT refresh response was not valid JSON: ${parseError instanceof Error ? parseError.message : String(parseError)}`,
       'server-error',
       response.status,
@@ -136,6 +139,7 @@ export async function renewJWT(vikunjaUrl: string): Promise<string> {
   }
   if (!newJWT) {
     throw new JWTRenewalError(
+      // i18n-ignore: internal refresh failure, logged; the window hears Session expired
       'JWT refresh response missing token',
       'server-error',
       response.status,

@@ -27,12 +27,14 @@ import { normalizeServerUrl } from './offline/owner'
 import type { Handle } from './handlers/types'
 import type { WriteQueue } from './handlers/write-queue'
 import type { QueuedCommentReply, QueuedWriteReply } from '../shared/offline-queue-types'
+import { t } from '../shared/i18n'
 
 // Assignees, comments, project sharing, subscriptions and avatars (docs/cross-app-semantics-v1.md
 // section 9). Changes to a task's assignees and comments go through the same write gate as every
 // other task change (offline/task-writes.ts), so they queue behind waiting changes and replay in
 // order; sharing and subscriptions need the server's answer and are never queued.
 
+// i18n-ignore: an argument check the app's own UI cannot trigger
 const invalid = (what: string): ApiError => ({ success: false, error: `Invalid ${what}` })
 const isId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v !== 0
 const isPositiveId = (v: unknown): v is number => isId(v) && v > 0
@@ -85,7 +87,7 @@ function commentCreateReply(outcome: TaskWriteOutcome): ApiResult<unknown> | Que
   if (outcome.kind === 'queued') {
     const tempCommentId = (outcome.enqueued as { tempCommentId?: unknown } | undefined)?.tempCommentId
     if (typeof tempCommentId === 'number') return { success: true, queued: true, data: { tempCommentId } }
-    return { success: false, error: 'The comment could not be saved offline' }
+    return { success: false, error: t('system.offline.commentNotSaved') }
   }
   return taskWriteReply(outcome) as ApiResult<unknown>
 }
@@ -260,5 +262,6 @@ export function registerCollaborationIpc(handle: Handle, deps: CollabDeps): void
  * queue holds its create (so the gate queues the change), but a send must never reach the server.
  */
 function notCreatedYet(): ApiError {
+  // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
   return { success: false, error: 'Network error: the comment is still waiting to be sent (ENETUNREACH)' }
 }

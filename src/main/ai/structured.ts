@@ -8,6 +8,7 @@ import { AI_LIMITS, repairMessage, type JsonSchema, type StructuredMode } from '
 import { extractJsonObject, firstSchemaProblem } from '../../shared/ai/schema'
 import type { ChatImage, ChatMessage } from '../../shared/ai/types'
 import { AiFailure, runChat, type ProviderConnection, type RunChatOptions } from './client'
+import { t } from '../../shared/i18n'
 
 export interface StructuredRequest {
   model: string
@@ -50,9 +51,9 @@ export async function structuredAnswer(
     }, options)
     const { value, problem } = readStructured(message.text, request.schema)
     if (problem === null) return value
-    if (attempt === AI_LIMITS.repair_attempts) throw new AiFailure('bad_answer', `The answer did not match: ${problem}.`)
+    if (attempt === AI_LIMITS.repair_attempts) throw new AiFailure('bad_answer', t('system.ai.answerMismatchWhy', { problem }))
     // The same request with the model's answer added and the repair message (2.2).
     messages.push({ role: 'assistant', text: message.text, toolCalls: [] }, { role: 'user', text: repairMessage(problem) })
   }
-  throw new AiFailure('bad_answer', 'The answer did not match.')
+  throw new AiFailure('bad_answer', t('system.ai.answerMismatch'))
 }

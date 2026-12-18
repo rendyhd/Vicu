@@ -34,7 +34,9 @@ function openDatabase(): Promise<IDBDatabase> {
       request.result.createObjectStore(STORE)
     }
     request.onsuccess = () => resolve(request.result)
+    // i18n-ignore: a start-up failure, logged; the page shows its own sentence
     request.onerror = () => reject(request.error ?? new Error('IndexedDB could not be opened'))
+    // i18n-ignore: a start-up failure, logged; the page shows its own sentence
     request.onblocked = () => reject(new Error('IndexedDB is blocked by another tab'))
   })
 }
@@ -49,6 +51,7 @@ function readAll(database: IDBDatabase): Promise<Array<[string, string]>> {
       if (typeof at.key === 'string' && typeof at.value === 'string') entries.push([at.key, at.value])
       at.continue()
     }
+    // i18n-ignore: a start-up failure, logged; the page shows its own sentence
     cursor.onerror = () => reject(cursor.error ?? new Error('IndexedDB could not be read'))
   })
 }

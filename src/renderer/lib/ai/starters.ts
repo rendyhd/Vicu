@@ -1,4 +1,5 @@
-import { ASK_STARTERS, type StarterKind } from '../../../shared/ai/contract'
+import { t, type TranslationKey } from '../../../shared/i18n'
+import type { StarterKind } from '../../../shared/ai/contract'
 
 /**
  * The kind of list Ask was opened from, for its starters (docs/ai-assistant-v1.md section 5.7):
@@ -13,7 +14,27 @@ export function starterKind(pathname: string, inboxProjectId: number): StarterKi
   return 'other'
 }
 
-/** The starters for a list, exactly as the fixture writes them (one is sent as written). */
+/**
+ * The starters by kind, in the fixture's order (`ask.starters`). The catalog's English is the
+ * fixture's text (`starters.test.ts`); a reader of another language sees and sends the translation.
+ */
+export const STARTER_KEYS: Record<StarterKind, readonly TranslationKey[]> = {
+  today: ['ai.starters.today1', 'ai.starters.today2'],
+  upcoming: ['ai.starters.upcoming1', 'ai.starters.upcoming2'],
+  inbox: ['ai.starters.inbox1', 'ai.starters.inbox2'],
+  project: ['ai.starters.project1', 'ai.starters.project2'],
+  other: ['ai.starters.other1', 'ai.starters.other2'],
+}
+
+/** Pro's starters, in the fixture's order (`pro.starters`). */
+export const PRO_STARTER_KEYS: readonly TranslationKey[] = ['ai.starters.pro1', 'ai.starters.pro2', 'ai.starters.pro3']
+
+/** The starters for a list in the language shown; the one tapped is sent as it is shown (5.7). */
 export function startersFor(pathname: string, inboxProjectId: number): readonly string[] {
-  return ASK_STARTERS[starterKind(pathname, inboxProjectId)]
+  return STARTER_KEYS[starterKind(pathname, inboxProjectId)].map((key) => t(key))
+}
+
+/** Pro's starters in the language shown. */
+export function proStarters(): readonly string[] {
+  return PRO_STARTER_KEYS.map((key) => t(key))
 }

@@ -1,4 +1,5 @@
 import { promises as fsPromises } from 'fs'
+import { t } from '../shared/i18n'
 
 /**
  * Read a file the user picked for upload without blocking the main process and without reading
@@ -28,7 +29,7 @@ export async function loadFileForUpload(
   const readFile = deps.readFile ?? realFs.readFile
   try {
     const info = await stat(filePath)
-    if (!info.isFile()) return { ok: false, error: 'Only files can be attached, not folders' }
+    if (!info.isFile()) return { ok: false, error: t('system.files.notAFile') }
 
     const tooLarge = await deps.checkSize(info.size)
     if (tooLarge) return { ok: false, error: tooLarge }
@@ -41,6 +42,6 @@ export async function loadFileForUpload(
     }
     return { ok: true, buffer }
   } catch (err) {
-    return { ok: false, error: `Could not read the file: ${err instanceof Error ? err.message : String(err)}` }
+    return { ok: false, error: t('system.files.readFailedWhy', { reason: err instanceof Error ? err.message : String(err) }) }
   }
 }

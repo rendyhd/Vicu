@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { PersonRef } from '@/lib/vikunja-types'
@@ -14,7 +15,7 @@ export function useCurrentUser() {
     queryKey: ['current-user'],
     queryFn: async () => {
       const user = await api.getUser()
-      if (!user) throw new Error('Could not read the signed-in user')
+      if (!user) throw new Error(t('collab.couldNotReadUser'))
       return { id: user.id, username: user.username, name: user.name || null }
     },
     staleTime: CURRENT_USER_STALE_MS,

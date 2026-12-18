@@ -1,3 +1,4 @@
+import { assignedWords, commentCountWords } from '@/lib/rule-words'
 import { forwardRef, memo, useState, useRef, useEffect, useCallback, useImperativeHandle, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListChecks, Bell, Repeat, Paperclip, AlignLeft, ChevronRight, MessageSquare, Flag } from 'lucide-react'
@@ -75,7 +76,7 @@ import {
   taskDescendants,
 } from '@/lib/task-hierarchy'
 import { confirmTaskCompletion } from '@/lib/task-completion'
-import { assignedLabel, commentCountLabel, orderPeople } from '@/lib/collaboration'
+import { orderPeople } from '@/lib/collaboration'
 import { useCollabMe, useProjectAccess } from '@/hooks/use-project-access'
 import { useUIStore } from '@/stores/ui-store'
 import { useCommentsPaneStore } from '@/stores/comments-pane-store'
@@ -852,7 +853,7 @@ function TaskRowInner({
     <span className={cn('flex h-5 shrink-0 items-center', clusterOverTitle ? 'absolute bottom-0 right-0' : 'relative')}>
       <span ref={clusterRef} data-row-cluster className="ml-1.5 inline-flex h-5 shrink-0 items-center gap-2 empty:hidden">
         {assignees.length > 0 && (
-          <span role="img" aria-label={assignedLabel(assignees, me?.id)} className="inline-flex">
+          <span role="img" aria-label={assignedWords(assignees, me?.id)} className="inline-flex">
             <AvatarStack people={assignees} size={18} max={2} surface="page" />
           </span>
         )}
@@ -1103,7 +1104,7 @@ function TaskRowInner({
                       'flex min-h-6 shrink-0 items-center gap-1 rounded-control px-1 hover:bg-bg-hover hover:text-text',
                       unread && 'font-semibold text-accent-blue',
                     )}
-                    aria-label={commentCountLabel(commentCount, unread)}
+                    aria-label={commentCountWords(commentCount, unread)}
                   >
                     <span className="relative inline-flex">
                       <MessageSquare className="h-3 w-3" aria-hidden="true" />

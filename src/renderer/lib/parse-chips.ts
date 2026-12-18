@@ -1,8 +1,9 @@
+import { locationReminderWords } from './rule-words'
 import type { ParseResult, TokenType } from './task-parser'
 import { formatDateChip } from './date-utils'
 import { formatBlockRange, type DateFormat } from './date-display'
 import { getDateFormat } from './date-format'
-import { locationReminderLabel, type LocationTrigger } from '../../shared/synced-prefs'
+import type { LocationTrigger } from '../../shared/synced-prefs'
 import { t, type TranslationKey } from '../../shared/i18n'
 import type { RepeatPattern } from '../../shared/repeat-pattern'
 import { patternLabel } from './pattern-words'
@@ -41,7 +42,7 @@ export function recurrenceChipName({ interval, unit, pattern }: { interval: numb
 
 /** The word on a place chip: "Arrive: Home" or "Leave: Work", as the reminder chip says it. */
 export function placeChipName(trigger: LocationTrigger, placeName: string): string {
-  return locationReminderLabel(trigger, placeName)
+  return locationReminderWords(trigger, placeName)
 }
 
 /** A ParseResult as chips, in the order date, time block, priority, labels, project, repeat, place. */

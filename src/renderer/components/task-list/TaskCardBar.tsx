@@ -1,3 +1,4 @@
+import { assignChipWords, locationReminderWords, nameListText, priorityShortName } from '@/lib/rule-words'
 import { Fragment, useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Calendar, Bell, Repeat, Paperclip, ListChecks, FolderOpen, MoreHorizontal, Info, CopyPlus, CornerDownRight, CornerLeftUp, FileText, Trash2, Plus, MessageSquare } from 'lucide-react'
@@ -17,13 +18,12 @@ import { useProjects } from '@/hooks/use-projects'
 import { useLocationReminders } from '@/hooks/use-location-reminders'
 import { useDuplicateTasks } from '@/hooks/use-duplicate-tasks'
 import { useTemplateActions } from '@/hooks/use-task-templates'
-import { assignChipLabel, nameList, orderPeople } from '@/lib/collaboration'
+import { orderPeople } from '@/lib/collaboration'
 import type { ProjectAccess } from '@/hooks/use-project-access'
 import { commentsButtonId } from '@/stores/comments-pane-store'
 import type { PersonRef, Task, TaskReminder } from '@/lib/vikunja-types'
 import { patternOfTask } from '../../../shared/repeat-pattern'
 import { priorityMark } from '../../../shared/priority-mark-svg'
-import { locationReminderLabel } from '../../../shared/synced-prefs'
 import { PriorityMark } from '../shared/PriorityMark'
 import { Popover } from '../overlay/Popover'
 import { Tooltip } from '../overlay/Tooltip'
@@ -220,7 +220,7 @@ export function TaskCardBar({
   )
   // A location reminder alone reads as its place ("Arrive: Home"), as on the phone.
   const reminderText = placeReminder && reminderCount === 1
-    ? locationReminderLabel(placeReminder.trigger, placeReminder.placeName)
+    ? locationReminderWords(placeReminder.trigger, placeReminder.placeName)
     : t('composer.reminderCount', { count: reminderCount })
   const is = (p: OpenPopover) => active === p
   const shared = !!collab?.access.shared
@@ -265,9 +265,9 @@ export function TaskCardBar({
         />
       )}
 
-      <PropertyButton prop="priority" name={t('task.card.priority')} value={mark?.name.replace(' priority', '')} isSet={!!mark} open={is('priority')} haspopup="listbox" buttonRef={priorityRef} onClick={() => onToggle('priority')} unsetLabel={t('task.card.priority')}>
+      <PropertyButton prop="priority" name={t('task.card.priority')} value={mark ? priorityShortName(task.priority) : undefined} isSet={!!mark} open={is('priority')} haspopup="listbox" buttonRef={priorityRef} onClick={() => onToggle('priority')} unsetLabel={t('task.card.priority')}>
         <PriorityMark priority={task.priority} decorative />
-        <span>{mark?.name.replace(' priority', '')}</span>
+        <span>{priorityShortName(task.priority)}</span>
       </PropertyButton>
       {is('priority') && <PriorityPickerPopover anchorRef={priorityRef} currentPriority={task.priority} onPriorityChange={onPriorityChange} onClose={onClose} />}
 
@@ -336,8 +336,8 @@ export function TaskCardBar({
           prop="assign"
           name={t('task.card.assigned')}
           unsetName={t('task.card.assign')}
-          value={nameList(assignees, me?.id)}
-          tip={assignees.length > 0 ? assignChipLabel(assignees, me?.id) : t('task.card.assign')}
+          value={nameListText(assignees, me?.id)}
+          tip={assignees.length > 0 ? assignChipWords(assignees, me?.id) : t('task.card.assign')}
           isSet={assignees.length > 0}
           open={is('assign')}
           haspopup="listbox"
@@ -347,13 +347,13 @@ export function TaskCardBar({
           className={assignees.length > 0 ? 'gap-1.5 pl-1' : undefined}
           icon={<AvatarStack people={assignees} size={16} max={3} surface="card" />}
         >
-          <span className="max-w-[12rem] truncate">{nameList(assignees, me?.id)}</span>
+          <span className="max-w-[12rem] truncate">{nameListText(assignees, me?.id)}</span>
         </PropertyButton>
       )}
       {shared && !canAssign && assignees.length > 0 && (
-        <span data-prop="assign" aria-label={assignChipLabel(assignees, me?.id)} role="img" className={cn(BUTTON, 'gap-1.5 pl-1 border border-[var(--border-color)] text-text')}>
+        <span data-prop="assign" aria-label={assignChipWords(assignees, me?.id)} role="img" className={cn(BUTTON, 'gap-1.5 pl-1 border border-[var(--border-color)] text-text')}>
           <AvatarStack people={assignees} size={16} max={3} surface="card" />
-          <span className="max-w-[12rem] truncate">{nameList(assignees, me?.id)}</span>
+          <span className="max-w-[12rem] truncate">{nameListText(assignees, me?.id)}</span>
         </span>
       )}
       {is('assign') && collab && (

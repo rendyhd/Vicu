@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { t } from '../../shared/i18n'
 import { api } from '@/lib/api'
 import {
   createRoutineCarrier,
@@ -11,7 +12,7 @@ import {
   writeLostRoutineChanges,
   writeRoutineCarrier,
 } from '@/lib/routine-store'
-import { SHARE_ROUTINE_OFFLINE, hiddenForMe, sharedRoutinesIn } from '@/lib/routine-sharing'
+import { shareRoutineOffline, hiddenForMe, sharedRoutinesIn } from '@/lib/routine-sharing'
 import { useCurrentUser } from './use-current-user'
 import { useSyncedPrefs } from './use-synced-prefs'
 import type { Project, Task } from '@/lib/vikunja-types'
@@ -44,9 +45,9 @@ import {
 export type RoutineDraft = Pick<RoutineDefinition, 'name' | 'iconName' | 'color' | 'schedule' | 'slots'>
 
 function checkDraft(draft: RoutineDraft) {
-  if (!draft.name.trim()) throw new Error('Give this routine a name')
-  if (draft.slots.length === 0) throw new Error('Add at least one time')
-  if (draft.slots.length > MAX_ROUTINE_TIMES) throw new Error(`A routine has at most ${MAX_ROUTINE_TIMES} times`)
+  if (!draft.name.trim()) throw new Error(t('routines.errors.needName'))
+  if (draft.slots.length === 0) throw new Error(t('routines.errors.needTime'))
+  if (draft.slots.length > MAX_ROUTINE_TIMES) throw new Error(t('routines.errors.tooManyTimes', { count: MAX_ROUTINE_TIMES }))
 }
 
 function draftSlots(draft: RoutineDraft): RoutineSlot[] {
@@ -191,8 +192,8 @@ export function useRoutines({ enabled = true }: { enabled?: boolean } = {}) {
       const { shareProjectId, ...fields } = draft
       draft = fields
       const config = await api.getConfig()
-      if (!config?.inbox_project_id) throw new Error('Choose an inbox project before creating routines')
-      if (shareProjectId !== undefined && !navigator.onLine) throw new Error(SHARE_ROUTINE_OFFLINE)
+      if (!config?.inbox_project_id) throw new Error(t('routines.errors.needInbox'))
+      if (shareProjectId !== undefined && !navigator.onLine) throw new Error(shareRoutineOffline())
       checkDraft(draft)
       const now = new Date().toISOString()
       const definition: RoutineDefinition = {
@@ -293,7 +294,7 @@ export function useRoutines({ enabled = true }: { enabled?: boolean } = {}) {
   // is refused offline rather than half done.
   const shareMutation = useMutation({
     mutationFn: async ({ carrier, projectId }: { carrier: RoutineCarrier<Task>; projectId: number }) => {
-      if (!navigator.onLine) throw new Error(SHARE_ROUTINE_OFFLINE)
+      if (!navigator.onLine) throw new Error(shareRoutineOffline())
       return shareRoutine(api, carrier, projectId, deviceId())
     },
     onSettled: settle,
@@ -301,9 +302,9 @@ export function useRoutines({ enabled = true }: { enabled?: boolean } = {}) {
 
   const stopSharingMutation = useMutation({
     mutationFn: async (carrier: RoutineCarrier<Task>) => {
-      if (!navigator.onLine) throw new Error(SHARE_ROUTINE_OFFLINE)
+      if (!navigator.onLine) throw new Error(shareRoutineOffline())
       const config = await api.getConfig()
-      if (!config?.inbox_project_id) throw new Error('Choose an inbox project before you stop sharing a routine')
+      if (!config?.inbox_project_id) throw new Error(t('routines.errors.needInboxToStopSharing'))
       return stopSharingRoutine(api, carrier, config.inbox_project_id, deviceId())
     },
     onSettled: settle,

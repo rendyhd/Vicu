@@ -1,25 +1,26 @@
-import { NOT_API_RESPONSE_MESSAGE, isNotApiErrorAnswer, notApiErrorMessage } from '../shared/error-classify'
+import { NOT_API_RESPONSE_MESSAGE, TOKEN_INVALID_MESSAGE, TOKEN_PERMISSIONS_MESSAGE, isNotApiErrorAnswer, notApiErrorMessage } from '../shared/error-classify'
 import type { ApiError, ApiResult } from './api-result'
-import { t, type TranslationKey } from '../shared/i18n'
+import { t } from '../shared/i18n'
 
 // How an HTTP answer of the Vikunja server reads as an `ApiResult`. Pure, so the Electron
 // transport (host/http.ts) and the browser one (src/web/host/http.ts) read answers the same way.
 
 // Friendly error overrides for known unhelpful server messages
-const FRIENDLY_ERROR_OVERRIDES: { pattern: RegExp; message: TranslationKey }[] = [
+// English on purpose: isAuthError tells an auth problem by these words (shown through error-words.ts).
+const FRIENDLY_ERROR_OVERRIDES: { pattern: RegExp; message: string }[] = [
   {
     pattern: /missing,?\s*malformed,?\s*expired\s*or\s*otherwise\s*invalid\s*token/i,
-    message: 'system.api.tokenInvalid',
+    message: TOKEN_INVALID_MESSAGE,
   },
   {
     pattern: /token.*(?:lacks?|insufficient|no)\s*permission/i,
-    message: 'system.api.tokenPermissions',
+    message: TOKEN_PERMISSIONS_MESSAGE,
   },
 ]
 
 function getFriendlyError(serverMessage: string): string | null {
   for (const { pattern, message } of FRIENDLY_ERROR_OVERRIDES) {
-    if (pattern.test(serverMessage)) return t(message)
+    if (pattern.test(serverMessage)) return message
   }
   return null
 }
@@ -46,15 +47,17 @@ export function describeHttpError(statusCode: number, responseBody: string): str
 
   switch (statusCode) {
     case 401:
+      // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
       return 'API token is invalid or expired. Check Settings or generate a new token in Vikunja.'
     case 403:
+      // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
       return 'API token lacks permission. Ensure your token has read/write access to tasks and projects.'
     case 404:
-      return 'Not found — the task or project may have been deleted.'
+      return t('system.api.notFound')
     default:
       if (serverMessage) return serverMessage
-      if (statusCode >= 500) return 'Server error — Vikunja may be experiencing issues.'
-      return `HTTP ${statusCode}`
+      if (statusCode >= 500) return t('system.api.serverError')
+      return `HTTP ${statusCode}` // i18n-ignore: an HTTP status, the same in every language
   }
 }
 
@@ -62,11 +65,11 @@ export function validateHttpUrl(url: string): { valid: true; parsed: URL } | { v
   try {
     const parsed = new URL(url)
     if (!['http:', 'https:'].includes(parsed.protocol)) {
-      return { valid: false, error: 'Only HTTP(S) URLs are supported' }
+      return { valid: false, error: t('system.api.onlyHttpUrls') }
     }
     return { valid: true, parsed }
   } catch {
-    return { valid: false, error: 'Invalid URL' }
+    return { valid: false, error: t('system.api.invalidUrl') }
   }
 }
 

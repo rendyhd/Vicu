@@ -35,6 +35,7 @@ function parseMeta(value: unknown): { title?: string } {
 
 function parseIds(value: unknown): string[] | undefined {
   if (value === undefined || value === null) return undefined
+  // i18n-ignore: an argument check the app's own UI cannot trigger
   if (!Array.isArray(value)) throw new Error('Expected a list of action ids')
   return value.filter((v): v is string => typeof v === 'string')
 }
@@ -52,6 +53,7 @@ export function registerOfflineQueueIpc(): void {
 
   handleTrusted('offline-queue:enqueue-update', (_event, taskRef: unknown, patch: unknown, meta?: unknown) =>
     run<OfflineEnqueueResult>(() => {
+      // i18n-ignore: an argument check the app's own UI cannot trigger
       if (!isTaskRef(taskRef) || !isPlainObject(patch)) throw new Error('Invalid update')
       return getOfflineQueue().enqueueUpdate(taskRef, patch, parseMeta(meta))
     })
@@ -59,6 +61,7 @@ export function registerOfflineQueueIpc(): void {
 
   handleTrusted('offline-queue:enqueue-complete', (_event, taskRef: unknown, done: unknown, meta?: unknown) =>
     run<OfflineEnqueueResult>(() => {
+      // i18n-ignore: an argument check the app's own UI cannot trigger
       if (!isTaskRef(taskRef) || typeof done !== 'boolean') throw new Error('Invalid completion')
       return getOfflineQueue().enqueueComplete(taskRef, done, parseMeta(meta))
     })
@@ -66,6 +69,7 @@ export function registerOfflineQueueIpc(): void {
 
   handleTrusted('offline-queue:enqueue-delete', (_event, taskRef: unknown, meta?: unknown) =>
     run<OfflineEnqueueResult>(() => {
+      // i18n-ignore: an argument check the app's own UI cannot trigger
       if (!isTaskRef(taskRef)) throw new Error('Invalid delete')
       return getOfflineQueue().enqueueDelete(taskRef, parseMeta(meta))
     })
@@ -74,6 +78,7 @@ export function registerOfflineQueueIpc(): void {
   handleTrusted('offline-queue:enqueue-create', (_event, input: unknown) =>
     run<OfflineCreateResult>(() => {
       if (!isPlainObject(input) || typeof input.projectId !== 'number' || !isPlainObject(input.fields)) {
+        // i18n-ignore: an argument check the app's own UI cannot trigger
         throw new Error('Invalid create')
       }
       const create: OfflineCreateInput = {
@@ -90,6 +95,7 @@ export function registerOfflineQueueIpc(): void {
   handleTrusted('offline-queue:enqueue-add-label', (_event, taskRef: unknown, label: unknown, meta?: unknown) =>
     run<OfflineEnqueueResult>(() => {
       const [ref] = parseQueuedLabels([label])
+      // i18n-ignore: an argument check the app's own UI cannot trigger
       if (!isTaskRef(taskRef) || !ref) throw new Error('Invalid label')
       return getOfflineQueue().enqueueAddLabel(taskRef, ref, parseMeta(meta))
     })
@@ -97,6 +103,7 @@ export function registerOfflineQueueIpc(): void {
 
   handleTrusted('offline-queue:enqueue-remove-label', (_event, taskRef: unknown, labelId: unknown, meta?: unknown) =>
     run<OfflineEnqueueResult>(() => {
+      // i18n-ignore: an argument check the app's own UI cannot trigger
       if (!isTaskRef(taskRef) || typeof labelId !== 'number') throw new Error('Invalid label')
       return getOfflineQueue().enqueueRemoveLabel(taskRef, labelId, parseMeta(meta))
     })
@@ -104,6 +111,7 @@ export function registerOfflineQueueIpc(): void {
 
   handleTrusted('offline-queue:cancel-change', (_event, taskRef: unknown, keys: unknown) =>
     run<boolean>(() => {
+      // i18n-ignore: an argument check the app's own UI cannot trigger
       if (!isTaskRef(taskRef) || !Array.isArray(keys)) throw new Error('Invalid cancel')
       return getOfflineQueue().cancelChange(taskRef, keys.filter((k): k is string => typeof k === 'string'))
     })

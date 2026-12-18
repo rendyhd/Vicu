@@ -1,4 +1,5 @@
 import { osPlatform } from '@host/env'
+import { t } from '../shared/i18n'
 // Safety helpers for task attachments that come from the Vikunja server (D-IPC-2).
 // Any collaborator on a shared project can upload a file, and the temp copy we
 // write is marked as downloaded (attachment-origin.ts), but that mark is best effort, so
@@ -112,5 +113,5 @@ export function parseContentLength(header: string | string[] | undefined): numbe
 
 /** Message shown when a download is rejected for exceeding the size cap. */
 export function describeDownloadLimit(maxBytes: number = MAX_BINARY_DOWNLOAD_BYTES): string {
-  return `File is too large to download (limit ${Math.round(maxBytes / (1024 * 1024))} MB)`
+  return t('system.files.downloadTooLarge', { limit: Math.round(maxBytes / (1024 * 1024)) })
 }

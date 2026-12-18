@@ -14,6 +14,7 @@ import type {
 } from '../../shared/voice-types'
 import { parseHelperLine } from './helper-protocol'
 import { runHelperSession, type VoiceSessionHandle } from './helper-session'
+import { t } from '../../shared/i18n'
 
 // Voice input for the main window (docs/voice-input.md): one listening session at a time, run by
 // a platform speech helper and streamed to the window that started it as `voice:event`.
@@ -54,9 +55,9 @@ function helperCommand(extra: string[] = []): HelperCommand | null {
   return null
 }
 
-const UNSUPPORTED_REASON = 'Voice input is not available on this system.'
-const MISSING_HELPER_REASON = 'Voice input is not part of this build of Vicu.'
-export const MIC_DENIED_REASON = 'Vicu may not use the microphone. Allow it in System Settings, Privacy & Security, Microphone.'
+const unsupportedReason = (): string => t('system.voice.unsupported')
+const missingHelperReason = (): string => t('system.voice.missingHelper')
+export const micDeniedReason = (): string => t('system.voice.micDenied')
 
 let availabilityCache: { at: number; value: VoiceAvailability } | null = null
 const AVAILABILITY_TTL_MS = 60_000
@@ -69,9 +70,9 @@ function runCheck(command: HelperCommand): Promise<VoiceAvailability> {
         if (message?.kind === 'check') {
           const { check } = message
           if (!check.available) {
-            resolve({ available: false, engine: command.engine, onDevice: false, reason: 'Speech recognition is not available for your language on this computer.' })
+            resolve({ available: false, engine: command.engine, onDevice: false, reason: t('system.voice.noLanguage') })
           } else if (check.authorization === 'denied' || check.authorization === 'restricted') {
-            resolve({ available: false, engine: command.engine, onDevice: check.onDevice, reason: 'Vicu may not use speech recognition. Allow it in System Settings, Privacy & Security, Speech Recognition.' })
+            resolve({ available: false, engine: command.engine, onDevice: check.onDevice, reason: t('system.voice.speechDenied') })
           } else {
             resolve({ available: true, engine: command.engine, onDevice: check.onDevice })
           }
@@ -82,22 +83,22 @@ function runCheck(command: HelperCommand): Promise<VoiceAvailability> {
           return
         }
       }
-      resolve({ available: false, engine: command.engine, onDevice: false, reason: UNSUPPORTED_REASON })
+      resolve({ available: false, engine: command.engine, onDevice: false, reason: unsupportedReason() })
     })
   })
 }
 
 export async function getVoiceAvailability(force = false): Promise<VoiceAvailability> {
-  if (isLinux) return { available: false, engine: 'none', onDevice: false, reason: UNSUPPORTED_REASON }
+  if (isLinux) return { available: false, engine: 'none', onDevice: false, reason: unsupportedReason() }
   if (!force && availabilityCache && Date.now() - availabilityCache.at < AVAILABILITY_TTL_MS) return availabilityCache.value
   const command = helperCommand(['--check'])
   let value: VoiceAvailability
   if (!command) {
-    value = { available: false, engine: 'none', onDevice: false, reason: isMac || isWindows ? MISSING_HELPER_REASON : UNSUPPORTED_REASON }
+    value = { available: false, engine: 'none', onDevice: false, reason: isMac || isWindows ? missingHelperReason() : unsupportedReason() }
   } else {
     value = await runCheck(command)
     if (value.available && isMac && systemPreferences.getMediaAccessStatus('microphone') === 'denied') {
-      value = { ...value, available: false, reason: MIC_DENIED_REASON }
+      value = { ...value, available: false, reason: micDeniedReason() }
     }
   }
   availabilityCache = { at: Date.now(), value }
@@ -136,14 +137,14 @@ async function startSession(sender: WebContents, locale: string | undefined): Pr
   if (active) {
     // A session the window lost track of (a reload) is replaced; one it still runs is not.
     if (active.sender !== sender && !active.sender.isDestroyed()) {
-      return { success: false, code: 'busy', error: 'Voice input is in use in another window.' }
+      return { success: false, code: 'busy', error: t('system.voice.busy') }
     }
     active.handle?.cancel()
     active = null
   }
   // No --check first (PowerShell alone takes a second to start): the helper reports its own problems.
   if (isLinux || !helperCommand()) {
-    return { success: false, code: 'unsupported', error: isLinux ? UNSUPPORTED_REASON : MISSING_HELPER_REASON }
+    return { success: false, code: 'unsupported', error: isLinux ? unsupportedReason() : missingHelperReason() }
   }
   const session: ActiveSession = { id: nextSessionId++, sender, handle: null, stopRequested: false }
   active = session
@@ -151,14 +152,14 @@ async function startSession(sender: WebContents, locale: string | undefined): Pr
   const micProblem = await ensureMicrophone()
   if (micProblem) {
     if (active === session) active = null
-    return { success: false, code: micProblem, error: MIC_DENIED_REASON }
+    return { success: false, code: micProblem, error: micDeniedReason() }
   }
-  if (active !== session) return { success: false, code: 'failed', error: 'Voice input was cancelled.' }
+  if (active !== session) return { success: false, code: 'failed', error: t('system.voice.cancelled') }
 
   const command = helperCommand(locale && isWindows ? ['-Locale', locale] : [])
   if (!command) {
     active = null
-    return { success: false, code: 'unsupported', error: MISSING_HELPER_REASON }
+    return { success: false, code: 'unsupported', error: missingHelperReason() }
   }
   const child = spawn(command.command, command.args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
   session.handle = runHelperSession(child, (event) => {

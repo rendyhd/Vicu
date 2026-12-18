@@ -1,9 +1,10 @@
+import { t } from '../../shared/i18n'
 import { api } from './api'
 import { can } from './capabilities'
 import { isQueueableFailure, maybeCreatedMessage } from './error-classify'
 import { ApiError, apiError } from './mutation-errors'
 import { isTempTaskId, pendingTaskFromCreate } from './pending-cache'
-import { NOTES_MERGED_MESSAGE } from './notes-merged'
+import { notesMergedMessage } from './notes-merged'
 import { toast } from '@/stores/toast-store'
 import type { TaskPatch } from './merge-patches'
 import type { CreateTaskPayload, Label, Task } from './vikunja-types'
@@ -32,11 +33,11 @@ async function queueChange<T>(enqueue: () => Promise<OfflineQueueResult<T>>, ori
   try {
     result = await enqueue()
   } catch (err) {
-    throw new ApiError(`Could not save offline: ${err instanceof Error ? err.message : String(err)}`)
+    throw new ApiError(t('sync.queue.couldNotSaveOffline', { error: err instanceof Error ? err.message : String(err) }))
   }
   if (!result.success) {
     // Keep the status the server gave, so the toast still describes the original problem.
-    throw new ApiError(`Could not save offline: ${result.error}`, original?.statusCode)
+    throw new ApiError(t('sync.queue.couldNotSaveOffline', { error: result.error }), original?.statusCode)
   }
   return result.data
 }
@@ -72,7 +73,7 @@ export interface PatchOutcome {
 
 /** Tell the user that a notes edit kept another device's change too. */
 export function sayNotesMerged(): void {
-  toast.info(NOTES_MERGED_MESSAGE)
+  toast.info(notesMergedMessage())
 }
 
 /** Send a minimal task patch, or queue it. */

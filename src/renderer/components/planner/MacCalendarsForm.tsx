@@ -1,3 +1,4 @@
+import { calendarProblemText } from '@/lib/calendar-words'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -100,7 +101,7 @@ export function MacCalendarsForm({ onDone, onCancel }: { onDone: () => void; onC
           <Checkbox checked={busyOnly} onChange={(e) => setBusyOnly(e.target.checked)} />
           <span className="text-meta text-text">{t('calendars.feeds.busyOnly')}</span>
         </label>
-        {save.error && <p role="alert" className="text-caption text-status-overdue">{(save.error as Error).message}</p>}
+        {save.error && <p role="alert" className="text-caption text-status-overdue">{calendarProblemText((save.error as Error).message)}</p>}
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
           <Button variant="primary" type="submit" disabled={shown.size === 0 || save.isPending} data-eventkit-save>
@@ -123,7 +124,7 @@ export function MacCalendarsForm({ onDone, onCancel }: { onDone: () => void; onC
       {!view?.added && view?.access === 'not-determined' && (
         <p className="text-caption text-text-secondary">{t('calendars.mac.asksOnce')}</p>
       )}
-      {problem && <p role="alert" className="text-caption text-status-overdue" data-eventkit-error>{problem}</p>}
+      {problem && <p role="alert" className="text-caption text-status-overdue" data-eventkit-error>{calendarProblemText(problem)}</p>}
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
         {refused && !view?.added ? (

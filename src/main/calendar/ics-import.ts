@@ -20,6 +20,7 @@ import {
 } from '../../shared/ics-import'
 import { daysBetween, type PlanEvent } from '../../shared/plan-events'
 import { parseIcs } from './ics'
+import { t } from '../../shared/i18n'
 
 /** Occurrences looked at per series at most, so a broken rule cannot hang the main process. */
 const MAX_OCCURRENCES = 20_000
@@ -147,19 +148,19 @@ export function importIcsText(text: string, options: ImportOptions): PlanEvent[]
 
 /** Read a calendar file into its preview; a sentence when it cannot be imported. */
 export function importPreview(text: string, fileName: string, importDay: LocalDate): { success: true; data: IcsImportPreview } | { success: false; error: string } {
-  if (!/BEGIN:VCALENDAR/i.test(text)) return { success: false, error: 'That file is not a calendar file (no BEGIN:VCALENDAR).' }
+  if (!/BEGIN:VCALENDAR/i.test(text)) return { success: false, error: t('system.calendar.import.notCalendar') }
   let events
   let busyOnly
   try {
     events = importIcsText(text, { importDay, busyOnly: false })
     busyOnly = importIcsText(text, { importDay, busyOnly: true })
   } catch {
-    return { success: false, error: 'The file could not be read as a calendar.' }
+    return { success: false, error: t('system.calendar.import.unreadable') }
   }
   if (events.length > MAX_IMPORT_EVENTS) {
     return {
       success: false,
-      error: `This file makes ${events.length} Events, more than the ${MAX_IMPORT_EVENTS} Vicu imports at once. Export a shorter range and try again.`,
+      error: t('system.calendar.import.tooMany', { count: events.length, limit: MAX_IMPORT_EVENTS }),
     }
   }
   return { success: true, data: { fileName, importDay, events, busyOnly } }

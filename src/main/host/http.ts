@@ -8,6 +8,7 @@ import { buildMultipartBody } from '../multipart'
 import { vikunjaUserAgent } from '../user-agent'
 import { createIdleTimeout } from '../idle-timeout'
 import { uploadTimeoutMs } from '../upload-limits'
+import { t } from '../../shared/i18n'
 
 // The Electron transport of the Vikunja client (`@host/http`): Chromium's network stack through
 // `net.request`, so the system proxy and certificates apply. The web build swaps this module for
@@ -56,6 +57,7 @@ export function request<T>(
     // `isRetriableError` looks for.
     const idle = createIdleTimeout(REQUEST_IDLE_TIMEOUT, () => {
       try { req?.abort() } catch { /* ignore */ }
+      // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
       resolve({ success: false, error: `Request timed out (no answer for ${REQUEST_IDLE_TIMEOUT / 1000}s)` })
     })
 
@@ -75,6 +77,7 @@ export function request<T>(
       // says the server got the request, so it is not a connection error (`answerCutOffMessage`).
       const fail = (err: Error): void => {
         idle.clear()
+        // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
         const message = err.message || 'Network error'
         resolve({ success: false, error: answered ? answerCutOffMessage(message) : message })
       }
@@ -113,7 +116,7 @@ export function request<T>(
       req.end()
     } catch (err: unknown) {
       idle.clear()
-      const message = err instanceof Error ? err.message : 'Request failed'
+      const message = err instanceof Error ? err.message : t('system.http.requestFailed')
       resolve({ success: false, error: message })
     }
   })
@@ -138,6 +141,7 @@ export function requestMultipart<T>(
     const uploadTimeout = uploadTimeoutMs(fileBuffer.length)
     const timeout = setTimeout(() => {
       try { req?.abort() } catch { /* ignore */ }
+      // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
       resolve({ success: false, error: `Upload timed out (${Math.round(uploadTimeout / 1000)}s)` })
     }, uploadTimeout)
 
@@ -162,7 +166,7 @@ export function requestMultipart<T>(
       const fail = (err: Error): void => {
         clearTimeout(timeout)
         console.error(`[upload] Network error for ${method} ${url}:`, err.message)
-        const message = err.message || 'Upload failed'
+        const message = err.message || t('system.http.uploadFailed')
         resolve({ success: false, error: answered ? answerCutOffMessage(message) : message })
       }
 
@@ -193,7 +197,7 @@ export function requestMultipart<T>(
       req.end(body)
     } catch (err: unknown) {
       clearTimeout(timeout)
-      const message = err instanceof Error ? err.message : 'Upload failed'
+      const message = err instanceof Error ? err.message : t('system.http.uploadFailed')
       resolve({ success: false, error: message })
     }
   })
@@ -213,6 +217,7 @@ export function requestBinary(
     // Restarted by every sign of life (response headers, each chunk), so only a stalled transfer times out.
     const idle = createIdleTimeout(DOWNLOAD_IDLE_TIMEOUT, () => {
       try { req?.abort() } catch { /* ignore */ }
+      // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
       resolve({ success: false, error: `Download timed out (no data for ${DOWNLOAD_IDLE_TIMEOUT / 1000}s)` })
     })
 
@@ -239,7 +244,7 @@ export function requestBinary(
       // needs no message of its own.
       const fail = (err: Error): void => {
         idle.clear()
-        resolve({ success: false, error: err.message || 'Download failed' })
+        resolve({ success: false, error: err.message || t('system.http.downloadFailed') })
       }
 
       req.on('response', (response) => {
@@ -282,7 +287,7 @@ export function requestBinary(
       req.end()
     } catch (err: unknown) {
       idle.clear()
-      const message = err instanceof Error ? err.message : 'Download failed'
+      const message = err instanceof Error ? err.message : t('system.http.downloadFailed')
       resolve({ success: false, error: message })
     }
   })

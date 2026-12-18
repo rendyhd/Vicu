@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n'
 import type { VoiceRecognizer, RecognizerHandlers } from '../voice/recognizer'
 import type { VoiceErrorCode } from '../../../shared/voice-types'
 import type { SpeechEventEnvelope, SpeechStartOptions, SpeechStatus } from '../../../shared/ai/types'
@@ -73,7 +74,7 @@ export function createLocalRecognizer(bridge: LocalSpeechBridge, options: LocalR
       const status = await bridge.status()
       return status.engine && status.activeModelId
         ? { available: true, engine: 'local-speech', onDevice: true }
-        : { available: false, engine: 'local-speech', onDevice: true, reason: 'No speech model is downloaded.' }
+        : { available: false, engine: 'local-speech', onDevice: true, reason: t('voice.errors.noSpeechModel') }
     },
     start: async (next, startOptions) => {
       ensureSubscribed()
@@ -109,8 +110,8 @@ export function createLocalRecognizer(bridge: LocalSpeechBridge, options: LocalR
         finish()
         void bridge.cancel(id)
         next.onError('audio', err instanceof Error && err.name === 'NotAllowedError'
-          ? 'Vicu may not use the microphone.'
-          : 'The microphone could not be opened.')
+          ? t('voice.errors.micDenied')
+          : t('voice.errors.micOpen'))
         return false
       }
       if (stopRequested) await stopNow()

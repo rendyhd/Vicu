@@ -17,6 +17,7 @@ import {
   type AssistantMessage,
   type ChatRequest,
 } from './wire'
+import { t } from '../../shared/i18n'
 
 export class AiFailure extends Error {
   constructor(readonly kind: AiErrorKind, message: string, readonly status?: number) {
@@ -67,14 +68,14 @@ function errorMessage(body: string, status: number): string {
   }
   const text = body.trim()
   if (text && text.length < 300 && !text.startsWith('<')) return text
-  return `The provider answered ${status}.`
+  return t('system.ai.providerAnswered', { status })
 }
 
 function toFailure(err: unknown): AiFailure {
   if (err instanceof AiFailure) return err
   if (err instanceof TransportError) return new AiFailure(err.kind === 'cancelled' ? 'cancelled' : err.kind, err.message)
   if (err instanceof ProviderAnswerError) return new AiFailure(err.kind, err.message)
-  return new AiFailure('network', err instanceof Error ? err.message : 'The request failed.')
+  return new AiFailure('network', err instanceof Error ? err.message : t('system.ai.requestFailed'))
 }
 
 export interface RunChatOptions {
@@ -148,7 +149,7 @@ export async function runChat(
       throw toFailure(err)
     }
   }
-  throw new AiFailure('bad_request', 'The provider refused the request.')
+  throw new AiFailure('bad_request', t('system.ai.providerRefused'))
 }
 
 /** The models the provider lists at `<address>/models` (anthropic-messages pages with `after_id`). */
@@ -184,7 +185,7 @@ export async function listModels(connection: ProviderConnection, transport: Tran
     try {
       parsed = JSON.parse(text)
     } catch {
-      throw new AiFailure('bad_answer', 'The model list could not be read.')
+      throw new AiFailure('bad_answer', t('system.ai.modelListUnreadable'))
     }
     const object = parsed as { data?: unknown; models?: unknown; has_more?: unknown; last_id?: unknown }
     const list = Array.isArray(object.data) ? object.data : Array.isArray(object.models) ? object.models : Array.isArray(parsed) ? parsed : []

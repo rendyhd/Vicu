@@ -14,6 +14,7 @@
  */
 import { promptModeSystem, type JsonSchema, type StructuredMode, type WireProtocol } from '../../shared/ai/contract'
 import type { ChatMessage, ToolCall, ToolSpec } from '../../shared/ai/types'
+import { t } from '../../shared/i18n'
 
 export interface ChatRequest {
   model: string
@@ -87,6 +88,7 @@ export function providerErrorText(error: unknown): string {
     if (typeof object.message === 'string' && object.message.trim()) return object.message
     if (object.error !== undefined) return providerErrorText(object.error)
   }
+  // i18n-ignore: compared in ai/client.ts and replaced before it is shown
   return 'The provider reported an error.'
 }
 
@@ -192,11 +194,11 @@ export const openAiChat: WireProtocolImpl = {
       },
       onWhole(body) {
         const o = asObject(parseJson(body))
-        if (!o) throw new ProviderAnswerError('bad_answer', 'The answer could not be read.')
+        if (!o) throw new ProviderAnswerError('bad_answer', t('system.ai.answerUnreadable'))
         return readChoice(o, true)
       },
       finish() {
-        if (stopReason === 'content_filter') throw new ProviderAnswerError('refused', 'The model declined to answer.')
+        if (stopReason === 'content_filter') throw new ProviderAnswerError('refused', t('system.ai.declined'))
         const toolCalls: ToolCall[] = []
         for (const [index, call] of [...calls.entries()].sort((a, b) => a[0] - b[0])) {
           if (call.name === '') continue
@@ -334,7 +336,7 @@ export const anthropicMessages: WireProtocolImpl = {
       },
       onWhole(body) {
         const o = asObject(parseJson(body))
-        if (!o) throw new ProviderAnswerError('bad_answer', 'The answer could not be read.')
+        if (!o) throw new ProviderAnswerError('bad_answer', t('system.ai.answerUnreadable'))
         if (o.type === 'error') throw new ProviderAnswerError('server', providerErrorText(o.error ?? o))
         stopReason = typeof o.stop_reason === 'string' ? o.stop_reason : null
         let added = ''
@@ -348,7 +350,7 @@ export const anthropicMessages: WireProtocolImpl = {
         return added || null
       },
       finish() {
-        if (stopReason === 'refusal') throw new ProviderAnswerError('refused', 'The model declined to answer.')
+        if (stopReason === 'refusal') throw new ProviderAnswerError('refused', t('system.ai.declined'))
         let text = ''
         const toolCalls: ToolCall[] = []
         const raw: unknown[] = []

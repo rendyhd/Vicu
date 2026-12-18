@@ -16,6 +16,7 @@
 import type { CalendarHttp } from '../http'
 import type { ProviderEndpoints } from '../oauth'
 import { checkCount, getJson, oauthAccountSource, type AccountEvent, type FoundCalendar } from './oauth-account'
+import { t } from '../../../shared/i18n'
 
 const PAGE = 2500
 const LIST_FIELDS = 'items(id,summary,summaryOverride,primary,selected,hidden,deleted),nextPageToken'
@@ -100,7 +101,7 @@ export const googleSource = oauthAccountSource({
           const named = String(item.summaryOverride || item.summary || '')
           found.push({
             providerId: item.id,
-            name: !named || named === item.id || named.includes('@') ? 'Calendar' : named,
+            name: !named || named === item.id || named.includes('@') ? t('system.calendar.names.calendar') : named,
             primary: item.primary === true,
             suggested: item.primary === true || (item.selected === true && item.hidden !== true),
           })
@@ -142,7 +143,7 @@ export const googleSource = oauthAccountSource({
 
   identify(_tokens, calendars) {
     const primary = calendars.find((calendar) => calendar.primary)
-    const email = primary?.providerId ?? 'Google account'
+    const email = primary?.providerId ?? t('system.calendar.names.google')
     return { id: email, email }
   },
 })

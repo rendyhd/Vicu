@@ -147,7 +147,9 @@ export function useProjectCategoryActions() {
       const writes = planAssignProject(values, project.id, categoryId)
       if (Object.keys(writes).length === 0 || !(await write(writes))) return
       const to = nameOf(valuesOf(qc), categoryId)
-      const message = to ? `Moved “${project.title}” to ${to}` : `Moved “${project.title}” out of ${from ?? 'its category'}`
+      const message = to
+        ? t('projects.categoryActions.movedTo', { title: project.title, category: to })
+        : t('projects.categoryActions.movedOut', { title: project.title, category: from ?? t('projects.categoryActions.itsCategory') })
       toast.success(message)
       announce(message)
     },
@@ -161,7 +163,7 @@ export function useProjectCategoryActions() {
       const id = newCategoryId()
       const writes = { ...planNewCategory(values, id, name), ...planAssignProject(values, project.id, id) }
       if (!(await write(writes))) return
-      const message = `Moved “${project.title}” to ${name.trim()}`
+      const message = t('projects.categoryActions.movedTo', { title: project.title, category: name.trim() })
       toast.success(message)
       announce(message)
     },

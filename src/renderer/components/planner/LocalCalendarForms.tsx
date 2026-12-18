@@ -1,3 +1,4 @@
+import { calendarProblemText } from '@/lib/calendar-words'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -146,7 +147,7 @@ export function OutlookForm({ onDone, onCancel }: { onDone: () => void; onCancel
       </div>
       {view?.added && <p className="text-caption text-text-secondary">{t('calendars.local.outlookAdded')}</p>}
       {view?.problem && !view.added && !discover.error && (
-        <p className="text-caption text-status-overdue" data-calendar-outlook-problem>{view.problem}</p>
+        <p className="text-caption text-status-overdue" data-calendar-outlook-problem>{calendarProblemText(view.problem)}</p>
       )}
       {!missing && !view?.added && (
         <label className="flex cursor-pointer items-start gap-2">
@@ -154,7 +155,7 @@ export function OutlookForm({ onDone, onCancel }: { onDone: () => void; onCancel
           <span className="text-meta text-text">{t('calendars.local.mine')}</span>
         </label>
       )}
-      {discover.error && <p role="alert" className="text-caption text-status-overdue" data-calendar-outlook-error>{(discover.error as Error).message}</p>}
+      {discover.error && <p role="alert" className="text-caption text-status-overdue" data-calendar-outlook-error>{calendarProblemText((discover.error as Error).message)}</p>}
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="secondary" onClick={onCancel}>{t('calendars.add.cancel')}</Button>
         <Button variant="primary" type="submit" disabled={!canContinue} data-calendar-outlook-continue>

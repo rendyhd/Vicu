@@ -22,7 +22,9 @@
     "hide": "Hide sidebar",
     "showShortcut": "Show sidebar ({{shortcut}})",
     "hideShortcut": "Hide sidebar ({{shortcut}})",
-    "palette": "Show or hide the sidebar"
+    "palette": "Show or hide the sidebar",
+    "sharedWith": "Shared with {{names}}",
+    "shared": "Shared"
   },
   "completion": {
     "toast_one": "Completed",
@@ -496,14 +498,22 @@
         "resume": "Resume",
         "download": "Download",
         "language": "Language",
-        "parakeet": "Parakeet models detect the language themselves."
+        "parakeet": "Parakeet models detect the language themselves.",
+        "higherPrecision": "{{model}} (higher precision)"
       },
       "privacy": {
         "deleted": "Conversations deleted",
         "title": "Privacy",
         "text": "Conversations (the last five) and transcripts kept after a failed request stay on this computer and are deleted when you sign out. The assistant’s settings and key stay with this computer.",
         "delete": "Delete conversations"
-      }
+      },
+      "needs": {
+        "dictationStructured": "Smart dictation needs a model that can give a structured answer. Choose another model.",
+        "askStructured": "Ask needs a model that can give a structured answer. Choose another model.",
+        "askTools": "Ask needs a model that can call tools. Choose another model."
+      },
+      "providerOther": "Other (OpenAI-compatible)",
+      "addressHelp": "Include the version path, usually /v1, for example http://192.168.1.10:1234/v1."
     },
     "shortcuts": {
       "categories": {
@@ -1148,7 +1158,8 @@
       "adding": "Adding…",
       "done": "Done"
     },
-    "notImage": "The page is not an image."
+    "notImage": "The page is not an image.",
+    "mergedElsewhere": "Notes were also changed on another device. Both versions are kept."
   },
   "pro": {
     "standardWork": {
@@ -1684,7 +1695,9 @@
     "common": {
       "cancel": "Cancel",
       "save": "Save",
-      "close": "Close"
+      "close": "Close",
+      "someone": "Someone",
+      "noOne": "No one"
     },
     "copilot": {
       "copied": "Prompt copied. Paste the answer into Import.",
@@ -1766,7 +1779,20 @@
       "taskFallback": "Task {{id}}",
       "addCount_one": "Add {{count}} item",
       "addCount_other": "Add {{count}} items",
-      "add": "Add"
+      "add": "Add",
+      "problems": {
+        "notDocument": "The text is not a vicu-import/1 document.",
+        "noFormat": "No format given; read as vicu-import/1.",
+        "noItems": "No items found.",
+        "otherFormat": "Written as {{format}}; read as vicu-import/1.",
+        "sourceDate": "Source date \"{{date}}\" not read; dates count from today.",
+        "notObject": "Item {{index}} is not an object; left out.",
+        "noWhat": "Item {{index}}: no \"what\"; left out.",
+        "unknownType": "Item {{index}}: unknown type \"{{type}}\"; left out.",
+        "ignored": "Item {{index}}: {{fields}} ignored.",
+        "dateNotRead": "Item {{index}}: {{field}} \"{{words}}\" not read.",
+        "statusNotRead": "Item {{index}}: status \"{{status}}\" not read."
+      }
     },
     "initiative": {
       "nobody": "Nobody yet",
@@ -1789,7 +1815,16 @@
       "logEntry": "Log entry",
       "decided": "Decided",
       "open": "Open",
-      "answered": "Answered"
+      "answered": "Answered",
+      "readiness": {
+        "why": "Why now",
+        "doneLooksLike": "Done looks like",
+        "smallest": "Smallest useful step",
+        "notDoing": "Not doing",
+        "decisionRights": "Who decides what",
+        "capacity": "Capacity agreed",
+        "stopIf": "Stop if"
+      }
     },
     "meeting": {
       "label": "Meeting",
@@ -2079,7 +2114,27 @@
       "done": "Done",
       "notDone": "Not done",
       "open": "Open",
-      "markDone": "Mark done"
+      "markDone": "Mark done",
+      "titles": {
+        "verdicts": "Give verdicts",
+        "unsent": "Send what was agreed",
+        "note": "Send the weekly note",
+        "escalations": "Escalations and decisions",
+        "portfolio": "Check the portfolio",
+        "value": "Note the value delivered"
+      },
+      "mirror": {
+        "tookOverNone": "Last 7 days: you took over no promises and had a focus block on {{focusDays}} of {{workdays}} workdays.",
+        "tookOver_one": "Last 7 days: you took over {{count}} promise and had a focus block on {{focusDays}} of {{workdays}} workdays.",
+        "tookOver_other": "Last 7 days: you took over {{count}} promises and had a focus block on {{focusDays}} of {{workdays}} workdays.",
+        "holds": "{{you}}; {{others}}.",
+        "youHold_one": "You hold {{count}} open task",
+        "youHold_other": "You hold {{count}} open tasks",
+        "othersHold_one": "others hold {{count}} promise to you",
+        "othersHold_other": "others hold {{count}} promises to you",
+        "toConfirm_one": "{{count}} still to confirm.",
+        "toConfirm_other": "{{count}} still to confirm."
+      }
     },
     "triage": {
       "replyAccept": "Thanks. \"{{title}}\" goes into {{initiative}}.",
@@ -2145,7 +2200,28 @@
       "copyForCopilot": "Copy for Copilot",
       "nextOneOnOne": "Next 1:1",
       "youOwe": "You owe {{name}}",
-      "toConfirm": "To confirm"
+      "toConfirm": "To confirm",
+      "pattern": {
+        "none": "No promises closed in the last 90 days.",
+        "kept": "Kept {{kept}} of {{closed}} on time in the last 90 days.",
+        "keptWith": "Kept {{kept}} of {{closed}} on time in the last 90 days, {{rest}}.",
+        "late_one": "{{count}} late",
+        "late_other": "{{count}} late",
+        "dropped_one": "{{count}} dropped",
+        "dropped_other": "{{count}} dropped",
+        "doneByYou_one": "{{count}} done by you",
+        "doneByYou_other": "{{count}} done by you",
+        "askedOnly_one": "Asked for a new date once.",
+        "askedOnly_other": "Asked for a new date {{count}} times.",
+        "askedOnlyTwice": "Asked for a new date twice.",
+        "missedOnly_one": "Missed a date once.",
+        "missedOnly_other": "Missed a date {{count}} times.",
+        "missedOnlyTwice": "Missed a date twice.",
+        "askedAndMissed": "Asked for a new date {{asked}} and missed a date {{missed}}.",
+        "times_one": "once",
+        "times_other": "{{count}} times",
+        "timesTwice": "twice"
+      }
     },
     "portfolioView": {
       "title": "Portfolio",
@@ -2218,6 +2294,18 @@
       "add": "Add",
       "keys": "Enter: next. S: skip. A: absent. On a promise: keys 1 to 6 give the verdict.",
       "everyone": "Everyone had a turn. End the meeting to write the recap."
+    },
+    "reason": {
+      "starts": "Starts {{date}}",
+      "startsLater": "Starts later",
+      "onHold": "On hold",
+      "waiting": "Waiting",
+      "after": "After: {{title}}",
+      "afterMore_one": "After: {{title}} and {{count}} more",
+      "afterMore_other": "After: {{title}} and {{count}} more",
+      "afterAnother": "After another task",
+      "sequence": "Later in sequence",
+      "theirs": "Their promise"
     }
   },
   "proText": {
@@ -2360,7 +2448,20 @@
     "customTime": "Custom time",
     "schedule": "Schedule",
     "repeat": "Repeat",
-    "clearDate": "Clear date"
+    "clearDate": "Clear date",
+    "thisEvening": "This evening",
+    "tomorrowMorning": "Tomorrow morning",
+    "inDays_one": "In {{count}} day",
+    "inDays_other": "In {{count}} days",
+    "nextMonth": "Next month",
+    "move": {
+      "days_one": "+{{count}} day",
+      "days_other": "+{{count}} days",
+      "weeks_one": "+{{count}} week",
+      "weeks_other": "+{{count}} weeks",
+      "months_one": "+{{count}} month",
+      "months_other": "+{{count}} months"
+    }
   },
   "system": {
     "notifications": {
@@ -2380,19 +2481,108 @@
       "summaryOverdue_one": "{{count}} overdue",
       "summaryOverdue_other": "{{count}} overdue",
       "summaryDueTomorrow_one": "{{count}} due tomorrow",
-      "summaryDueTomorrow_other": "{{count}} due tomorrow"
+      "summaryDueTomorrow_other": "{{count}} due tomorrow",
+      "dueToday": "Due today",
+      "dueTomorrow": "Due tomorrow",
+      "overdueBy_one": "Overdue by {{count}} day",
+      "overdueBy_other": "Overdue by {{count}} days"
     },
     "ai": {
       "proAssistantOff": "Turn on Pro's assistant in Settings, Pro.",
-      "requestFailed": "The request failed."
+      "requestFailed": "The request failed.",
+      "setUpFirst": "Set up a provider in Settings, Assistant first.",
+      "agreeFirst": "Agree to what the assistant sends in Settings, Assistant first.",
+      "chooseModel": "Choose a model first.",
+      "answerWas": "The answer was {{answer}}.",
+      "toolWrongNumbers": "The model called the tool with other numbers.",
+      "toolNotCalled": "The model did not call the tool.",
+      "noStructuredAnswer": "The model gave no structured answer.",
+      "chooseAskModel": "Choose an Ask model in Settings, Assistant.",
+      "chooseDictationModel": "Choose a dictation model in Settings, Assistant.",
+      "agreeImages": "Agree to sending images of pages first.",
+      "noVisionModel": "No model that reads images is set up. Choose one in Settings, Assistant.",
+      "addressInvalid": "The address is not valid.",
+      "connectTimeout": "Could not connect to the provider in time.",
+      "answerTimeout": "The model did not answer in time.",
+      "brokeOff": "The connection to the provider broke off.",
+      "answerUnreadable": "The answer could not be read.",
+      "declined": "The model declined to answer.",
+      "providerAnswered": "The provider answered {{status}}.",
+      "providerRefused": "The provider refused the request.",
+      "modelListUnreadable": "The model list could not be read.",
+      "answerMismatchWhy": "The answer did not match: {{problem}}.",
+      "answerMismatch": "The answer did not match.",
+      "addressScheme": "The address must start with http:// or https://.",
+      "unreachable": "Could not reach the provider ({{reason}})."
     },
     "api": {
       "tokenInvalid": "API token is invalid or expired. Generate a new token in Vikunja (Settings > API Tokens).",
-      "tokenPermissions": "API token has insufficient permissions. Create a new token with read/write access to tasks and projects."
+      "tokenPermissions": "API token has insufficient permissions. Create a new token with read/write access to tasks and projects.",
+      "tokenLacksCollabPermission": "Your API token does not have this permission. In Vikunja, give the token the permissions for task comments, task assignees and project sharing, or sign in with your password instead.",
+      "tokenCannotFollow": "Vikunja does not let API tokens follow tasks. Sign in with your password to use Notify me.",
+      "notAdmin": "Only an admin of this project can change who it is shared with.",
+      "noWriteAccess": "You can only read this project, so this was not changed.",
+      "onlyTheAuthor": "Only the person who wrote a comment can change or delete it.",
+      "notFound": "Not found — the task or project may have been deleted.",
+      "serverError": "Server error — Vikunja may be experiencing issues.",
+      "onlyHttpUrls": "Only HTTP(S) URLs are supported",
+      "invalidUrl": "Invalid URL",
+      "tooManyPages": "Stopped after {{count}} pages because the server kept returning results."
     },
     "auth": {
       "signInWindow": "Sign in",
-      "stateMismatch": "The sign-in response did not match this login attempt (state mismatch), so it was ignored. Please try again."
+      "stateMismatch": "The sign-in response did not match this login attempt (state mismatch), so it was ignored. Please try again.",
+      "browserCancelled": "Sign-in in the browser was cancelled",
+      "portInUse": "Browser sign-in needs port {{port}} on this computer, but another program is using it. Close that program and try again.",
+      "browserCouldNotStart": "Could not start browser sign-in: {{reason}}",
+      "browserTimedOut_one": "Sign-in in the browser was not finished within {{count}} minute",
+      "browserTimedOut_other": "Sign-in in the browser was not finished within {{count}} minutes",
+      "callback": {
+        "notFoundTitle": "Not found",
+        "notFoundBody": "This address only finishes a Vicu sign-in.",
+        "usedTitle": "Already used",
+        "usedBody": "This sign-in has already finished. Go back to Vicu.",
+        "expiredTitle": "Sign-in expired",
+        "expiredBody": "This page belongs to an earlier sign-in. Use the newest sign-in tab, or start again in Vicu.",
+        "signedInTitle": "Signed in",
+        "signedInBody": "You can close this tab and go back to Vicu.",
+        "failedTitle": "Sign-in failed",
+        "nothingTitle": "Nothing to do",
+        "nothingBody": "This page did not come from a sign-in."
+      },
+      "invalidAuthorizationUrl": "The server returned an invalid authorization URL for this provider",
+      "oidcFailed": "OIDC login failed: {{error}} — {{description}}",
+      "signInFailedWith": "Sign-in failed: {{error}} — {{description}}",
+      "unknownError": "unknown error",
+      "passkeyUnavailable": "The sign-in page asked for a passkey, which cannot be used in the sign-in window. Sign in through your browser instead.",
+      "noOidcProviders": "No OIDC providers available on this Vikunja instance",
+      "oidcProviderNotFound": "OIDC provider \"{{provider}}\" not found",
+      "tokenExchangeFailed": "Token exchange failed ({{status}}): {{body}}",
+      "tokenExchangeNoToken": "Token exchange response missing \"token\" field",
+      "loginWindowClosed": "Login window was closed before authentication completed",
+      "oidcTimedOut_one": "OIDC login timed out after {{count}} minute",
+      "oidcTimedOut_other": "OIDC login timed out after {{count}} minutes",
+      "discovery": {
+        "status": "HTTP {{status}} from /api/v2/info",
+        "notJson": "Invalid response from /api/v2/info (expected JSON)",
+        "unexpected": "Unexpected response from /api/v2/info",
+        "timedOut": "Timed out waiting for /api/v2/info",
+        "unreachable": "Could not reach /api/v2/info"
+      },
+      "wrongPassword": "Invalid username or password",
+      "loginNoToken": "Login response missing token",
+      "loginTimedOut": "Login timed out",
+      "loginFailed": "Login failed",
+      "requestFailedStatus": "Request failed ({{status}})",
+      "serverUnreachable": "The server could not be reached",
+      "providerGone": "This sign-in provider is no longer offered by the server",
+      "signOutUnreachable": "The server could not be reached, so the session was not ended",
+      "web": {
+        "signInStale": "Sign-in expired or started in another tab. Please try again.",
+        "signInFailed": "Sign-in failed: {{reason}}",
+        "noSession": "Sign-in failed: the server sent no session",
+        "unreachable": "Sign-in failed: the server could not be reached"
+      }
     },
     "dialogs": {
       "importCalendarTitle": "Import a calendar file",
@@ -2407,10 +2597,305 @@
     "voice": {
       "stopped": "Voice input stopped.",
       "couldNotStart": "Voice input could not start: {{reason}}",
-      "stoppedBecause": "Voice input stopped: {{reason}}"
+      "stoppedBecause": "Voice input stopped: {{reason}}",
+      "unsupported": "Voice input is not available on this system.",
+      "missingHelper": "Voice input is not part of this build of Vicu.",
+      "micDenied": "Vicu may not use the microphone. Allow it in System Settings, Privacy & Security, Microphone.",
+      "noLanguage": "Speech recognition is not available for your language on this computer.",
+      "speechDenied": "Vicu may not use speech recognition. Allow it in System Settings, Privacy & Security, Speech Recognition.",
+      "busy": "Voice input is in use in another window.",
+      "cancelled": "Voice input was cancelled."
     },
     "sync": {
-      "configNotLoaded": "Configuration not loaded"
+      "configNotLoaded": "Configuration not loaded",
+      "prefs": {
+        "connect": "Connect to Vikunja to sync preferences",
+        "accountChanged": "Account changed during the preferences sync",
+        "retrying": "Preferences changed during sync; retrying",
+        "malformed": "A malformed preferences carrier was ignored; valid data was preserved",
+        "updateRequired": "Update Vicu to sync preferences",
+        "verifyFailed": "Cannot verify the preferences carrier",
+        "chooseInbox": "Choose an Inbox project before syncing preferences",
+        "failed": "Preferences sync failed"
+      },
+      "pro": {
+        "connect": "Connect to Vikunja to sync Pro",
+        "accountChanged": "Account changed during the Pro sync",
+        "retrying": "Pro data changed during sync; retrying",
+        "malformed": "A malformed Pro ledger was ignored; valid data was preserved",
+        "updateRequired": "Update Vicu to sync Pro",
+        "verifyFailed": "Cannot verify the Pro ledger",
+        "chooseInbox": "Choose an Inbox project before syncing Pro",
+        "failed": "Pro sync failed"
+      },
+      "customLists": {
+        "connect": "Connect to Vikunja to sync custom lists",
+        "accountChanged": "Account changed during custom-list sync",
+        "retrying": "Custom lists changed during sync; retrying",
+        "malformed": "A malformed custom-list carrier was ignored; valid data was preserved",
+        "updateRequired": "Update Vicu to sync custom lists",
+        "verifyFailed": "Cannot verify custom-list carrier",
+        "chooseInbox": "Choose an Inbox project before syncing custom lists",
+        "failed": "Custom-list sync failed"
+      },
+      "carrierLookupFailed": "Unexpected response while looking for carriers"
+    },
+    "http": {
+      "requestFailed": "Request failed",
+      "uploadFailed": "Upload failed",
+      "downloadFailed": "Download failed"
+    },
+    "clipboard": {
+      "imageCannotBeCopied": "This image cannot be copied",
+      "browserRefusedImage": "The browser did not allow copying the image"
+    },
+    "quickView": {
+      "noFilter": "No filter configuration",
+      "positionNeedsProjects": "Position sort requires specific projects"
+    },
+    "tasks": {
+      "notFound": "Task not found"
+    },
+    "files": {
+      "openFailed": "Failed to open file",
+      "readFailed": "The file could not be read",
+      "pickedFileGone": "The picked file is no longer available. Pick it again.",
+      "attachmentEmpty": "Attachment was empty",
+      "attachmentPreviewEmpty": "Attachment preview was empty",
+      "notAFile": "Only files can be attached, not folders",
+      "readFailedWhy": "Could not read the file: {{reason}}",
+      "downloadTooLarge": "File is too large to download (limit {{limit}} MB)",
+      "saveFailed": "Could not save the file",
+      "bytes_one": "{{count}} byte",
+      "bytes_other": "{{count}} bytes",
+      "uploadTooLarge": "File is too large to upload ({{size}}; this server accepts up to {{limit}})"
+    },
+    "obsidian": {
+      "unreachable": "Cannot reach Obsidian. Is the Local REST API plugin enabled?",
+      "noApiKey": "No API key configured"
+    },
+    "calendar": {
+      "import": {
+        "tooLarge": "The file is too large to import (more than 5 MB).",
+        "openFailed": "The file could not be opened.",
+        "notCalendar": "That file is not a calendar file (no BEGIN:VCALENDAR).",
+        "unreadable": "The file could not be read as a calendar.",
+        "tooMany": "This file makes {{count}} Events, more than the {{limit}} Vicu imports at once. Export a shorter range and try again."
+      },
+      "couldNotRead": "The calendar could not be read.",
+      "sealedUnreadable": "The saved address or sign-in could not be read on this computer. Remove it and add it again.",
+      "notValidFile": "The calendar could not be read: it is not a valid calendar file.",
+      "firstEventsOnly": "Shows the first {{count}} events of these days only.",
+      "macAlreadyAddedChoose": "The calendars of this Mac are already added. Choose which to show in the list.",
+      "macAlreadyAdded": "The calendars of this Mac are already added.",
+      "fileAlreadyAdded": "{{file}} is already added as {{name}}.",
+      "draftExpired": "The sign-in has expired. Sign in again.",
+      "tooManyEvents": "This calendar has more than {{count}} events in these weeks, too many to read.",
+      "http": {
+        "offline": "No internet connection.",
+        "notFound": "Could not find the server. Check the address.",
+        "certificate": "The server's certificate is not valid, so Vicu did not connect.",
+        "timeout": "The server took too long to answer.",
+        "unreachable": "Could not reach the server. Check your connection.",
+        "tooManyRedirects": "The server sent Vicu to too many other addresses.",
+        "badRedirect": "The server sent Vicu to an address that does not work.",
+        "redirectNotWeb": "The server sent Vicu to an address that is not a web address.",
+        "tooLarge": "The calendar is too large to read.",
+        "wrongPassword": "Wrong user name or app password.",
+        "linkNeedsSignIn": "The calendar asks for a sign-in. Use the secret address, which needs none.",
+        "accountForbidden": "The server refused access (403). Check that the app password may read calendars.",
+        "linkForbidden": "The calendar refused the link (403). It may have been reset: make a new link and add it again.",
+        "accountGone": "The calendar is no longer on the server (404).",
+        "linkGone": "The calendar link no longer works (404). Make a new link and add it again.",
+        "rateLimited": "The server asks Vicu to wait (429). It tries again later.",
+        "serverProblem": "The server had a problem ({{status}}). Vicu tries again later.",
+        "otherStatus": "The calendar answered {{status}}.",
+        "notCalDav": "The server did not answer like a CalDAV server."
+      },
+      "oauth": {
+        "accessDenied": "Vicu was not allowed to read your calendars. Sign in again and allow it.",
+        "clientRejected": "{{provider}} does not accept this OAuth client. Check the client id.",
+        "clientRejectedWithSecret": "{{provider}} does not accept this OAuth client. Check the client id and secret.",
+        "noAccessToken": "The sign-in gave no access token.",
+        "timeout": "The sign-in server took too long to answer.",
+        "status": "The sign-in server answered {{status}}.",
+        "noRefreshToken": "{{provider}} gave no refresh token, so Vicu could not stay signed in. Try again.",
+        "couldNotStart": "Vicu could not start the sign-in on this computer.",
+        "browserTimeout": "The sign-in in the browser was not finished in time. Try again.",
+        "noOfficialClient": "This version of Vicu has no {{provider}} sign-in registered yet. Use your own OAuth client.",
+        "clientNotSaved": "The client could not be saved.",
+        "accountGone": "This account is no longer connected.",
+        "differentAccount": "That is a different account. Sign in as {{email}}.",
+        "notPublicClient": "The OAuth client is not a public client. Turn on \"Allow public client flows\" in its Authentication settings.",
+        "redirectMicrosoft": "The OAuth client does not allow Vicu's sign-in address. Add http://localhost as a redirect URI of the \"Mobile and desktop applications\" platform.",
+        "redirectGoogle": "The OAuth client does not allow Vicu's sign-in address. Use a client of the type Desktop app.",
+        "refused": "{{provider}} refused the sign-in ({{code}}).",
+        "serverProblem": "The sign-in server had a problem ({{status}}). Vicu tries again later."
+      },
+      "mac": {
+        "helperMissing": "The calendars of this Mac are not part of this build of Vicu: its calendar helper is missing.",
+        "onlyOnMac": "The calendars of this computer can only be read on a Mac.",
+        "couldNotRead": "The calendars of this Mac could not be read.",
+        "helperStopped": "The calendars of this Mac could not be read: the calendar helper stopped.",
+        "timeout": "The calendars of this Mac did not answer in time.",
+        "notAsked": "Vicu has not been allowed to read the calendars of this Mac yet. Add them again to be asked.",
+        "describeAccounts": "On this Mac: {{accounts}}",
+        "describe": "On this Mac",
+        "calendarGone": "This calendar is no longer on this Mac.",
+        "noCalendars": "This Mac has no calendars with events. Add an account in System Settings, Internet Accounts.",
+        "notAskedPackaged": "macOS did not ask whether Vicu may read your calendars. Allow Vicu in System Settings, Privacy & Security, Calendars."
+      },
+      "outlook": {
+        "notInBuild": "Reading classic Outlook is not part of this build of Vicu.",
+        "timeout": "Outlook took too long to answer. Try again in a moment.",
+        "noAnswer": "Outlook did not answer. Check that classic Outlook is open, then try again.",
+        "unreadable": "Outlook could not be read. Check that classic Outlook is open and not showing a dialog, then try again.",
+        "calendarGone": "This calendar is no longer in Outlook.",
+        "onlyWindows": "Classic Outlook can only be read on Windows.",
+        "alreadyAdded": "Classic Outlook is already added. Choose which of its calendars to show in the list.",
+        "describeAccounts": "Classic Outlook on this PC: {{accounts}}",
+        "describe": "Classic Outlook on this PC",
+        "noCalendars": "Classic Outlook has no calendars to show."
+      },
+      "names": {
+        "file": "Calendar file",
+        "mac": "Mac calendars",
+        "link": "Calendar link",
+        "google": "Google account",
+        "microsoft": "Microsoft account",
+        "outlook": "Classic Outlook",
+        "calendar": "Calendar"
+      },
+      "file": {
+        "gone": "The file {{name}} is no longer there. Put it back, or remove this calendar.",
+        "forbidden": "Vicu may not read {{name}}.",
+        "unreadable": "{{name}} could not be read.",
+        "notFile": "{{name}} is not a file.",
+        "tooLarge": "{{name}} is too large to read (more than 15 MB).",
+        "notCalendar": "{{name}} is not a calendar file (no BEGIN:VCALENDAR).",
+        "describe": "File on this computer: {{file}}",
+        "choose": "Choose a calendar file."
+      },
+      "account": {
+        "forbidden": "{{provider}} refused access to this calendar (403).",
+        "gone": "The calendar is no longer on the {{provider}} account.",
+        "notCalendar": "{{provider}} answered with something that is not a calendar.",
+        "ownClient": "{{email}}, your own OAuth client",
+        "signInFirst": "Sign in to {{provider}} first.",
+        "noCalendars": "This account has no calendars.",
+        "calendarGone": "This calendar is no longer on the {{provider}} account.",
+        "apiDisabled": "The Google Calendar API is not turned on in the OAuth client's Cloud project.",
+        "rateLimited": "{{provider}} asks Vicu to wait. It tries again later."
+      },
+      "caldav": {
+        "enterPassword": "Enter the user name and the app password.",
+        "noneFound": "No calendars were found on this account.",
+        "noEventCalendars": "This account has no calendars with events.",
+        "calendarGone": "This calendar is no longer on the account.",
+        "enterServer": "Enter the server address, such as https://cloud.example.com."
+      },
+      "link": {
+        "notCalendar": "That link does not give a calendar (no BEGIN:VCALENDAR).",
+        "pasteLink": "Paste a calendar link that starts with https:// or webcal://."
+      }
+    },
+    "print": {
+      "inProgress": "A print job is already in progress",
+      "windowClosed": "Print window closed",
+      "crashed": "Print renderer crashed",
+      "failed": "Print failed"
+    },
+    "sound": {
+      "unsupportedFormat": "Unsupported audio format",
+      "tooLarge": "File too large (max {{size}}MB)",
+      "copyFailed": "Failed to copy file"
+    },
+    "web": {
+      "noQueue": "The web version does not keep changes for later"
+    },
+    "offline": {
+      "summary": {
+        "newTask": "a new task",
+        "taskNumber": "task #{{id}}",
+        "userNumber": "user #{{id}}",
+        "aFile": "a file",
+        "create": "Create {{name}}",
+        "createCompleted": "Create {{name}} (completed)",
+        "delete": "Delete {{name}}",
+        "addLabel": "Add label {{label}} to {{name}}",
+        "removeLabel": "Remove label #{{label}} from {{name}}",
+        "attach": "Attach {{file}} to {{name}}",
+        "assign": "Assign {{user}} to {{name}}",
+        "unassign": "Unassign {{user}} from {{name}}",
+        "addSubtask": "Add a subtask to {{name}}",
+        "setBlockedBy": "Set what {{name}} waits on",
+        "removeSubtask": "Remove a subtask from {{name}}",
+        "removeBlockedBy": "Remove what {{name}} waits on",
+        "comment": "Comment on {{name}}",
+        "editComment": "Edit a comment on {{name}}",
+        "deleteComment": "Delete a comment on {{name}}",
+        "complete": "Complete {{name}}",
+        "reopen": "Reopen {{name}}",
+        "removeDue": "Remove the due date from {{name}}",
+        "setDue": "Set the due date of {{name}}",
+        "update": "Update {{name}}",
+        "updateFields": "Update {{name}} ({{fields}})"
+      },
+      "fields": {
+        "title": "title",
+        "description": "description",
+        "dueDate": "due date",
+        "startDate": "start date",
+        "endDate": "end date",
+        "priority": "priority",
+        "project": "project",
+        "repeat": "repeat",
+        "reminders": "reminders",
+        "color": "color",
+        "progress": "progress",
+        "favorite": "favorite"
+      },
+      "taskNoLongerPending": "That task is not waiting to be created any more",
+      "commentNoLongerPending": "That comment is not waiting to be created any more",
+      "tooManyImages": "Too many images to save offline (limit {{limit}})",
+      "imageTooLarge": "\"{{name}}\" is too large to save offline (limit {{limit}} MB)",
+      "imagesTooLarge": "The images are too large to save offline together (limit {{limit}} MB)",
+      "otherAccount": "Queued with a task that belongs to another account",
+      "dependencyFailed": "Not sent because \"{{title}}\" could not be created",
+      "dependencyFailedUntitled": "Not sent because the task could not be created",
+      "replay": {
+        "taskInvalid": "The task is not valid",
+        "taskNeverCreated": "The task this change belongs to was never created",
+        "otherTaskNeverCreated": "The other task was never created",
+        "commentNeverCreated": "The comment this change belongs to was never created",
+        "noNewLabel": "The server did not return the new label",
+        "imageUnreadable": "The saved image \"{{name}}\" could not be read"
+      },
+      "waitingToSync": "This task has changes waiting to sync, so it was not changed on the server. Try again once they have synced.",
+      "couldNotSave": "Could not save offline: {{reason}}",
+      "staleQueuedTask": "This task is no longer waiting to sync. Refresh the list.",
+      "unknownError": "Unknown error",
+      "signInToSync": "Sign in again to sync your changes",
+      "commentNotSaved": "The comment could not be saved offline",
+      "otherAccountServer": "Queued while signed in to {{server}}. It was not sent to the current account; discard it, or sign back in to that account and retry.",
+      "otherAccountUnknown": "Queued while signed in to another server. It was not sent to the current account; discard it, or sign back in to that account and retry."
+    },
+    "speech": {
+      "shutDown": "Speech has shut down.",
+      "vadNotLoaded": "The voice detector could not be loaded.",
+      "vadNotOpen": "The voice detector is not open.",
+      "modelNotLoaded": "The speech model could not be loaded.",
+      "vadFailed": "The voice detector failed.",
+      "downloadFailed": "The download failed.",
+      "needsModel": "Local speech needs a downloaded speech model (Settings, Assistant).",
+      "busy": "Speech is in use in another window.",
+      "couldNotStart": "Speech could not start.",
+      "downloadStatus": "The download failed (HTTP {{status}}).",
+      "downloadTooLarge": "The file is larger than expected.",
+      "checksum": "The downloaded file did not match its checksum and was deleted. Try again."
+    },
+    "pro": {
+      "invalidPersonName": "Invalid person name"
     }
   },
   "quickView": {
@@ -2488,7 +2973,9 @@
   "ai": {
     "askAgenda": {
       "needsDecision": "Needs a decision",
-      "ask": "Ask"
+      "ask": "Ask",
+      "waitingOverWeek_one": "{{count}} waiting over a week",
+      "waitingOverWeek_other": "{{count}} waiting over a week"
     },
     "makeTasks": {
       "title": "Make tasks from this",
@@ -2735,6 +3222,28 @@
       "removeSubtask": "Remove subtask {{title}}",
       "notUnderstood": "Not understood: {{field}} {{value}}",
       "dashedCheck": "Dashed: check {{fields}}"
+    },
+    "starters": {
+      "today1": "What should I do first today?",
+      "today2": "Today is too full. What can wait?",
+      "upcoming1": "What's coming up this week?",
+      "upcoming2": "Is any day too full?",
+      "inbox1": "What in my Inbox can I do in a few minutes?",
+      "inbox2": "Which Inbox tasks belong together?",
+      "project1": "What's the next step here?",
+      "project2": "What's stuck in this project?",
+      "other1": "What is overdue?",
+      "other2": "What did I finish this week?",
+      "pro1": "Who has missed a date twice this month?",
+      "pro2": "Which initiatives have no agreed capacity?",
+      "pro3": "What should my focus block be tomorrow?"
+    },
+    "addDrafts": {
+      "labelNotCreated": "The label “{{title}}” could not be created.",
+      "notSubtask": "“{{title}}” could not be made a subtask.",
+      "stepsNotKept": "The steps of “{{title}}” could not be kept.",
+      "subtaskNotAdded": "A subtask of “{{title}}” could not be added.",
+      "placeNotSet": "“{{title}}” was saved offline, so its place reminder was not set."
     }
   },
   "voice": {
@@ -2769,6 +3278,36 @@
       "addedTo": "Added “{{title}}” to {{project}}",
       "addedWhen": "Added “{{title}}”, {{when}}",
       "addedToWhen": "Added “{{title}}” to {{project}}, {{when}}"
+    },
+    "conflict": {
+      "names": {
+        "newTask": "New task",
+        "newTaskFromClipboard": "New task from clipboard",
+        "completeTask": "Complete task",
+        "duplicateTask": "Duplicate task",
+        "dueToday": "Set due date to today",
+        "saveAndClose": "Save and close task",
+        "refresh": "Refresh",
+        "reload": "Reload",
+        "comments": "Comments",
+        "newEvent": "New event",
+        "print": "Print",
+        "focusPro": "Focus (Pro)",
+        "flagPro": "Flag (Pro)",
+        "importPro": "Import meeting notes (Pro)",
+        "inspectorPro": "Inspector (Pro)",
+        "settings": "Settings"
+      },
+      "quickEntry": "Quick Entry",
+      "quickView": "Quick View",
+      "hotkey": "This is also the {{name}} hotkey, which takes it first. Choose another.",
+      "shortcut": "This is already the shortcut for {{name}}. Choose another."
+    },
+    "errors": {
+      "noSpeechModel": "No speech model is downloaded.",
+      "micDenied": "Vicu may not use the microphone.",
+      "micOpen": "The microphone could not be opened.",
+      "couldNotStart": "Voice input could not start."
     }
   },
   "events": {
@@ -2959,7 +3498,10 @@
       "next": "Next",
       "arrange": "Arrange",
       "accept": "Accept the plan",
-      "timelineNote": "draft, not saved yet"
+      "timelineNote": "draft, not saved yet",
+      "handledToday": "Moved to today",
+      "handledTomorrow": "Moved to tomorrow",
+      "handledNoDate": "Date removed"
     },
     "timeline": {
       "allDay": "{{title}} (all day)",
@@ -2975,7 +3517,9 @@
       "schedule": "Schedule",
       "scheduledTasks": "Scheduled tasks",
       "due": "{{title}}, due {{time}}",
-      "dueMuted": "{{title}}, due {{time}}, {{muted}}"
+      "dueMuted": "{{title}}, due {{time}}, {{muted}}",
+      "busyTitle": "Busy",
+      "freeTitle": "Free"
     },
     "options": {
       "defaultLength": "Default length",
@@ -2988,6 +3532,19 @@
       "nudge": "Ask me to plan tomorrow",
       "askAt": "Ask at",
       "showRoutines": "Show routines on the timeline"
+    },
+    "eventRepeat": {
+      "none": "Does not repeat",
+      "days_one": "Every day",
+      "days_other": "Every {{count}} days",
+      "weekdays": "Every weekday",
+      "weeksOn_one": "Every {{days}}",
+      "weeksOn_other": "Every {{count}} weeks on {{days}}",
+      "monthsOn_one": "Monthly on {{day}}",
+      "monthsOn_other": "Every {{count}} months on {{day}}",
+      "years_one": "Every year",
+      "years_other": "Every {{count}} years",
+      "yearOn": "Every year on {{date}}"
     }
   },
   "calendars": {
@@ -3065,7 +3622,9 @@
       "signingIn": "Signing in...",
       "signIn": "Sign in",
       "title": "Add a calendar",
-      "kindOfCalendar": "Kind of calendar"
+      "kindOfCalendar": "Kind of calendar",
+      "summaryMicrosoft": "Outlook.com and work or school accounts. Pick which calendars to show.",
+      "summaryGoogle": "Google Calendar, personal or Workspace. Pick which calendars to show."
     },
     "oauth": {
       "adminNote": "An administrator of your Microsoft 365 organisation can allow it for everyone.",
@@ -3081,11 +3640,20 @@
       "save": "Save client",
       "loading": "Loading...",
       "noClient": "This version of Vicu has no {{provider}} sign-in registered yet. To connect now, register your own OAuth client and enter it here.",
-      "signInNote": "Vicu opens your browser to sign in. It asks only to {{permission}} The sign-in is kept encrypted on this computer and never sent to your Vikunja server.",
       "advancedOwn": "Advanced: your own OAuth client",
       "advancedUse": "Advanced: use my own client",
       "finish": "Finish signing in in your browser, then come back here.",
-      "signInWith": "Sign in with {{provider}}"
+      "signInWith": "Sign in with {{provider}}",
+      "signInNoteMicrosoft": "Vicu opens your browser to sign in. It asks only to read your calendars (Calendars.ReadBasic): times, titles and places, never descriptions or attachments. The sign-in is kept encrypted on this computer and never sent to your Vikunja server.",
+      "signInNoteGoogle": "Vicu opens your browser to sign in. It asks only to see your calendar list and view your events, read-only. The sign-in is kept encrypted on this computer and never sent to your Vikunja server.",
+      "ownClient": {
+        "noId": "Enter the client id.",
+        "badId": "That is not a client id.",
+        "microsoftId": "A Microsoft client id is the \"Application (client) ID\", such as 1b2c3d4e-0000-0000-0000-123456789abc.",
+        "googleId": "A Google client id ends with .apps.googleusercontent.com.",
+        "noSecret": "Enter the client secret of the Desktop client.",
+        "badSecret": "That is not a client secret."
+      }
     },
     "local": {
       "fileName": "The file's name",
@@ -3127,6 +3695,32 @@
       "confirm_one": "Import {{count}} Event",
       "confirm_other": "Import {{count}} Events",
       "button": "Import calendar file..."
+    },
+    "caldav": {
+      "presetOther": "Other",
+      "userName": "User name",
+      "userICloud": "Apple Account email",
+      "userFastmail": "Fastmail email",
+      "passwordICloud": "Make an app-specific password at appleid.apple.com, Sign-In and Security, App-Specific Passwords.",
+      "passwordFastmail": "Make an app password in Fastmail, Settings, Privacy & Security, App passwords, with access to calendars.",
+      "passwordNextcloud": "Make an app password in Nextcloud, Personal settings, Security, Devices & sessions.",
+      "passwordOther": "Use an app password if your provider offers one, so Vicu never has your main password."
+    },
+    "colors": {
+      "purple": "Purple",
+      "blue": "Blue",
+      "green": "Green",
+      "red": "Red",
+      "orange": "Orange",
+      "teal": "Teal"
+    },
+    "problems": {
+      "orgApproval": "Your organisation needs to approve Vicu before it can read this calendar.",
+      "outlookMissing": "Classic Outlook is not installed on this PC. The new Outlook cannot be read by other apps: add the calendar as a Microsoft 365 account or a calendar link instead.",
+      "outlookClosed": "Open classic Outlook to read its calendars. Vicu reads them only while Outlook is open, and never starts it.",
+      "eventkitDenied": "Vicu may not read your calendars. Allow it in System Settings, Privacy & Security, Calendars.",
+      "signInAgain": "Sign in again: {{provider}} no longer accepts Vicu's sign-in.",
+      "signInAgainGoogleTesting": "Sign in again: Google no longer accepts Vicu's sign-in. It ends after 7 days while an OAuth client is in testing, or when access was removed."
     }
   },
   "setup": {
@@ -3305,7 +3899,15 @@
       "canViewOnly": "{{name}} (Can view only)",
       "keepIn": "Keep in",
       "yours": "Yours",
-      "keptIn": "Kept in {{title}}"
+      "keptIn": "Kept in {{title}}",
+      "explanation": "A shared routine is kept in a project you share with that person, so everyone in that project can see it and tick it off. Only people you already share a project with are listed; to share with someone else, share a project with them first, in Vicu or in Vikunja. Deleting that project deletes the routine and its history for everyone, and if you lose access to the project, you lose the routine.",
+      "offline": "Connect to your server to share this routine.",
+      "sharedWith": "Shared with {{names}}",
+      "sharedBy": "Shared by {{name}}",
+      "doneByYou": "Done by you",
+      "skippedByYou": "Skipped by you",
+      "doneBy": "Done by {{name}}",
+      "skippedBy": "Skipped by {{name}}"
     },
     "today": {
       "undoName": "Undo {{name}}",
@@ -3320,6 +3922,52 @@
       "collapse": "Collapse routines",
       "nothingScheduled": "Nothing scheduled for today.",
       "showLess": "Show less"
+    },
+    "trend": {
+      "noHistory": "No history yet",
+      "notDone": "Not done in the last {{days}} days",
+      "done_one": "Done once in the last {{days}} days",
+      "done_other": "Done {{count}} times in the last {{days}} days",
+      "inARow_one": "{{count}} in a row",
+      "inARow_other": "{{count}} in a row",
+      "ofExpected": "{{done}} of {{expected}} in the last {{days}} days"
+    },
+    "todayLine": {
+      "showMore_one": "Show {{count}} more",
+      "showMore_other": "Show {{count}} more",
+      "laterToday_one": "{{count}} later today",
+      "laterToday_other": "{{count}} later today"
+    },
+    "errors": {
+      "keptChanging": "This routine kept changing on the server while it was being saved. Try again.",
+      "historyNewerVersion": "A newer version of Vicu wrote this routine history; update Vicu to change it",
+      "archiveUnreadable": "Routine archive part cannot be read",
+      "archiveFull": "Routine archive part is full",
+      "archiveIncomplete": "Routine archive was not stored completely",
+      "newerVersion": "A newer version of Vicu changed this routine. Update Vicu to change it here.",
+      "unreadableWithReason": "This routine's record cannot be read ({{reason}}), so it was not changed.",
+      "unreadable": "This routine's record cannot be read, so it was not changed.",
+      "needName": "Give this routine a name",
+      "needTime": "Add at least one time",
+      "tooManyTimes_one": "A routine has at most {{count}} time",
+      "tooManyTimes_other": "A routine has at most {{count}} times",
+      "needInbox": "Choose an inbox project before creating routines",
+      "needInboxToStopSharing": "Choose an inbox project before you stop sharing a routine"
+    },
+    "schedule": {
+      "afterCompletion_one": "{{count}} day after completion",
+      "afterCompletion_other": "{{count}} days after completion",
+      "everyDay": "Every day",
+      "everyDayLower": "every day",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun",
+      "everyNWeeks_one": "{{days}}, every {{count}} week",
+      "everyNWeeks_other": "{{days}}, every {{count}} weeks"
     }
   },
   "reauth": {
@@ -3378,7 +4026,13 @@
     "addedToInbox": "Added to the Inbox",
     "addToInbox": "Add to the Inbox",
     "nothingFinished": "Nothing finished in the last 7 days.",
-    "nothingDue": "Nothing due in the next two weeks."
+    "nothingDue": "Nothing due in the next two weeks.",
+    "stepTitles": {
+      "mind": "Anything on your mind?",
+      "done": "Look back",
+      "overdue": "Overdue",
+      "upcoming": "Look ahead"
+    }
   },
   "review": {
     "markedReviewed": "Marked {{title}} reviewed",
@@ -3413,13 +4067,26 @@
       "noOpenTasks": "No open tasks.",
       "addTask": "Add task",
       "addPlaceholder": "Task title, Enter to add"
+    },
+    "pill": {
+      "never": "Not reviewed yet",
+      "due": "Due",
+      "daysAgo_one": "{{count}}d ago",
+      "daysAgo_other": "{{count}}d ago"
+    },
+    "errors": {
+      "markReviewed": "Could not mark the project as reviewed",
+      "cadence": "Could not save the review cadence",
+      "settings": "Could not update the review settings",
+      "undo": "Could not undo the review"
     }
   },
   "views": {
     "anytime": {
       "title": "Anytime",
       "emptyTitle": "Nothing here",
-      "emptySubtitle": "Open tasks from all projects"
+      "emptySubtitle": "Open tasks from all projects",
+      "projectFallback": "Project {{id}}"
     },
     "customList": {
       "project": "Project",
@@ -3592,7 +4259,42 @@
       "useSuggestion": "Use suggestion",
       "movedTo": "Moved to {{path}}"
     },
-    "backToWeekly": "Back to the weekly review"
+    "backToWeekly": "Back to the weekly review",
+    "ago": {
+      "today": "today",
+      "yesterday": "yesterday",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago",
+      "weeks_one": "{{count}} week ago",
+      "weeks_other": "{{count}} weeks ago",
+      "months_one": "{{count}} month ago",
+      "months_other": "{{count}} months ago",
+      "years_one": "{{count}} year ago",
+      "years_other": "{{count}} years ago"
+    },
+    "addedAgo": "Added {{ago}}",
+    "health": {
+      "noOpen": "No open tasks",
+      "open_one": "{{count}} open",
+      "open_other": "{{count}} open",
+      "untouched_one": "{{count}} untouched for {{days}}+ days",
+      "untouched_other": "{{count}} untouched for {{days}}+ days",
+      "overdue_one": "{{count}} overdue",
+      "overdue_other": "{{count}} overdue",
+      "nothingScheduled": "nothing scheduled",
+      "lastDone": "last done {{ago}}"
+    },
+    "sessionSummary": {
+      "nothing": "Nothing changed",
+      "scheduled": "{{count}} scheduled",
+      "unscheduled": "{{count}} without a date now",
+      "moved": "{{count}} moved",
+      "renamed": "{{count}} renamed",
+      "completed": "{{count}} completed",
+      "deleted": "{{count}} deleted",
+      "sorted": "Sorted {{count}}: {{parts}}"
+    },
+    "noSuggestions": "No suggestions: {{reason}}"
   },
   "task": {
     "priority": {
@@ -3601,7 +4303,8 @@
       "low": "Low",
       "medium": "Medium",
       "high": "High",
-      "urgent": "Urgent"
+      "urgent": "Urgent",
+      "doNow": "Do now"
     },
     "menu": {
       "actions": "Task actions",
@@ -3658,7 +4361,16 @@
       "loading": "Loading image",
       "loadingFull": "Loading the full image",
       "fit": "Fit to window",
-      "actualSize": "Actual size"
+      "actualSize": "Actual size",
+      "couldNotOpen": "Could not open {{name}}: {{error}}",
+      "couldNotSave": "Could not save {{name}}: {{error}}",
+      "savedTo": "Saved to {{folder}}",
+      "saved": "Saved",
+      "imageCopied": "Image copied",
+      "couldNotCopy": "Could not copy {{name}}: {{error}}",
+      "imageNumber": "Image {{id}}",
+      "previewEmpty": "Attachment preview was empty",
+      "cannotCopy": "This image cannot be copied"
     },
     "reminder": {
       "title": "Reminders",
@@ -3692,7 +4404,9 @@
       "hourBefore": "{{amount}}h before {{target}}",
       "hourAfter": "{{amount}}h after {{target}}",
       "dayBefore": "{{amount}}d before {{target}}",
-      "dayAfter": "{{amount}}d after {{target}}"
+      "dayAfter": "{{amount}}d after {{target}}",
+      "arriveAt": "Arrive: {{place}}",
+      "leaveAt": "Leave: {{place}}"
     },
     "subtask": {
       "loading": "Loading subtasks...",
@@ -3785,7 +4499,16 @@
       "none": "No attachments",
       "browse": "Browse files",
       "uploadFailed": "Upload failed",
-      "deleteFailed": "Delete failed"
+      "deleteFailed": "Delete failed",
+      "queuedOne": "{{name}} uploads when you're back online",
+      "queuedMany_one": "{{count}} file uploads when you're back online",
+      "queuedMany_other": "{{count}} files upload when you're back online",
+      "notUploaded": "Not uploaded: {{reason}}",
+      "serverRefused": "the server refused it",
+      "waitingInline": "Waiting to upload · goes into the notes",
+      "waiting": "Waiting to upload",
+      "tooLarge": "more than the server accepts",
+      "notFoundAfterUpload": "Upload succeeded but new attachment not found"
     },
     "recurrence": {
       "title": "Repeat",
@@ -3887,7 +4610,17 @@
       "notWithSetDays": "Not with set days",
       "next": "Next: {{dates}}",
       "dueMoves": "The due date moves to {{date}}.",
-      "dueBecomes": "The due date becomes {{date}}."
+      "dueBecomes": "The due date becomes {{date}}.",
+      "monthlyCustom": "Monthly (custom)",
+      "fromCompletion": "{{interval}} (from completion)",
+      "everyYears_one": "Every {{count}} year",
+      "everyYears_other": "Every {{count}} years",
+      "everyWeeks_one": "Every {{count}} week",
+      "everyWeeks_other": "Every {{count}} weeks",
+      "everyDays_one": "Every {{count}} day",
+      "everyDays_other": "Every {{count}} days",
+      "everyHours_one": "Every {{count}} hour",
+      "everyHours_other": "Every {{count}} hours"
     },
     "selection": {
       "toolbar": "Selected tasks",
@@ -4052,7 +4785,20 @@
     },
     "openCard": {
       "failed": "Could not open the task: {{error}}"
-    }
+    },
+    "priorityNames": {
+      "low": "Low priority",
+      "medium": "Medium priority",
+      "high": "High priority",
+      "urgent": "Urgent priority",
+      "doNow": "Do now priority"
+    },
+    "print": {
+      "due": "Due {{date}}",
+      "starts": "Starts {{date}}",
+      "completed": "Completed {{date}}"
+    },
+    "noteLinkDefault": "Obsidian note"
   },
   "composer": {
     "date": "Date",
@@ -4127,7 +4873,12 @@
     },
     "enterTitle": "Enter a task title",
     "initiativeNotReady": "This initiative is not ready yet ({{done}} of {{total}}). Log the task anyway?",
-    "logAnyway": "Log anyway"
+    "logAnyway": "Log anyway",
+    "pasteConfirm_one": "Create {{count}} task from the clipboard, one per line?",
+    "pasteConfirm_other": "Create {{count}} tasks from the clipboard, one per line?",
+    "pasteCreate_one": "Create {{count}} task",
+    "pasteCreate_other": "Create {{count}} tasks",
+    "pasteLabelsFailed": "Some labels could not be added"
   },
   "editor": {
     "bold": "Bold (Ctrl+B)",
@@ -4319,6 +5070,35 @@
       "build": "Build",
       "palette": "Palette",
       "none": "None"
+    },
+    "rule": {
+      "missingClose": "A group is missing its closing parenthesis.",
+      "endsAfterJoin": "The rule ends after && or ||.",
+      "closeWithoutOpen": "There is a closing parenthesis without an opening one.",
+      "emptyGroup": "A group is empty.",
+      "groupEndsAfterJoin": "A group ends after && or ||.",
+      "expectedJoin": "Expected && or || here.",
+      "startsWithJoin": "The rule starts with && or ||.",
+      "twoJoins": "Two joins follow each other.",
+      "expectedField": "Expected a field name here.",
+      "missingQuote": "A quoted value is missing its closing quote.",
+      "tooManyGroups": "The rule has too many groups inside each other.",
+      "tooLong": "The rule is too long.",
+      "tooManyBusinessDays": "The rule adds too many business days.",
+      "likeFields": "\"like\" only works on text, assignees and created_by.",
+      "creatorOperators": "created_by takes =, !=, in, not in or like.",
+      "expectedOperator": "Expected an operator after \"{{field}}\".",
+      "unsupportedField": "Vicu can't check \"{{field}}\".",
+      "needsValue": "\"{{term}}\" needs a value.",
+      "unknownField": "\"{{field}}\" is not a field.",
+      "unknownFieldNear": "\"{{field}}\" is not a field. Did you mean {{near}}?",
+      "notBool": "\"{{value}}\" is not true or false.",
+      "notWhole": "\"{{value}}\" is not a whole number.",
+      "notNumber": "\"{{value}}\" is not a number.",
+      "notDate": "\"{{value}}\" is not a date, like 2026-10-06 or now+7d.",
+      "notValue": "\"{{value}}\" is not a value.",
+      "noLabel": "There is no label named \"{{name}}\".",
+      "noProject": "There is no project named \"{{name}}\"."
     }
   },
   "comments": {
@@ -4360,7 +5140,10 @@
       "attach": "Attach files",
       "inThisComment": "Files in this comment",
       "uploading": "Uploading {{name}}",
-      "remove": "Remove {{name}}"
+      "remove": "Remove {{name}}",
+      "notSynced": "This task has not reached the server yet. You can attach files once it has.",
+      "noAnswer": "The server did not say what it stored",
+      "someFailed": "Some files could not be attached: {{error}}"
     }
   },
   "projects": {
@@ -4516,7 +5299,10 @@
       "created": "Created category “{{name}}”",
       "movedUp": "Moved “{{name}}” up",
       "movedDown": "Moved “{{name}}” down",
-      "deleted": "Deleted category “{{name}}”"
+      "deleted": "Deleted category “{{name}}”",
+      "movedTo": "Moved “{{title}}” to {{category}}",
+      "movedOut": "Moved “{{title}}” out of {{category}}",
+      "itsCategory": "its category"
     }
   },
   "sync": {
@@ -4571,13 +5357,36 @@
     },
     "queue": {
       "corrupt": "The saved offline changes could not be read, so changes made while offline before now are lost.",
-      "savedLocally": "Saved on this computer. Changes sync automatically when the server is reachable."
+      "savedLocally": "Saved on this computer. Changes sync automatically when the server is reachable.",
+      "couldNotSaveOffline": "Could not save offline: {{error}}",
+      "couldNotSaveOfflineShort": "Could not save offline"
     },
     "prefs": {
       "saveFailedReason": "Could not save the change: {{reason}}",
       "saveFailed": "Could not save the change",
       "inboxSyncsUsing": "Inbox now syncs: using {{name}}",
       "inboxSyncs": "Inbox now syncs across your devices"
+    },
+    "unsynced": {
+      "customLists": "Custom list changes",
+      "preferences": "Settings changes (the Inbox, the task order, location reminders)",
+      "proLedger": "Pro changes (promises, verdicts, initiatives, meetings)",
+      "sentWhenReachable": "Sent when the server can be reached.",
+      "sendingNow": "Sending now.",
+      "sendingSoon": "Sending soon.",
+      "stalledBoth": "Lists and settings waiting",
+      "stalledLists": "Custom lists waiting",
+      "stalledSettings": "Settings waiting",
+      "discardBoth": "Discard the custom-list and settings changes that have not reached the server? Your custom lists and settings go back to what the server has.",
+      "discardLists": "Discard the custom-list changes that have not reached the server? Your custom lists go back to what the server has.",
+      "discardSettings": "Discard the settings changes that have not reached the server? Your settings go back to what the server has."
+    },
+    "signOut": {
+      "listsUnsynced": "Changes to your custom lists have not reached the server yet. Signing out deletes them.",
+      "settingsUnsynced": "Changes to your synced settings (the Inbox, the task order, location reminders) have not reached the server yet. Signing out deletes them.",
+      "queued_one": "{{count}} task change is still waiting to be sent. It stays on this device and is sent the next time you sign in to this account.",
+      "queued_other": "{{count}} task changes are still waiting to be sent. They stay on this device and are sent the next time you sign in to this account.",
+      "confirm": "Sign out anyway?"
     }
   },
   "palette": {
@@ -4757,7 +5566,25 @@
     "notSyncedSubtasks": "This task has not synced yet. Add subtasks once it has been saved.",
     "notSyncedReorder": "This task has not synced yet. Reorder it once it has been saved.",
     "uploadFailed": "Upload failed",
-    "attached": "{{name}} attached"
+    "attached": "{{name}} attached",
+    "completeAll": "Complete all",
+    "completeAllOneOne": "Complete 1 task and 1 unfinished subtask?",
+    "completeAllOneMany": "Complete 1 task and {{subtasks}} unfinished subtasks?",
+    "completeAllManyOne": "Complete {{tasks}} tasks and 1 unfinished subtask?",
+    "completeAllManyMany": "Complete {{tasks}} tasks and {{subtasks}} unfinished subtasks?",
+    "deleteWithSubtasks_one": "Delete this task and {{count}} subtask?",
+    "deleteWithSubtasks_other": "Delete this task and {{count}} subtasks?",
+    "deleteAll": "Delete all",
+    "keepSubtasksQuestion_one": "Keep the subtask as a standalone task and delete only the parent?",
+    "keepSubtasksQuestion_other": "Keep the subtasks as standalone tasks and delete only the parent?",
+    "keepSubtasks": "Keep subtasks",
+    "selectionHasParent": "This selection includes a parent task. Open that parent to choose whether its subtasks should be deleted or kept.",
+    "close": "Close",
+    "deleteManyQuestion_one": "Delete {{count}} task? This cannot be undone.",
+    "deleteManyQuestion_other": "Delete {{count}} tasks? This cannot be undone.",
+    "deleteOneQuestion": "Delete this task? This cannot be undone.",
+    "completeWithSubtasks_one": "Complete this task and {{count}} unfinished subtask?",
+    "completeWithSubtasks_other": "Complete this task and {{count}} unfinished subtasks?"
   },
   "errors": {
     "couldNot": "Could not {{action}}: {{message}}",
@@ -4768,7 +5595,46 @@
     "serverProblem": "The server had a problem (HTTP {{status}}). Try again in a moment.",
     "offline": "Can't reach the server. Check your connection and try again.",
     "refused": "The server refused the change (HTTP {{status}}).",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "actions": {
+      "changeAssignees": "change who the task is assigned to",
+      "attachFile": "attach the file",
+      "moveTask": "move the task",
+      "saveReview": "save the review",
+      "changeShares": "change who the project is shared with",
+      "changeRelations": "change what the task waits on",
+      "undoSubtaskMove": "undo the move under another task",
+      "moveUnderTask": "move the task under another",
+      "removeFromParent": "remove the task from its parent",
+      "moveSubtask": "move the subtask",
+      "postComment": "post the comment",
+      "saveComment": "save the comment",
+      "deleteComment": "delete the comment",
+      "changeNotifications": "change notifications for the task"
+    },
+    "known": {
+      "notConfigured": "Vikunja is not configured. Open Settings to connect.",
+      "sessionExpired": "Session expired. Please sign in again.",
+      "sessionEnded": "Session expired. Your sign-in has ended; sign in again to keep syncing.",
+      "tokenInvalidCheck": "API token is invalid or expired. Check Settings or generate a new token in Vikunja.",
+      "tokenLacksPermission": "API token lacks permission. Ensure your token has read/write access to tasks and projects.",
+      "notApiResponse": "The server answered with a web page instead of the Vikunja API. If a sign-in page protects your Vikunja server, sign in there in your browser, then try again.",
+      "notApiError": "The answer did not come from your Vikunja server (HTTP {{status}}). A sign-in page of the network, a firewall or a proxy is probably in the way.",
+      "answerCutOff": "The connection dropped while the server was answering.",
+      "answerCutOffWith": "The connection dropped while the server was answering ({{detail}}).",
+      "requestTimedOut": "Request timed out (no answer for {{seconds}}s)",
+      "uploadTimedOut": "Upload timed out ({{seconds}}s)",
+      "downloadTimedOut": "Download timed out (no data for {{seconds}}s)",
+      "notSent": "Network error: the server could not be reached, so this change was not sent (ENETUNREACH)",
+      "notConnected": "Not connected (net::ERR_INTERNET_DISCONNECTED)",
+      "unreachable": "Network error: the server could not be reached",
+      "commentWaiting": "Network error: the comment is still waiting to be sent (ENETUNREACH)",
+      "createTimedOut": "The server didn't answer in time. The task may already have been created; check before retrying.",
+      "createServerError": "The server reported an error. The task may already have been created; check before retrying.",
+      "createConnectionLost": "The connection was lost. The task may already have been created; check before retrying.",
+      "waitingForAccount": "Waiting to confirm the signed-in account",
+      "fileRefused": "The server refused the file"
+    }
   },
   "templates": {
     "templateTooLong": "This template is too long to save",
@@ -4781,5 +5647,24 @@
     "subtaskFailed": "A subtask of “{{title}}” could not be added.",
     "couldNotMake": "Could not make the task",
     "andMore": "{{first}} (and {{count}} more)"
+  },
+  "dates": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "tomorrow": "Tomorrow",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago"
+  },
+  "collab": {
+    "you": "You",
+    "youInSentence": "you",
+    "visibleTo": "Visible to {{names}}",
+    "assignedTo": "Assigned to {{names}}",
+    "assignedChip": "Assigned: {{names}}",
+    "comments_one": "{{count}} comment",
+    "comments_other": "{{count}} comments",
+    "commentsNew_one": "{{count}} comment, new",
+    "commentsNew_other": "{{count}} comments, new",
+    "couldNotReadUser": "Could not read the signed-in user"
   }
 }

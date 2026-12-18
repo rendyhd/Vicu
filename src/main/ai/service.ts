@@ -69,8 +69,8 @@ export function toAiError(err: unknown): AiError {
 
 function connectionOf(settings: AiSettings): ProviderConnection {
   const preset = settings.provider ? providerPreset(settings.provider) : undefined
-  if (!preset || !isSetUp(settings, getProviderKey() !== null)) throw new AiFailure('not_set_up', 'Set up a provider in Settings, Assistant first.')
-  if (!hasConsent(settings)) throw new AiFailure('no_consent', 'Agree to what the assistant sends in Settings, Assistant first.')
+  if (!preset || !isSetUp(settings, getProviderKey() !== null)) throw new AiFailure('not_set_up', t('system.ai.setUpFirst'))
+  if (!hasConsent(settings)) throw new AiFailure('no_consent', t('system.ai.agreeFirst'))
   return providerConnection(preset, settings.address, getProviderKey())
 }
 
@@ -131,7 +131,7 @@ export function aiTestConnection(model: string): Promise<AiResult<ConnectionTest
     const settings = getAiSettings()
     const connection = connectionOf(settings)
     const name = model.trim()
-    if (!name) throw new AiFailure('bad_request', 'Choose a model first.')
+    if (!name) throw new AiFailure('bad_request', t('system.ai.chooseModel'))
     const result: ConnectionTestResult = {
       models: { ok: false, count: 0 },
       structured: { ok: false, mode: null },
@@ -163,7 +163,7 @@ export function aiTestConnection(model: string): Promise<AiResult<ConnectionTest
           result.structured = { ok: true, mode }
           break
         }
-        result.structured = { ok: false, mode: null, error: `The answer was ${JSON.stringify(answer)}.` }
+        result.structured = { ok: false, mode: null, error: t('system.ai.answerWas', { answer: JSON.stringify(answer) }) }
       } catch (err) {
         result.structured = { ok: false, mode: null, error: toAiError(err).message }
         hint ||= lacksVersionPath(settings, err)
@@ -189,7 +189,7 @@ export function aiTestConnection(model: string): Promise<AiResult<ConnectionTest
         args = null
       }
       if (call && sameValues(args, PROBE.tool.expectArguments)) result.tool = { ok: true }
-      else result.tool = { ok: false, error: call ? 'The model called the tool with other numbers.' : 'The model did not call the tool.' }
+      else result.tool = { ok: false, error: call ? t('system.ai.toolWrongNumbers') : t('system.ai.toolNotCalled') }
     } catch (err) {
       result.tool = { ok: false, error: toAiError(err).message }
       hint ||= lacksVersionPath(settings, err)
@@ -232,7 +232,7 @@ async function visionProbe(connection: ProviderConnection, settings: AiSettings,
       maxTokens: PROBE_MAX_TOKENS,
     }, { transport, idleTimeoutMs: ASK_IDLE_MS, refused: refusedFor(settings, model), onRefused: rememberRefused(model) }) as { word?: unknown; number?: unknown }
     if (sameWord(answer.word, PROBE.vision.expect.word) && answer.number === PROBE.vision.expect.number) return { ok: true }
-    return { ok: false, error: `The answer was ${JSON.stringify(answer)}.` }
+    return { ok: false, error: t('system.ai.answerWas', { answer: JSON.stringify(answer) }) }
   } catch (err) {
     return { ok: false, error: toAiError(err).message }
   }
@@ -247,12 +247,12 @@ export function aiTestVision(model: string): Promise<AiResult<{ ok: boolean; err
     const settings = getAiSettings()
     const connection = connectionOf(settings)
     const name = model.trim()
-    if (!name) throw new AiFailure('bad_request', 'Choose a model first.')
+    if (!name) throw new AiFailure('bad_request', t('system.ai.chooseModel'))
     const caps = capabilitiesOf(settings, name)
     if (!caps?.structured) {
       const tested = await aiTestConnection(name)
       if (!tested.success) throw new AiFailure(tested.error.kind, tested.error.message, tested.error.status)
-      return tested.data.vision ?? { ok: false, error: tested.data.structured.error ?? 'The model gave no structured answer.' }
+      return tested.data.vision ?? { ok: false, error: tested.data.structured.error ?? t('system.ai.noStructuredAnswer') }
     }
     const vision = await visionProbe(connection, settings, name, caps.structured)
     await updateAiSettings((current) => {
@@ -277,7 +277,7 @@ function structuredModelAnswer(
     const connection = connectionOf(settings)
     const feature = request.feature ?? 'dictation'
     const model = settings.models[feature]
-    if (!model) throw new AiFailure('not_set_up', `Choose ${feature === 'ask' ? 'an Ask' : 'a dictation'} model in Settings, Assistant.`)
+    if (!model) throw new AiFailure('not_set_up', feature === 'ask' ? t('system.ai.chooseAskModel') : t('system.ai.chooseDictationModel'))
     const mode = capabilitiesOf(settings, model)?.structured ?? providerPreset(settings.provider ?? '')?.structured ?? 'json_schema'
     return structuredAnswer(connection, {
       model,
@@ -318,9 +318,9 @@ export function aiReadPage(input: { image: ChatImage; page: number; pages: numbe
   return wrap(async () => {
     const settings = getAiSettings()
     const connection = connectionOf(settings)
-    if (!hasImagesConsent(settings)) throw new AiFailure('no_consent', 'Agree to sending images of pages first.')
+    if (!hasImagesConsent(settings)) throw new AiFailure('no_consent', t('system.ai.agreeImages'))
     const { model } = readingModel(settings)
-    if (!model) throw new AiFailure('not_set_up', 'No model that reads images is set up. Choose one in Settings, Assistant.')
+    if (!model) throw new AiFailure('not_set_up', t('system.ai.noVisionModel'))
     const { message } = await runChat(connection, {
       model,
       system: promptText('notesRead'),
@@ -404,7 +404,7 @@ export async function aiAskTurn(request: AskTurnRequest, emit: (event: AskTurnEv
     const settings = getAiSettings()
     const connection = connectionOf(settings)
     const model = settings.models.ask
-    if (!model) throw new AiFailure('not_set_up', 'Choose an Ask model in Settings, Assistant.')
+    if (!model) throw new AiFailure('not_set_up', t('system.ai.chooseAskModel'))
     // Pro's read tools only while Pro's assistant switch is on (11.3); the caller reads the switch.
     const offered = options.proTools ? [...enabledAskTools(), ...PRO_AI.askTools.filter((tool) => tool.enabled)] : enabledAskTools()
     const tools: ToolSpec[] = offered.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))

@@ -19,7 +19,7 @@ import { syncProLedger } from '../main/pro-ledger-service'
 import { inboxChosenAtSetup, readSetupPreferences, setSyncedPreference } from '../main/synced-preferences'
 import { isDeepLinkAllowed, safeExternalUrl } from '../main/web-security-policy'
 import { dateFormatFor, isClockFormat, type DateFormat } from '../shared/date-display'
-import { availableLanguages, resolveLanguage, type LanguageInfo } from '../shared/i18n'
+import { availableLanguages, resolveLanguage, t, type LanguageInfo } from '../shared/i18n'
 import type { AboutInfo } from '../shared/about-details'
 import { flushDocuments } from './host/storage'
 import { sendToAllWindows } from './host/windows'
@@ -198,6 +198,7 @@ export function registerWebHandlers(handle: Handle): void {
   })
 
   handle('save-config-patch', (_event, patch: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Invalid config patch')
     const connectionKeys = connectionKeysIn(patch)
     if (connectionKeys.length > 0) {
@@ -217,6 +218,7 @@ export function registerWebHandlers(handle: Handle): void {
   // Setup, sign-in and sign-out. The page passes the address it showed; here it is the page's own
   // origin, or nothing at all (signed out).
   handle('save-connection-config', async (_event, raw: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!isConnectionFields(raw)) throw new Error('Invalid connection settings')
     const connection: ConnectionFields = { ...raw, vikunja_url: raw.vikunja_url.trim() ? serverUrl() : '' }
     await claimAccountDataFor(connection)
@@ -256,13 +258,13 @@ export function registerWebHandlers(handle: Handle): void {
         typeof providerKey === 'string' ? providerKey : '',
         readLocal(OIDC_PROVIDER_KEY),
       )
-      if (!provider) return { success: false, error: 'This sign-in provider is no longer offered by the server' }
+      if (!provider) return { success: false, error: t('system.auth.providerGone') }
       writeLocal(OIDC_PROVIDER_KEY, provider.key)
       // The connection Setup just saved must be in storage when the page comes back.
       await flushDocuments()
       return await beginOidcSignIn(provider, typeof totpPasscode === 'string' && totpPasscode ? totpPasscode : undefined)
     } catch (err) {
-      return { success: false, error: err instanceof Error ? err.message : 'Login failed' }
+      return { success: false, error: err instanceof Error ? err.message : t('system.auth.loginFailed') }
     }
   }
   handle('auth:login-oidc', oidcSignIn)
@@ -277,6 +279,7 @@ export function registerWebHandlers(handle: Handle): void {
   })
 
   handle('auth:login-password', async (_event, _url: unknown, username: unknown, password: unknown, totpPasscode?: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (typeof username !== 'string' || typeof password !== 'string') return { success: false, error: 'Invalid username or password' }
     const result = await loginWithPassword(username, password, typeof totpPasscode === 'string' && totpPasscode ? totpPasscode : undefined)
     if (!result.success) return result
@@ -327,7 +330,7 @@ export function registerWebHandlers(handle: Handle): void {
     let providerSignOutUrl: string | undefined
     if (loadConfig()?.auth_method !== 'api_token') {
       const outcome = await logoutSession()
-      if (!outcome.ended) throw new Error('The server could not be reached, so the session was not ended')
+      if (!outcome.ended) throw new Error(t('system.auth.signOutUnreachable'))
       providerSignOutUrl = outcome.providerSignOutUrl
     }
     storeApiToken(null)

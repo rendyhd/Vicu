@@ -1,3 +1,4 @@
+import { dayChoiceName, moveStepName } from '@/lib/rule-words'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -144,7 +145,7 @@ export function WhenChoicesSettings() {
         {shownDays.map((id) => {
           const on = choices.days.includes(id)
           const index = choices.days.indexOf(id)
-          const label = DAY_CHOICES.find((c) => c.id === id)!.label
+          const label = dayChoiceName(id)
           return (
             <li key={id} className="flex items-center gap-2">
               <label className="flex flex-1 cursor-pointer items-center gap-2">
@@ -190,7 +191,7 @@ export function WhenChoicesSettings() {
                 disabled={!on && choices.moveBy.length >= MAX_MOVE_BY}
                 onChange={(e) => toggleStep(step.id, e.target.checked)}
               />
-              <span className="text-sm text-[var(--text-primary)]">{step.label}</span>
+              <span className="text-sm text-[var(--text-primary)]">{moveStepName(step.id)}</span>
             </label>
           )
         })}

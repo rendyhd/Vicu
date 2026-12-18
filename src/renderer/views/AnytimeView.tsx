@@ -85,16 +85,16 @@ export function AnytimeView() {
 
     return Array.from(byRoot.entries()).map(([rootId, subMap]): RootGroup => ({
       projectId: rootId,
-      projectName: projectMap.get(rootId)?.title ?? `Project ${rootId}`,
+      projectName: projectMap.get(rootId)?.title ?? t('views.anytime.projectFallback', { id: rootId }),
       color: projectMap.get(rootId)?.hex_color,
       subGroups: Array.from(subMap.entries()).map(([pid, tasks]) => ({
         projectId: pid,
-        projectName: projectMap.get(pid)?.title ?? `Project ${pid}`,
+        projectName: projectMap.get(pid)?.title ?? t('views.anytime.projectFallback', { id: pid }),
         color: projectMap.get(pid)?.hex_color,
         tasks: gathered.sort(tasks),
       })),
     }))
-  }, [tasks, gathered, projectData, inboxProjectId])
+  }, [tasks, gathered, projectData, inboxProjectId, t])
 
   usePrintable(
     useMemo(

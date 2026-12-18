@@ -13,6 +13,7 @@ import type { EventKitAccess } from '../../shared/calendar-eventkit'
 import { EVENTKIT_DENIED_MESSAGE } from '../../shared/calendar-eventkit'
 import { createLineSplitter } from '../voice/helper-protocol'
 import { CalendarReadError } from './http'
+import { t } from '../../shared/i18n'
 
 export interface HelperChild {
   stdout: { on(event: 'data', listener: (chunk: Buffer | string) => void): unknown } | null
@@ -84,7 +85,7 @@ export function accessOf(value: unknown): EventKitAccess {
   return typeof value === 'string' && ACCESS.has(value as EventKitAccess) ? (value as EventKitAccess) : 'unknown'
 }
 
-const STOPPED_MESSAGE = 'The calendars of this Mac could not be read: the calendar helper stopped.'
+const stoppedMessage = (): string => t('system.calendar.mac.helperStopped')
 
 interface Pending {
   resolve: (value: Record<string, unknown>) => void
@@ -226,7 +227,7 @@ export class EventKitHelper {
     try {
       child = this.options.spawn()
     } catch (error) {
-      throw error instanceof CalendarReadError ? error : new CalendarReadError(STOPPED_MESSAGE, 'other')
+      throw error instanceof CalendarReadError ? error : new CalendarReadError(stoppedMessage(), 'other')
     }
     const running: Running = { child, pending: new Map(), closing: false, watchSent: false }
     this.running = running
@@ -240,7 +241,7 @@ export class EventKitHelper {
     }
     const ended = () => {
       if (this.running === running) this.running = null
-      settle(new CalendarReadError(STOPPED_MESSAGE, 'other'))
+      settle(new CalendarReadError(stoppedMessage(), 'other'))
       // A helper that stopped on its own while watched is started again after a pause.
       if (!running.closing && this.onChanged) this.scheduleRestart()
     }
@@ -280,7 +281,7 @@ export class EventKitHelper {
     this.clearTimer(pending.timer)
     if (message.ok === true) pending.resolve(message)
     else if (message.code === 'denied') pending.reject(new CalendarReadError(EVENTKIT_DENIED_MESSAGE, 'forbidden'))
-    else pending.reject(new CalendarReadError('The calendars of this Mac could not be read.', 'other'))
+    else pending.reject(new CalendarReadError(t('system.calendar.mac.couldNotRead'), 'other'))
     this.armIdle()
   }
 
@@ -299,7 +300,7 @@ export class EventKitHelper {
     return new Promise((resolve, reject) => {
       const timer = this.setTimer(() => {
         if (!running.pending.delete(id)) return
-        reject(new CalendarReadError('The calendars of this Mac did not answer in time.', 'timeout'))
+        reject(new CalendarReadError(t('system.calendar.mac.timeout'), 'timeout'))
         this.armIdle()
       }, timeoutMs)
       running.pending.set(id, { resolve, reject, timer })

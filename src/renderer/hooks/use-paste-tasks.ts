@@ -96,7 +96,7 @@ export function usePasteTasks({ projectId, defaultDueDate }: UsePasteTasksOption
       if (plans.length > 1) {
         const ok = await confirmDelete(pasteConfirmMessage(plans.length), {
           force: true,
-          confirmLabel: `Create ${plans.length} tasks`,
+          confirmLabel: t('composer.pasteCreate', { count: plans.length }),
           destructive: false,
         })
         if (!ok) return
@@ -152,7 +152,7 @@ export function usePasteTasks({ projectId, defaultDueDate }: UsePasteTasksOption
               failed = true
             }
           }
-          if (failed) throw new Error('Some labels could not be added')
+          if (failed) throw new Error(t('composer.pasteLabelsFailed'))
         },
       })
 

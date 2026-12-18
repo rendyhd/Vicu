@@ -15,11 +15,11 @@ import {
   choiceIndex,
   repeatChoiceDay,
   repeatChoices,
-  repeatText,
   type EventEdit,
   type EventScope,
   type ListedEvent,
 } from '../../../shared/plan-events'
+import { eventRepeatChoiceLabel, eventRepeatText } from '@/lib/rule-words'
 
 const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240]
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -257,9 +257,9 @@ function OwnEvent({
         }}
         className="w-full rounded-control border border-border bg-bg-card px-1.5 py-1 text-meta text-text disabled:opacity-60"
       >
-        {current === -1 && <option value={-1}>{repeatText(planEvent.repeat)}</option>}
+        {current === -1 && <option value={-1}>{eventRepeatText(planEvent.repeat)}</option>}
         {choices.map((option, index) => (
-          <option key={option.label} value={index}>
+          <option key={eventRepeatChoiceLabel(option, choiceDay)} value={index}>
             {option.label}
           </option>
         ))}

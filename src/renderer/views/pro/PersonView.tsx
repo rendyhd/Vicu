@@ -1,3 +1,4 @@
+import { personPatternWords } from '@/lib/pro/people-words'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -24,7 +25,7 @@ import { openPromises } from '@/lib/pro/export'
 import { personAgenda } from '@/lib/pro/agenda'
 import { toLocalDate } from '../../../shared/due-dates'
 import { finalVerdictOf, recordValue } from '../../../shared/pro/ledger'
-import { matchPerson, patternText, personCounts } from '../../../shared/pro/people'
+import { matchPerson, personCounts } from '../../../shared/pro/people'
 import { readConfirmTitle } from '../../../shared/pro/promises'
 import { exportOpen } from '../../../shared/pro/import'
 import { personPage, type PersonPart } from '../../../shared/pro/groups'
@@ -156,7 +157,7 @@ export function PersonView() {
         <div className="space-y-3 px-6 pb-3" data-pro-person={id}>
           <div className="flex items-center gap-2">
             <PersonMark name={name} color={label?.hex_color} />
-            <p className="text-meta text-text-secondary" data-pro-pattern>{patternText(counts)}</p>
+            <p className="text-meta text-text-secondary" data-pro-pattern>{personPatternWords(counts)}</p>
           </div>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" className={ACTION} onClick={() => void copyAgenda()}><Copy className="h-3.5 w-3.5" aria-hidden /> {t('pro.personView.copyAgenda')}</button>

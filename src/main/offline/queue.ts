@@ -35,6 +35,7 @@ import {
 } from './queue-merge'
 import { parseQueueData } from './queue-parse'
 import { describeAction, pendingCreateTitles } from './summary'
+import { t } from '../../shared/i18n'
 import {
   MAX_RESOLVED_IDS,
   emptyQueueData,
@@ -277,7 +278,7 @@ export class OfflineQueue {
 
   private requireTask(ref: number | string): number {
     const taskId = this.resolveTaskRef(ref)
-    if (taskId === null) throw new Error('That task is not waiting to be created any more')
+    if (taskId === null) throw new Error(t('system.offline.taskNoLongerPending'))
     return taskId
   }
 
@@ -378,6 +379,7 @@ export class OfflineQueue {
 
   async enqueueAddLabel(ref: number | string, label: OfflineLabelRef, meta: Meta = {}): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
+    // i18n-ignore: an argument check the app's own UI cannot trigger
     if (label.id === undefined && !label.title?.trim()) throw new Error('A label needs an id or a title')
     const action: AddLabelAction = {
       ...this.stamp(meta),
@@ -426,6 +428,7 @@ export class OfflineQueue {
   /** Assign a user to a task (cross-app semantics 9.6). Cancels a queued unassign of the same user. */
   async enqueueAddAssignee(ref: number | string, userId: number, meta: Meta & { username?: string } = {}): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
+    // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!Number.isInteger(userId) || userId <= 0) throw new Error('An assignee needs a user id')
     const action: AddAssigneeAction = {
       ...this.stamp(meta),
@@ -443,6 +446,7 @@ export class OfflineQueue {
   /** Unassign a user. Cancels a queued assign of the same user. */
   async enqueueRemoveAssignee(ref: number | string, userId: number, meta: Meta & { username?: string } = {}): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
+    // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!Number.isInteger(userId) || userId <= 0) throw new Error('An assignee needs a user id')
     const action: RemoveAssigneeAction = {
       ...this.stamp(meta),
@@ -460,6 +464,7 @@ export class OfflineQueue {
   /** Queue a new comment. It gets a negative temp id that queued edits and deletes of it use. */
   async enqueueCreateComment(ref: number | string, comment: string, meta: Meta = {}): Promise<OfflineEnqueueResult & { tempCommentId: number }> {
     const taskId = this.requireTask(ref)
+    // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!comment.trim()) throw new Error('A comment needs text')
     const tempCommentId = this.data.lastTempId - 1
     this.data.lastTempId = tempCommentId
@@ -471,9 +476,11 @@ export class OfflineQueue {
   /** Queue an edit of a comment: folds into its pending create or a queued edit of it. */
   async enqueueUpdateComment(ref: number | string, commentId: number, comment: string, meta: Meta = {}): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
+    // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!Number.isInteger(commentId) || commentId === 0) throw new Error('That comment is not known')
+    // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!comment.trim()) throw new Error('A comment needs text')
-    if (commentId < 0 && !this.hasCommentRef(commentId)) throw new Error('That comment is not waiting to be created any more')
+    if (commentId < 0 && !this.hasCommentRef(commentId)) throw new Error(t('system.offline.commentNoLongerPending'))
     const action: UpdateCommentAction = { ...this.stamp(meta), type: 'update-comment', taskId, commentId, comment }
     const outcome = mergeUpdateComment(this.data.actions, action, this.inFlightId)
     await this.apply(outcome)
@@ -483,6 +490,7 @@ export class OfflineQueue {
   /** Queue the deletion of a comment. A comment that was never created just leaves the queue. */
   async enqueueDeleteComment(ref: number | string, commentId: number, meta: Meta = {}): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
+    // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!Number.isInteger(commentId) || commentId === 0) throw new Error('That comment is not known')
     const action: DeleteCommentAction = { ...this.stamp(meta), type: 'delete-comment', taskId, commentId }
     const outcome = mergeDeleteComment(this.data.actions, action, this.inFlightId)
@@ -519,18 +527,19 @@ export class OfflineQueue {
    * actions bound to the task's temp id; images are written to disk first (D-QE-1).
    */
   async enqueueCreate(input: OfflineCreateInput): Promise<OfflineCreateResult> {
+    // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!Number.isInteger(input.projectId) || input.projectId <= 0) throw new Error('A task needs a project')
     const fields = createFields(input.fields)
 
     const images = input.images ?? []
-    if (images.length > MAX_QUEUED_IMAGES) throw new Error(`Too many images to save offline (limit ${MAX_QUEUED_IMAGES})`)
+    if (images.length > MAX_QUEUED_IMAGES) throw new Error(t('system.offline.tooManyImages', { limit: MAX_QUEUED_IMAGES }))
     for (const image of images) {
       if (image.bytes.byteLength > MAX_QUEUED_IMAGE_BYTES) {
-        throw new Error(`"${image.name}" is too large to save offline (limit ${MAX_QUEUED_IMAGE_BYTES / 1024 / 1024} MB)`)
+        throw new Error(t('system.offline.imageTooLarge', { name: image.name, limit: MAX_QUEUED_IMAGE_BYTES / 1024 / 1024 }))
       }
     }
     if (images.reduce((sum, image) => sum + image.bytes.byteLength, 0) > MAX_QUEUED_IMAGE_TOTAL_BYTES) {
-      throw new Error(`The images are too large to save offline together (limit ${MAX_QUEUED_IMAGE_TOTAL_BYTES / 1024 / 1024} MB)`)
+      throw new Error(t('system.offline.imagesTooLarge', { limit: MAX_QUEUED_IMAGE_TOTAL_BYTES / 1024 / 1024 }))
     }
 
     const stored: Array<{ file: string; name: string; mime: string; inline: boolean }> = []
@@ -604,7 +613,7 @@ export class OfflineQueue {
   ): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
     if (image.bytes.byteLength > MAX_QUEUED_IMAGE_BYTES) {
-      throw new Error(`"${image.name}" is too large to save offline (limit ${MAX_QUEUED_IMAGE_BYTES / 1024 / 1024} MB)`)
+      throw new Error(t('system.offline.imageTooLarge', { name: image.name, limit: MAX_QUEUED_IMAGE_BYTES / 1024 / 1024 }))
     }
     const file = await this.files.save(image.bytes)
     const action: UploadAttachmentAction = {
@@ -743,11 +752,11 @@ export class OfflineQueue {
     const entries: FailedAction[] = []
     for (const action of this.data.actions) {
       if (!doomed.has(action.id)) continue
-      const server = action.owner?.server ?? 'another server'
+      const server = action.owner?.server
       entries.push({
         id: action.id,
         action,
-        error: `Queued while signed in to ${server}. It was not sent to the current account; discard it, or sign back in to that account and retry.`,
+        error: server ? t('system.offline.otherAccountServer', { server }) : t('system.offline.otherAccountUnknown'),
         reason: 'other-account',
         failedAt,
       })
@@ -757,7 +766,7 @@ export class OfflineQueue {
       if (doomed.has(action.id) || !hasTaskId(action)) continue
       if (foreign.some((f) => f.type === 'create' && f.tempId === action.taskId)) {
         doomed.add(action.id)
-        entries.push({ id: action.id, action, error: 'Queued with a task that belongs to another account', reason: 'other-account', failedAt })
+        entries.push({ id: action.id, action, error: t('system.offline.otherAccount'), reason: 'other-account', failedAt })
       }
     }
 
@@ -852,14 +861,14 @@ export class OfflineQueue {
     const doomed = new Set([action.id])
 
     if (action.type === 'create') {
-      const label = typeof action.fields.title === 'string' ? `"${action.fields.title}"` : 'the task'
+      const title = typeof action.fields.title === 'string' ? action.fields.title : null
       for (const dependent of this.data.actions) {
         if (hasTaskId(dependent) && dependent.taskId === action.tempId) {
           doomed.add(dependent.id)
           entries.push({
             id: dependent.id,
             action: dependent,
-            error: `Not sent because ${label} could not be created`,
+            error: title === null ? t('system.offline.dependencyFailedUntitled') : t('system.offline.dependencyFailed', { title }),
             reason: 'dependency-failed',
             failedAt,
             groupId: action.id,
@@ -976,6 +985,7 @@ function editsSinceSent(create: CreateAction): Record<string, unknown> {
 
 /** Reduce create input to the writable fields that can be sent in a POST: no done, no project, no nulls. */
 export function createFields(input: Record<string, unknown>): Record<string, unknown> {
+  // i18n-ignore: an argument check the app's own UI cannot trigger
   if (typeof input.title !== 'string' || input.title.trim() === '') throw new Error('A task needs a title')
   const fields: Record<string, unknown> = { ...sanitizeTaskPatch(input) }
   delete fields.done

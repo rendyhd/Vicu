@@ -7,6 +7,7 @@ import { toLocalDate } from '../shared/due-dates'
 import doneSoundUrl from '../../resources/done.mp3?url'
 import { osPlatform } from './host/env'
 import { invoke } from './registry'
+import { t } from '../shared/i18n'
 
 // Files, the clipboard and printing, with what a browser has: a file input instead of the open
 // dialog, a download instead of "open in the default app", the Clipboard API, a hidden frame for
@@ -69,7 +70,7 @@ async function uploadFile(taskId: number, file: File): Promise<Sent> {
   try {
     bytes = new Uint8Array(await file.arrayBuffer())
   } catch {
-    return { kind: 'failed', error: 'The file could not be read' }
+    return { kind: 'failed', error: t('system.files.readFailed') }
   }
   // Through the shared handler, so the upload takes its turn among the task's other writes.
   const result = await invoke('upload-task-attachment', taskId, bytes, file.name, file.type || 'application/octet-stream') as
@@ -144,7 +145,7 @@ let printing = false
 
 /** Print a prepared document from a hidden frame; scripts in it never run. */
 function printHtml(html: string): Promise<PrintResult> {
-  if (printing) return Promise.resolve({ success: false, error: 'A print job is already in progress' })
+  if (printing) return Promise.resolve({ success: false, error: t('system.print.inProgress') })
   printing = true
   return new Promise((resolve) => {
     const frame = document.createElement('iframe')
@@ -162,16 +163,16 @@ function printHtml(html: string): Promise<PrintResult> {
     }
     frame.addEventListener('load', () => {
       const target = frame.contentWindow
-      if (!target) return finish({ success: false, error: 'Print failed' })
+      if (!target) return finish({ success: false, error: t('system.print.failed') })
       try {
         target.focus()
         target.print()
         finish({ success: true })
       } catch (err) {
-        finish({ success: false, error: err instanceof Error ? err.message : 'Print failed' })
+        finish({ success: false, error: err instanceof Error ? err.message : t('system.print.failed') })
       }
     })
-    window.setTimeout(() => finish({ success: false, error: 'Print failed' }), 15_000)
+    window.setTimeout(() => finish({ success: false, error: t('system.print.failed') }), 15_000)
     frame.srcdoc = html
     document.body.appendChild(frame)
   })
@@ -183,10 +184,11 @@ export function registerFileHandlers(handle: Handle): void {
   handle('pick-attachment-files', async () => ({ success: true, data: rememberPicked(await pickFiles({ multiple: true })) }))
 
   handle('upload-picked-attachment', async (_event, taskId: unknown, token: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!isId(taskId)) return { success: false, error: 'Invalid task' }
     const held = typeof token === 'string' ? picked.get(token) : undefined
     if (typeof token === 'string') picked.delete(token)
-    if (!held || Date.now() - held.at > TOKEN_TTL_MS) return { success: false, error: 'The picked file is no longer available. Pick it again.' }
+    if (!held || Date.now() - held.at > TOKEN_TTL_MS) return { success: false, error: t('system.files.pickedFileGone') }
     const sent = await uploadFile(taskId, held.file)
     if (sent.kind === 'failed') return { success: false, error: sent.error }
     return { success: true, data: { attachments: sent.attachments } }
@@ -194,6 +196,7 @@ export function registerFileHandlers(handle: Handle): void {
 
   // The attach dialog of a comment: the files picked, uploaded one after the other in this call.
   handle('pick-and-upload-attachment', async (_event, taskId: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!isId(taskId)) return { success: false, error: 'Invalid task' }
     const files = await pickFiles({ multiple: true })
     if (files.length === 0) return { success: true, data: { count: 0, attachments: [] } }
@@ -208,12 +211,13 @@ export function registerFileHandlers(handle: Handle): void {
         count++
       }
     }
-    if (count === 0) return { success: false, error: lastError || 'Upload failed' }
+    if (count === 0) return { success: false, error: lastError || t('system.http.uploadFailed') }
     return { success: true, data: { count, attachments, queued: [], ...(lastError ? { error: lastError } : {}) } }
   })
 
   // "Save": the browser's own download, into its downloads folder.
   handle('save-task-attachment', async (_event, taskId: unknown, attachmentId: unknown, fileName: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!isId(taskId) || !isId(attachmentId)) return { success: false, error: 'Invalid attachment' }
     const result = await downloadTaskAttachment(taskId, attachmentId)
     if (!result.success) return result
@@ -224,6 +228,7 @@ export function registerFileHandlers(handle: Handle): void {
   // "Open": a picture, a PDF or plain text opens in a new tab; anything else is downloaded, so
   // nothing from the server is ever shown as a page of this origin.
   handle('open-task-attachment', async (_event, taskId: unknown, attachmentId: unknown, fileName: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!isId(taskId) || !isId(attachmentId)) return { success: false, error: 'Invalid attachment' }
     const result = await downloadTaskAttachment(taskId, attachmentId)
     if (!result.success) return result
@@ -236,6 +241,7 @@ export function registerFileHandlers(handle: Handle): void {
 
   // A recap copied with both a plain text and an HTML version (cross-app semantics 21.8).
   handle('clipboard:write-rich', async (_event, text: unknown, html: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (typeof text !== 'string' || text.length > 1_000_000) throw new Error('Invalid text')
     if (typeof html === 'string' && html.length <= 2_000_000 && typeof ClipboardItem === 'function') {
       try {
@@ -254,31 +260,32 @@ export function registerFileHandlers(handle: Handle): void {
 
   handle('clipboard:write-image', async (_event, bytes: unknown) => {
     if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 || bytes.byteLength > 100 * 1024 * 1024) {
+      // i18n-ignore: argument check the app's own UI cannot trigger
       return { success: false, error: 'Invalid image' }
     }
     const png = await asPng(bytes)
-    if (!png || typeof ClipboardItem !== 'function') return { success: false, error: 'This image cannot be copied' }
+    if (!png || typeof ClipboardItem !== 'function') return { success: false, error: t('system.clipboard.imageCannotBeCopied') }
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
       return { success: true, data: undefined }
     } catch {
-      return { success: false, error: 'The browser did not allow copying the image' }
+      return { success: false, error: t('system.clipboard.browserRefusedImage') }
     }
   })
 
   handle('print-html', (_event, html: unknown): PrintResult | Promise<PrintResult> =>
-    typeof html === 'string' ? printHtml(html) : { success: false, error: 'Print failed' })
+    typeof html === 'string' ? printHtml(html) : { success: false, error: t('system.print.failed') })
 
   // Importing a calendar file into Events, once (contract 20.10): nothing stays linked to the file.
   handle('calendar:import-file', async () => {
     const [file] = await pickFiles({ multiple: false, accept: '.ics,.ical,.icalendar,.ifb,text/calendar' })
     if (!file) return { success: true, data: null }
-    if (file.size > 5 * 1024 * 1024) return { success: false, error: 'The file is too large to import (more than 5 MB).' }
+    if (file.size > 5 * 1024 * 1024) return { success: false, error: t('system.calendar.import.tooLarge') }
     try {
       const text = (await file.text()).replace(/^﻿/, '')
       return importPreview(text, file.name, toLocalDate(new Date()))
     } catch {
-      return { success: false, error: 'The file could not be opened.' }
+      return { success: false, error: t('system.calendar.import.openFailed') }
     }
   })
 
@@ -287,9 +294,11 @@ export function registerFileHandlers(handle: Handle): void {
   handle('sound:read', async () => {
     try {
       const response = await fetch(doneSoundUrl)
+      // i18n-ignore: the sound just does not play, nothing is shown
       if (!response.ok) return { success: false, error: 'Failed to read sound file' }
       return { success: true, data: new Uint8Array(await response.arrayBuffer()), mimeType: 'audio/mpeg' }
     } catch {
+      // i18n-ignore: the sound just does not play, nothing is shown
       return { success: false, error: 'Failed to read sound file' }
     }
   })

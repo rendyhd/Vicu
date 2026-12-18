@@ -53,7 +53,7 @@ export class OidcTotpRequiredError extends Error {
 /** The provider asked for a passkey, which the sign-in window cannot use here (see passkey-guard.ts). */
 export class OidcPasskeyUnavailableError extends Error {
   constructor() {
-    super('The sign-in page asked for a passkey, which cannot be used in the sign-in window. Sign in through your browser instead.')
+    super(t('system.auth.passkeyUnavailable'))
     this.name = 'OidcPasskeyUnavailableError'
   }
 }
@@ -65,11 +65,11 @@ export class OidcPasskeyUnavailableError extends Error {
 export async function findProvider(baseUrl: string, providerKey?: string): Promise<OIDCProvider> {
   const providers = await discoverProviders(baseUrl)
   if (providers.length === 0) {
-    throw new Error('No OIDC providers available on this Vikunja instance')
+    throw new Error(t('system.auth.noOidcProviders'))
   }
   if (providerKey) {
     const provider = providers.find((p) => p.key === providerKey)
-    if (!provider) throw new Error(`OIDC provider "${providerKey}" not found`)
+    if (!provider) throw new Error(t('system.auth.oidcProviderNotFound', { provider: providerKey }))
     return provider
   }
   const previous = getProviderKey()
@@ -112,15 +112,13 @@ export async function exchangeCodeForSession(
     if (isTotpChallenge(tokenResponse.status, errorCode)) {
       throw new OidcTotpRequiredError(message)
     }
-    throw new Error(
-      `Token exchange failed (${tokenResponse.status}): ${body}`
-    )
+    throw new Error(t('system.auth.tokenExchangeFailed', { status: tokenResponse.status, body }))
   }
 
   const tokenData = await tokenResponse.json() as { token: string }
   const jwt = tokenData.token
   if (!jwt) {
-    throw new Error('Token exchange response missing "token" field')
+    throw new Error(t('system.auth.tokenExchangeNoToken'))
   }
 
   storeJWT(jwt)
@@ -237,14 +235,14 @@ export async function loginWithOIDC(
 
       // Also handle window closed by user
       win!.on('closed', () => {
-        reject(new Error('Login window was closed before authentication completed'))
+        reject(new Error(t('system.auth.loginWindowClosed')))
       })
     })
 
     // 7. Set up timeout
     const timeoutPromise = new Promise<never>((_resolve, reject) => {
       setTimeout(() => {
-        reject(new Error('OIDC login timed out after 5 minutes'))
+        reject(new Error(t('system.auth.oidcTimedOut', { count: 5 })))
       }, LOGIN_TIMEOUT)
     })
 
@@ -293,7 +291,7 @@ async function fetchAvailableRoutes(baseUrl: string, jwt: string): Promise<Avail
   })
   if (!response.ok) {
     const body = await response.text().catch(() => '')
-    throw new Error(`Failed to fetch available routes (${response.status}): ${body}`)
+    throw new Error(`Failed to fetch available routes (${response.status}): ${body}`) // i18n-ignore: backup token creation, logged only
   }
   return (await response.json()) as AvailableRoutes
 }
@@ -325,10 +323,10 @@ export async function createBackupAPIToken(
     const routes = await fetchAvailableRoutes(baseUrl, jwt)
     const permissions = buildFullAccessPermissions(routes)
     if (Object.keys(permissions).length === 0) {
-      throw new Error('No API permission groups returned from /api/v2/routes')
+      throw new Error('No API permission groups returned from /api/v2/routes') // i18n-ignore: backup token creation, logged only
     }
 
-    const deviceName = hostname() || 'Unknown device'
+    const deviceName = hostname() || 'Unknown device' // i18n-ignore: part of a token title on the server
     const installId = getInstallId()
 
     const response = await net.fetch(`${baseUrl}/api/v2/tokens`, {
@@ -352,7 +350,7 @@ export async function createBackupAPIToken(
 
     const data = await response.json() as { id?: number; token?: string }
     if (!data.token) {
-      throw new Error('API token creation response missing "token" field')
+      throw new Error('API token creation response missing "token" field') // i18n-ignore: backup token creation, logged only
     }
     const expiresAtUnix = Math.floor(expirationDate.getTime() / 1000)
 
@@ -410,7 +408,7 @@ async function listAPITokens(baseUrl: string, bearer: string): Promise<ListedTok
       { headers: { Authorization: `Bearer ${bearer}`, 'User-Agent': vikunjaUserAgent() } },
     )
     if (!resp.ok) {
-      throw new Error(`List tokens failed (${resp.status})`)
+      throw new Error(`List tokens failed (${resp.status})`) // i18n-ignore: token cleanup, logged only
     }
     const body = (await resp.json()) as PaginatedTokens
     const batch = body.items ?? []
@@ -502,7 +500,7 @@ async function resolveBackupTokenId(baseUrl: string, bearer: string, force = fal
 
   try {
     const tokens = await listAPITokens(baseUrl, bearer)
-    const legacy = findLegacyOwnToken(tokens, hostname() || 'Unknown device', expiry)
+    const legacy = findLegacyOwnToken(tokens, hostname() || 'Unknown device', expiry) // i18n-ignore: matches a token title on the server
     if (!legacy) return null
     setAPITokenMeta({ id: legacy.id, baseUrl })
     return legacy.id

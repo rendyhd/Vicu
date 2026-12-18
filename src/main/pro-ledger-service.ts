@@ -40,6 +40,7 @@ import {
 } from '../shared/pro/ledger'
 import { isProSwitchedOn } from '../shared/pro/settings'
 import type { ProLedgerOperation, ProLedgerSnapshot } from '../shared/pro/ledger-ipc'
+import { t } from '../shared/i18n'
 
 /**
  * The Pro ledger (docs/cross-app-semantics-v1.md section 21.7): one hidden carrier per account
@@ -117,15 +118,16 @@ const service = createSyncedDocumentService<ProLedger>({
   title: PRO_LEDGER_TITLE,
   statusChannel: PRO_LEDGER_STATUS_CHANNEL,
   stateKey: 'pro_ledger_sync',
+  // Getters, so each status is said in the language shown when it is set.
   messages: {
-    connect: 'Connect to Vikunja to sync Pro',
-    accountChanged: 'Account changed during the Pro sync',
-    retrying: 'Pro data changed during sync; retrying',
-    malformed: 'A malformed Pro ledger was ignored; valid data was preserved',
-    updateRequired: 'Update Vicu to sync Pro',
-    verifyFailed: 'Cannot verify the Pro ledger',
-    chooseInbox: 'Choose an Inbox project before syncing Pro',
-    failed: 'Pro sync failed',
+    get connect() { return t('system.sync.pro.connect') },
+    get accountChanged() { return t('system.sync.pro.accountChanged') },
+    get retrying() { return t('system.sync.pro.retrying') },
+    get malformed() { return t('system.sync.pro.malformed') },
+    get updateRequired() { return t('system.sync.pro.updateRequired') },
+    get verifyFailed() { return t('system.sync.pro.verifyFailed') },
+    get chooseInbox() { return t('system.sync.pro.chooseInbox') },
+    get failed() { return t('system.sync.pro.failed') },
   },
   codec,
   ensureState,

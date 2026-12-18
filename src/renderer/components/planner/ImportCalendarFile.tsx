@@ -9,7 +9,8 @@ import { useCalendarImportStore } from '@/stores/calendar-import-store'
 import { usePlanEventActions } from '@/hooks/use-plan-events'
 import { formatLength } from '@/lib/planner-timeline'
 import type { IcsImportPreview } from '../../../shared/ics-import'
-import { repeatText, type PlanEvent } from '../../../shared/plan-events'
+import type { PlanEvent } from '../../../shared/plan-events'
+import { eventRepeatText } from '@/lib/rule-words'
 
 // Importing a calendar file into Events, once (contract 20.10, plan phase 2f). Main opens the file
 // dialog and reads the file; this shows what it becomes and writes the Events in one synced change
@@ -24,7 +25,7 @@ function whenText(event: PlanEvent): string {
   const time = event.time === null ? translate('calendars.feeds.allDay') : translate('calendars.feeds.timeLength', { time: event.time, length: formatLength(event.minutes) })
   return event.repeat.kind === 'none'
     ? translate('calendars.import.whenOnce', { day: dayText(event.start), time })
-    : translate('calendars.import.whenRepeating', { repeat: repeatText(event.repeat), day: dayText(event.start), time })
+    : translate('calendars.import.whenRepeating', { repeat: eventRepeatText(event.repeat), day: dayText(event.start), time })
 }
 
 function countText(events: readonly PlanEvent[]): string {

@@ -81,6 +81,7 @@ import { deleteTasks, parseTaskWriteOptions, sendSerially, taskWriteReply, taskW
 import { sendTestNotification, rescheduleNotifications, refreshTaskRemindersSoon, refreshRoutineReminders } from '../notifications'
 import { notificationPermission, requestNotificationPermission } from '@host/notify'
 import type { Handle } from './types'
+import { t } from '../../shared/i18n'
 
 // The IPC handlers that need nothing from Electron or Node: the desktop registers them through
 // `handleTrusted`, the web host through its own registry (src/web). Everything the handlers need
@@ -215,12 +216,14 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
   // never queued and is refused while changes for the task wait in the queue.
   handle('patch-task-json', async (event, id: unknown, operations: unknown) => {
     if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || !isJsonPatch(operations)) {
+      // i18n-ignore: an argument check or guard the app's own UI cannot trigger
       return { success: false as const, error: 'Invalid task patch' }
     }
     const deps = taskWriteDeps()
     const outcome = await writeTask(deps, {
       taskId: id,
       send: () => patchTaskJson(id, operations),
+      // i18n-ignore: an argument check or guard the app's own UI cannot trigger
       enqueue: () => Promise.reject(new Error('A routine write is never queued')),
     })
     if (outcome.kind === 'sent') {
@@ -248,6 +251,7 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
   // costs one timeout and none of them is lost when the app closes meanwhile (`deleteTasks`).
   handle('delete-tasks', async (_event, tasks: unknown, options?: unknown) => {
     const targets = parseDeleteTargets(tasks)
+    // i18n-ignore: an argument check or guard the app's own UI cannot trigger
     if (!targets) return { success: false as const, error: 'Invalid task delete' }
     const { queue } = parseTaskWriteOptions(options)
     const { outcome, deleted } = await deleteTasks(taskWriteDeps(), { deleteTask }, targets, { queue })
@@ -278,6 +282,7 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
   // (the envelope's `total`), minus the known hidden carrier tasks; cached for ten minutes.
   handle('count-project-tasks', (_event, projectId: unknown, done: unknown) => {
     if (typeof projectId !== 'number' || !Number.isInteger(projectId) || projectId <= 0 || typeof done !== 'boolean') {
+      // i18n-ignore: an argument check or guard the app's own UI cannot trigger
       return { success: false as const, error: 'Invalid project count request' }
     }
     return countProjectTasks(projectId, done)
@@ -287,6 +292,7 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
   // Personal mode, cross-app semantics 12.6). Not cached here: the renderer's query is.
   handle('count-tasks', (_event, filter: unknown) => {
     if (typeof filter !== 'string' || filter.trim() === '' || filter.length > 2000) {
+      // i18n-ignore: an argument check or guard the app's own UI cannot trigger
       return { success: false as const, error: 'Invalid task count request' }
     }
     return fetchTaskTotal(filter)
@@ -404,10 +410,12 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
   // Synced preferences (cross-app semantics section 11): the Inbox and the task order.
   handle('synced-prefs:get', () => getSyncedPrefs())
   handle('synced-prefs:set', (_event, key: unknown, value: unknown) => {
+    // i18n-ignore: an argument check or guard the app's own UI cannot trigger
     if (typeof key !== 'string') throw new Error('Invalid synced preference')
     return setSyncedPreference(key, value)
   })
   handle('synced-prefs:set-many', (_event, values: unknown) => {
+    // i18n-ignore: an argument check or guard the app's own UI cannot trigger
     if (!values || typeof values !== 'object' || Array.isArray(values)) throw new Error('Invalid synced preferences')
     return setSyncedPreferences(values as Record<string, unknown>)
   })
@@ -437,6 +445,7 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
   // `$Lalith` in quick add (21.5): the label with that name becomes a person, or one is made.
   handle('pro:ensure-person', async (_event, name: unknown) => {
     const config = loadConfig()
+    // i18n-ignore: an argument check or guard the app's own UI cannot trigger
     if (!isProEnabled(config, 'promises') || config?.standalone_mode) return { success: false, error: 'Pro promises are off' }
     return refreshViewerOnSuccess(await ensurePerson(name, { fetchLabels, createLabel, setPrefs: setSyncedPreferences }))
   })
@@ -472,7 +481,7 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
     const result = await downloadTaskAttachment(taskId, attachmentId, original ? undefined : 'lg')
     if (!result.success) return result
     if (result.data.length === 0) {
-      return { success: false, error: original ? 'Attachment was empty' : 'Attachment preview was empty' }
+      return { success: false, error: original ? t('system.files.attachmentEmpty') : t('system.files.attachmentPreviewEmpty') }
     }
     return { success: true, data: new Uint8Array(result.data) }
   })

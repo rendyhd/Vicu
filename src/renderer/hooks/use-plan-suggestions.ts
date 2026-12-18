@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { localDateTimeOf } from '../../shared/ai/dictation'
 import type { PlanDayResult } from '../../shared/ai/plan-day'
@@ -67,7 +68,7 @@ export function usePlanSuggestions(options: {
       setLoading(false)
       if (!answer.success) {
         if (answer.error.kind === 'cancelled') return
-        const message = `No suggestions: ${errorText(answer.error)}`
+        const message = t('guided.noSuggestions', { reason: errorText(answer.error) })
         setFailed({ day, message })
         announce(message)
         return

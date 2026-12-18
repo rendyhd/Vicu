@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useMemo } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -86,7 +87,7 @@ interface MoveVariables {
 export function useMoveSubtasks(parentId: number) {
   const qc = useQueryClient()
   return useMutation({
-    meta: { action: 'move the subtask' },
+    meta: { action: t('errors.actions.moveSubtask') },
     mutationFn: async ({ plan, viewId }: MoveVariables) => {
       for (const write of plan.writes) {
         const result = await api.updateTaskPosition(write.id, viewId, write.position)

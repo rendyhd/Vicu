@@ -20,6 +20,7 @@
  * 422; at most `ROUTINE_WRITE_ATTEMPTS` writes. Two people ticking a shared routine at once both
  * count.
  */
+import { t } from '../../shared/i18n'
 import { taskPatch } from './merge-patches'
 import { isBrokenSearch } from '../../shared/error-classify'
 import { isOwnTask } from '../../shared/hidden-tasks'
@@ -125,7 +126,7 @@ function messageOf(error: unknown): string {
 }
 
 /** Said when every attempt of a carrier write met a newer copy (section 6.8). */
-export const ROUTINE_KEPT_CHANGING_ERROR = 'This routine kept changing on the server while it was being saved. Try again.'
+export const routineKeptChangingError = (): string => t('routines.errors.keptChanging')
 
 /** A JSON Patch whose test failed: the task changed since it was read. */
 function isConflict(result: { success: boolean; statusCode?: number }): boolean {
@@ -234,16 +235,16 @@ async function applyArchiveOp(
         part = { ...op.part, ...current, occurrences: mergeOccurrenceMaps(current.occurrences, op.part.occurrences) }
       } else if (!current) {
         throw new Error(parseRoutineArchiveEnvelope(fresh.description).updateRequired
-          ? 'A newer version of Vicu wrote this routine history; update Vicu to change it'
-          : 'Routine archive part cannot be read')
+          ? t('routines.errors.historyNewerVersion')
+          : t('routines.errors.archiveUnreadable'))
       }
       if (current && sent && occurrencesHeld(current.occurrences, op.part.occurrences)) {
         task = fresh
         break
       }
-      if (writes >= ROUTINE_WRITE_ATTEMPTS) throw new Error(ROUTINE_KEPT_CHANGING_ERROR)
+      if (writes >= ROUTINE_WRITE_ATTEMPTS) throw new Error(routineKeptChangingError())
       writes += 1
-      if (utf8Bytes(JSON.stringify(part)) > ROUTINE_BUDGET_BYTES) throw new Error('Routine archive part is full')
+      if (utf8Bytes(JSON.stringify(part)) > ROUTINE_BUDGET_BYTES) throw new Error(t('routines.errors.archiveFull'))
       const result = await api.patchTaskJson(op.taskId, archiveWriteOperations(fresh.description ?? '', encodeRoutineArchiveEnvelope(part)))
       if (!result.success && !isRetryable(result)) unwrap(result)
       if (result.success) sent = true
@@ -260,7 +261,7 @@ async function applyArchiveOp(
   // Verify what the server stored before the carrier is allowed to drop this history.
   const stored = parseRoutineArchiveEnvelope(task.description).part
   const missing = Object.keys(op.part.occurrences).filter((key) => !stored || !(key in stored.occurrences))
-  if (missing.length > 0) throw new Error('Routine archive was not stored completely')
+  if (missing.length > 0) throw new Error(t('routines.errors.archiveIncomplete'))
 }
 
 /** Writes `moved` occurrences to the archive: existing parts first-class, new parts as needed. */
@@ -286,8 +287,8 @@ class UnreadableCarrierError extends Error {}
 /** Why a carrier cannot be written: "update required" for a newer version, else damaged. */
 export function unreadableCarrierMessage(parsed: { updateRequired?: boolean; error?: string }): string {
   return parsed.updateRequired
-    ? 'A newer version of Vicu changed this routine. Update Vicu to change it here.'
-    : `This routine's record cannot be read${parsed.error ? ` (${parsed.error})` : ''}, so it was not changed.`
+    ? t('routines.errors.newerVersion')
+    : parsed.error ? t('routines.errors.unreadableWithReason', { reason: parsed.error }) : t('routines.errors.unreadable')
 }
 
 export async function writeRoutineCarrier(
@@ -361,7 +362,7 @@ export async function writeRoutineCarrier(
     ;({ fresh, parsed, remote } = await readFresh())
     if (sent && routineWriteHeld(remote, sent)) return { task: fresh, payload: remote, archiveError }
     if (sent) console.warn('[Routines] A write made at the same moment removed part of this one; writing again')
-    if (writes >= ROUTINE_WRITE_ATTEMPTS) throw new Error(ROUTINE_KEPT_CHANGING_ERROR)
+    if (writes >= ROUTINE_WRITE_ATTEMPTS) throw new Error(routineKeptChangingError())
     finalPayload = sent ? keepServerRecordsOfSameState(mergeRoutinePayload(sent, remote), remote) : mergeForWrite(finalPayload, remote)
   }
 }

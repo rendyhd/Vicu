@@ -2,6 +2,7 @@ import type { OfflineFailureReason } from '../../shared/offline-queue-types'
 import { readPlainRepeat, readRepeatUndo } from './completed-repeats'
 import { parseOwner } from './owner'
 import { emptyQueueData, type FailedAction, type QueueData, type QueuedAction } from './types'
+import { t } from '../../shared/i18n'
 
 const FAILURE_REASONS: ReadonlySet<string> = new Set<OfflineFailureReason>([
   'rejected',
@@ -138,7 +139,7 @@ function normalizeFailed(raw: unknown): FailedAction | null {
   return {
     id: raw.id,
     action,
-    error: typeof raw.error === 'string' ? raw.error : 'Unknown error',
+    error: typeof raw.error === 'string' ? raw.error : t('system.offline.unknownError'),
     ...(isInt(raw.statusCode) ? { statusCode: raw.statusCode } : {}),
     reason: typeof raw.reason === 'string' && FAILURE_REASONS.has(raw.reason) ? (raw.reason as OfflineFailureReason) : 'rejected',
     failedAt: typeof raw.failedAt === 'string' ? raw.failedAt : new Date(0).toISOString(),
@@ -151,6 +152,7 @@ function normalizeFailed(raw: unknown): FailedAction | null {
  * tried), but tolerates individual bad entries.
  */
 export function parseQueueData(json: unknown): QueueData {
+  // i18n-ignore: a file format check, logged
   if (!isRecord(json) || !Array.isArray(json.actions)) throw new Error('Not an offline queue file')
 
   const data = emptyQueueData()

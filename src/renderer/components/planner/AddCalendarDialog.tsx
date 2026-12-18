@@ -1,3 +1,4 @@
+import { accountSummary, caldavPasswordHelp, caldavPresetLabel, caldavUserLabel } from '@/lib/calendar-words'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import type { TFunction } from 'i18next'
@@ -29,8 +30,8 @@ type Translate = TFunction
 const kinds = (t: Translate): { value: Kind; label: string; summary: string }[] => [
   { value: 'link', label: t('calendars.add.kindLink'), summary: t('calendars.add.summaryLink') },
   { value: 'account', label: t('calendars.add.kindAccount'), summary: t('calendars.add.summaryAccount') },
-  { value: 'microsoft', label: CALENDAR_ACCOUNT_PROVIDERS.microsoft.label, summary: CALENDAR_ACCOUNT_PROVIDERS.microsoft.summary },
-  { value: 'google', label: CALENDAR_ACCOUNT_PROVIDERS.google.label, summary: CALENDAR_ACCOUNT_PROVIDERS.google.summary },
+  { value: 'microsoft', label: CALENDAR_ACCOUNT_PROVIDERS.microsoft.label, summary: accountSummary('microsoft') },
+  { value: 'google', label: CALENDAR_ACCOUNT_PROVIDERS.google.label, summary: accountSummary('google') },
   { value: 'mac', label: t('calendars.add.kindMac'), summary: t('calendars.add.summaryMac') },
   { value: 'outlook', label: t('calendars.add.kindOutlook'), summary: t('calendars.add.summaryOutlook') },
   { value: 'file', label: t('calendars.add.kindFile'), summary: t('calendars.add.summaryFile') },
@@ -193,7 +194,7 @@ function AccountForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
         label={t('calendars.add.provider')}
         value={presetId}
         data="preset"
-        options={CALDAV_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+        options={CALDAV_PRESETS.map((p) => ({ value: p.id, label: caldavPresetLabel(p) }))}
         onChange={(value) => {
           setPresetId(value)
           discover.reset()
@@ -215,7 +216,7 @@ function AccountForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
         </div>
       )}
       <div>
-        <label htmlFor={userId} className="mb-1 block text-caption text-text-secondary">{preset.userLabel}</label>
+        <label htmlFor={userId} className="mb-1 block text-caption text-text-secondary">{caldavUserLabel(preset)}</label>
         <input id={userId} value={username} onChange={(e) => setUsername(e.target.value)} spellCheck={false} autoComplete="off" data-caldav-user data-autofocus className={INPUT} />
       </div>
       <div>
@@ -230,7 +231,7 @@ function AccountForm({ onDone, onCancel }: { onDone: () => void; onCancel: () =>
           className={INPUT}
         />
         <p className="mt-1 text-caption text-text-secondary">
-          {preset.passwordHelp}{' '}
+          {caldavPasswordHelp(preset)}{' '}
           {preset.passwordUrl && (
             <a href={preset.passwordUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-accent-blue underline">
               {t('calendars.add.makeAppPassword')}

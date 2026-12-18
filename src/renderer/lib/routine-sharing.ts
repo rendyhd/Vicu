@@ -4,18 +4,16 @@
 import { createdById } from '../../shared/hidden-tasks'
 import { currentLanguage, t } from '../../shared/i18n'
 import { routineHidden } from '../../shared/synced-prefs'
+import { andList } from './rule-words'
 import { canMemberWrite, displayName, orderPeople } from './collaboration'
 import { isFinished, isSharedRoutine, loggedByUserId, type OccurrenceStatus, type RoutineCarrier, type RoutineOccurrenceRecord } from './routines'
 import type { PersonRef, Project } from './vikunja-types'
 
 /** The explanation next to "Share with" (section 6.9, the same in both apps). */
-export const SHARE_ROUTINE_EXPLANATION =
-  'A shared routine is kept in a project you share with that person, so everyone in that project can see it and tick it off. ' +
-  'Only people you already share a project with are listed; to share with someone else, share a project with them first, in Vicu or in Vikunja. ' +
-  'Deleting that project deletes the routine and its history for everyone, and if you lose access to the project, you lose the routine.'
+export const shareRoutineExplanation = (): string => t('routines.sharing.explanation')
 
 /** Sharing moves the routine and its history on the server, so it needs the connection. */
-export const SHARE_ROUTINE_OFFLINE = 'Connect to your server to share this routine.'
+export const shareRoutineOffline = (): string => t('routines.sharing.offline')
 
 /** What archiving a project that holds shared routines adds to the question. */
 export const sharedRoutineArchiveNote = (): string => t('projects.actions.archiveSharedRoutinesNote')
@@ -140,19 +138,14 @@ export function routineSharing(
   }
 }
 
-function joinNames(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-}
-
 /** "Shared with Maya", "Shared with Maya and Sam", "Shared with Maya, Sam and Lee". */
 export function sharedWithText(others: readonly PersonRef[]): string {
-  return others.length === 0 ? '' : `Shared with ${joinNames(others.map(displayName))}`
+  return others.length === 0 ? '' : t('routines.sharing.sharedWith', { names: andList(others.map(displayName)) })
 }
 
 /** "Shared by Maya". */
 export function sharedByText(owner: PersonRef): string {
-  return `Shared by ${displayName(owner)}`
+  return t('routines.sharing.sharedBy', { name: displayName(owner) })
 }
 
 /**
@@ -168,10 +161,11 @@ export function loggedByText(
   if (!isFinished(status)) return ''
   const userId = loggedByUserId(record)
   if (userId === null) return ''
-  const verb = status === 'COMPLETED' ? 'Done' : 'Skipped'
-  if (userId === me) return `${verb} by you`
+  const done = status === 'COMPLETED'
+  if (userId === me) return done ? t('routines.sharing.doneByYou') : t('routines.sharing.skippedByYou')
   const person = people.find((entry) => entry.id === userId)
-  return person ? `${verb} by ${displayName(person)}` : ''
+  if (!person) return ''
+  return done ? t('routines.sharing.doneBy', { name: displayName(person) }) : t('routines.sharing.skippedBy', { name: displayName(person) })
 }
 
 /** The shared routines a project holds, by name, from the routines the app knows. */

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { apiError } from '@/lib/mutation-errors'
@@ -25,7 +26,7 @@ function setAssigned(qc: QueryClient, taskId: number, person: PersonRef, assigne
 export function useToggleAssignee() {
   const qc = useQueryClient()
   return useMutation({
-    meta: { action: 'change who the task is assigned to' },
+    meta: { action: t('errors.actions.changeAssignees') },
     mutationFn: async ({ task, person, assign }: AssigneeVars) => {
       const result = assign
         ? await api.addTaskAssigneeOrQueue(task.id, person, task.title)

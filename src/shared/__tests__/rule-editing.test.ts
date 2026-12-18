@@ -23,7 +23,10 @@ describe('rule editing', () => {
   })
 
   it('names a label that does not exist', () => {
-    expect(ruleFromDisplay('labels = Nope', labels, projects)).toEqual({ problem: 'There is no label named "Nope".' })
+    expect(ruleFromDisplay('labels = Nope', labels, projects)).toEqual({
+      problem: 'There is no label named "Nope".',
+      detail: { id: 'noLabel', name: 'Nope' },
+    })
   })
 
   it('an empty rule is none', () => {

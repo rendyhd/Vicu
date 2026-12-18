@@ -10,6 +10,7 @@ import { createReadStream, existsSync, mkdirSync, renameSync, statSync, unlinkSy
 import { open } from 'fs/promises'
 import { join } from 'path'
 import { speechModelUrl, type SpeechModelInfo } from '../../../shared/ai/contract'
+import { t } from '../../../shared/i18n'
 
 export type FetchLike = (url: string, init: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<{
   status: number
@@ -102,7 +103,7 @@ export async function downloadModel(
     if (response.status === 416 && have > 0) {
       // The server has nothing after what we have: the partial file is whole, the hash decides.
     } else if (!response.ok || !response.body) {
-      throw new DownloadError(`The download failed (HTTP ${response.status}).`)
+      throw new DownloadError(t('system.speech.downloadStatus', { status: response.status }))
     } else {
       // 206: the rest follows; 200: the server ignored the range, so start again.
       const append = response.status === 206 && have > 0
@@ -114,7 +115,7 @@ export async function downloadModel(
           await file.write(chunk)
           have += chunk.byteLength
           onProgress({ downloadedBytes: have, totalBytes: model.size })
-          if (have > model.size) throw new DownloadError('The file is larger than expected.')
+          if (have > model.size) throw new DownloadError(t('system.speech.downloadTooLarge'))
         }
       } finally {
         await file.close()
@@ -129,7 +130,7 @@ export async function downloadModel(
     } catch {
       // gone already
     }
-    throw new DownloadError('The downloaded file did not match its checksum and was deleted. Try again.')
+    throw new DownloadError(t('system.speech.checksum'))
   }
   renameSync(partPath, finalPath)
   onProgress({ downloadedBytes: model.size, totalBytes: model.size })

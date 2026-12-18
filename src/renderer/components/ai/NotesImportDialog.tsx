@@ -1,3 +1,4 @@
+import { providerName as providerNameOf } from '@/lib/ai/settings-words'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
@@ -160,7 +161,8 @@ function NotesDialog() {
   const unread = unreadPages(pages).filter((page) => page.image).length
   const withText = transcriptPages(pages).length
   const canOrganize = !busy && unread === 0 && withText > 0
-  const providerName = (settings?.provider && providerPreset(settings.provider)?.name) || t('settings.assistant.consent.theProvider')
+  const preset = settings?.provider ? providerPreset(settings.provider) : undefined
+  const providerName = (preset && providerNameOf(preset)) || t('settings.assistant.consent.theProvider')
 
   const addFiles = async () => {
     const picked = await window.api.notes.pickFiles()

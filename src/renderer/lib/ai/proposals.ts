@@ -225,6 +225,7 @@ export async function buildProposal(name: string, args: Record<string, unknown>,
     return { tool: name, updates, skipped }
   }
 
+  // i18n-ignore: tool error result returned to the assistant model
   throw new ToolError('invalid_arguments', `Unknown tool ${name}`)
 }
 

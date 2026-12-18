@@ -1,3 +1,4 @@
+import { importProblemWords } from '@/lib/pro/import-words'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TranslationKey } from '../../../shared/i18n'
@@ -280,7 +281,7 @@ export function ImportDialog({ onClose, initialText = '', groupLabel }: { onClos
       />
       {read && !read.ok && (
         <p className="mt-2 text-meta text-status-overdue">
-          {read.problems[0] ?? t('pro.import.notReadable')}
+          {read.details[0] ? importProblemWords(read.details[0]) : t('pro.import.notReadable')}
         </p>
       )}
       {read && !read.ok && canConvert && (
@@ -296,7 +297,7 @@ export function ImportDialog({ onClose, initialText = '', groupLabel }: { onClos
           {convertProblem && <span className="text-meta text-status-overdue">{convertProblem}</span>}
         </div>
       )}
-      {read?.ok && read.problems.length > 0 && <p className="mt-2 text-meta text-text-secondary">{read.problems.join(' ')}</p>}
+      {read?.ok && read.details.length > 0 && <p className="mt-2 text-meta text-text-secondary">{read.details.map(importProblemWords).join(' ')}</p>}
       {match && (
         <div className="mt-3 max-h-[52vh] space-y-4 overflow-y-auto" data-pro-import-rows>
           {GROUPS.map((group) => {

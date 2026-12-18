@@ -30,7 +30,7 @@ export function useGatheredMove(): (move: GatheredMove) => void {
   const { mutate: reorder } = useReorderTask()
   // A mutation, so a failure is said the way a failed move is.
   const { mutate: read } = useMutation({
-    meta: { action: 'move the task' },
+    meta: { action: t('errors.actions.moveTask') },
     mutationFn: (projectId: number) => qc.fetchQuery({ ...listPositionsQuery(qc, projectId), staleTime: 0 }),
   })
 

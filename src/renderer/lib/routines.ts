@@ -1,6 +1,8 @@
 // Routine rules live in src/shared/routines.ts (shared with the main-process reminders); this
 // file adds the renderer-only pieces: device identity, view models and display helpers.
 import { toLocalDate } from '../../shared/due-dates'
+import { t } from '../../shared/i18n'
+import { commaList } from './rule-words'
 import {
   isSharedRoutine,
   routineOccurrenceKey,
@@ -139,11 +141,14 @@ export function statusRecord(
 export function scheduleSummary(definition: RoutineDefinition): string {
   if (definition.schedule.type === 'after_completion') {
     const days = definition.schedule.intervalDays
-    return `${days} day${days === 1 ? '' : 's'} after completion`
+    return t('routines.schedule.afterCompletion', { count: days })
   }
   const { weekdays, weekInterval } = definition.schedule
-  if (weekdays.length === 0 && weekInterval === 1) return 'Every day'
-  const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-  const days = weekdays.length === 0 ? 'every day' : weekdays.map((day) => names[day - 1]).join(', ')
-  return weekInterval === 1 ? days : `${days}, every ${weekInterval} weeks`
+  if (weekdays.length === 0 && weekInterval === 1) return t('routines.schedule.everyDay')
+  const names = [
+    t('routines.schedule.mon'), t('routines.schedule.tue'), t('routines.schedule.wed'), t('routines.schedule.thu'),
+    t('routines.schedule.fri'), t('routines.schedule.sat'), t('routines.schedule.sun'),
+  ]
+  const days = weekdays.length === 0 ? t('routines.schedule.everyDayLower') : commaList(weekdays.map((day) => names[day - 1]))
+  return weekInterval === 1 ? days : t('routines.schedule.everyNWeeks', { days, count: weekInterval })
 }

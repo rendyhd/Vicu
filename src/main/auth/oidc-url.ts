@@ -33,10 +33,10 @@ export function buildAuthorizationUrl(
   try {
     url = new URL(provider.auth_url)
   } catch {
-    throw new Error('The server returned an invalid authorization URL for this provider')
+    throw new Error(t('system.auth.invalidAuthorizationUrl'))
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new Error('The server returned an invalid authorization URL for this provider')
+    throw new Error(t('system.auth.invalidAuthorizationUrl'))
   }
 
   const params = url.searchParams
@@ -63,9 +63,14 @@ function stripTrailingSlashes(path: string): string {
 
 /** Wording of the error message, so the silent sign-in can keep its own. */
 export interface RedirectWording {
+  /** An English prefix for a message that is only logged (the silent sign-in). */
   errorPrefix?: string
   defaultErrorDescription?: string
+  /** The message of the provider's error in the language shown; the default names an OIDC sign-in. */
+  errorMessage?: (error: string, description: string) => string
 }
+
+const oidcFailedMessage = (error: string, description: string): string => t('system.auth.oidcFailed', { error, description })
 
 /**
  * Decide what a navigation in the sign-in window means. Only the redirect URI itself counts
@@ -93,13 +98,14 @@ export function interpretRedirect(
 
   const error = parsed.searchParams.get('error')
   if (error) {
+    const description = parsed.searchParams.get('error_description') ?? wording.defaultErrorDescription ?? t('system.auth.unknownError')
     return {
       kind: 'error',
       error,
       description: parsed.searchParams.get('error_description') ?? undefined,
-      message:
-        `${wording.errorPrefix ?? 'OIDC login failed'}: ${error} — ` +
-        (parsed.searchParams.get('error_description') ?? wording.defaultErrorDescription ?? 'unknown error'),
+      message: wording.errorPrefix !== undefined
+        ? `${wording.errorPrefix}: ${error} — ${description}`
+        : (wording.errorMessage ?? oidcFailedMessage)(error, description),
     }
   }
 

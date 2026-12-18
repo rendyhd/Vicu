@@ -1,5 +1,6 @@
 import { existsSync } from 'fs'
 import { join } from 'path'
+import { t } from '../../../shared/i18n'
 
 // The local speech engine (native/speech/vicu_speech.h over whisper.cpp; docs/ai-assistant-v1.md
 // section 3), loaded with koffi. Built by scripts/build-speech.mjs into resources/speech/.
@@ -71,7 +72,7 @@ export function loadSpeechNative(libraryPath: string): SpeechNative | null {
       const max = Math.floor(samples.length / 512) + 2
       const probs = new Float32Array(max)
       const n = Number(fVadFeed(vad, samples, samples.length, probs, max))
-      if (n < 0) throw new Error('The voice detector failed.')
+      if (n < 0) throw new Error(t('system.speech.vadFailed'))
       return Array.from(probs.subarray(0, n))
     },
     vadReset: (vad) => { fVadReset(vad) },

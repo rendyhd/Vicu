@@ -1,3 +1,4 @@
+import { moveStepName } from '@/lib/rule-words'
 import { useState, useRef, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PopoverCloseReason } from '../overlay/Popover'
@@ -153,7 +154,7 @@ export function TaskContextMenu({ fallbackTask, x, y, reorderable = false, onClo
   const fmt = useDateFormat()
   // "+1 week" for a selection (each moves from its own date), "+1 week · Fri 27" for one task.
   const moveByLabel = (step: MoveStepId) => {
-    const label = moveStep(step).label
+    const label = moveStepName(step)
     if (multi || isNullDate(tasks[0].due_date)) return label
     const day = moveDay(localDateOf(tasks[0].due_date), step, toLocalDate(new Date()))
     return `${label} \u00b7 ${formatWeekdayDay(startOfLocalDay(day), fmt)}`

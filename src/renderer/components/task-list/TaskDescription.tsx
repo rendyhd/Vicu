@@ -111,7 +111,7 @@ export function TaskDescription({
         const file = attachments?.find((a) => a.id === img.attachmentId)?.file
         return [{
           id: img.attachmentId,
-          name: file?.name || `Image ${img.attachmentId}`,
+          name: file?.name || t('task.viewer.imageNumber', { id: img.attachmentId }),
           mime: (file && viewableImageType(file)) || 'image/png',
         }]
       }),

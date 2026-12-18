@@ -49,8 +49,29 @@ export interface RoutineTrend {
   window: TrendTally
   /** The twelve Monday weeks that end with today's, oldest first; null for an after-completion routine. */
   weeks: TrendTally[] | null
-  /** The line over the month, the same words in both apps. */
+  /** The line over the month in the contract's English, the same words in both apps. */
   summary: string
+  /** What the line says, for an app that writes it from its catalog (contract section 28). */
+  summaryParts: TrendSummaryParts
+}
+
+/**
+ * The parts of the summary line: nothing to say yet, how often a routine without a schedule was
+ * done, or the run of done days (0 when under 2, which is not said) and done of expected.
+ */
+export type TrendSummaryParts =
+  | { kind: 'noHistory' }
+  | { kind: 'done'; done: number; days: number }
+  | { kind: 'window'; run: number; done: number; expected: number; days: number }
+
+/** The summary line in the contract's English. */
+export function trendSummaryText(parts: TrendSummaryParts): string {
+  if (parts.kind === 'noHistory') return TREND_NO_HISTORY
+  if (parts.kind === 'done') {
+    if (parts.done === 0) return `Not done in the last ${parts.days} days`
+    return parts.done === 1 ? `Done once in the last ${parts.days} days` : `Done ${parts.done} times in the last ${parts.days} days`
+  }
+  return `${parts.run >= 2 ? `${parts.run} in a row · ` : ''}${parts.done} of ${parts.expected} in the last ${parts.days} days`
 }
 
 function stateOf(occurrences: TrendOccurrence[]): TrendDayState {
@@ -191,18 +212,14 @@ export function routineTrend(
     }
   }
 
-  let summary: string
+  let summaryParts: TrendSummaryParts
   if (!calendar) {
-    if (!everCompleted) summary = TREND_NO_HISTORY
-    else if (window.done === 0) summary = `Not done in the last ${TREND_WINDOW_DAYS} days`
-    else if (window.done === 1) summary = `Done once in the last ${TREND_WINDOW_DAYS} days`
-    else summary = `Done ${window.done} times in the last ${TREND_WINDOW_DAYS} days`
+    summaryParts = everCompleted ? { kind: 'done', done: window.done, days: TREND_WINDOW_DAYS } : { kind: 'noHistory' }
   } else if (window.done === 0 && window.expected === 0) {
-    summary = TREND_NO_HISTORY
+    summaryParts = { kind: 'noHistory' }
   } else {
-    const run = streak ?? 0
-    summary = `${run >= 2 ? `${run} in a row · ` : ''}${window.done} of ${window.expected} in the last ${TREND_WINDOW_DAYS} days`
+    summaryParts = { kind: 'window', run: streak ?? 0, done: window.done, expected: window.expected, days: TREND_WINDOW_DAYS }
   }
 
-  return { occurrencesOn, state, streak, window, weeks, summary }
+  return { occurrencesOn, state, streak, window, weeks, summary: trendSummaryText(summaryParts), summaryParts }
 }

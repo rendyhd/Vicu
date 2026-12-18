@@ -5,7 +5,7 @@ import { tmpdir } from 'os'
 import { OfflineQueue } from '../offline/queue'
 import { replayQueue, type ReplayApi } from '../offline/replay'
 import {
-  WAITING_TO_SYNC_ERROR,
+  waitingToSyncError,
   parseTaskWriteOptions,
   NOT_SENT_AFTER_NETWORK_FAILURE,
   sendSerially,
@@ -313,7 +313,7 @@ describe('writeTask: a change never goes around the queue (F1)', () => {
 
       const outcome = await edit('EDIT2', {})
 
-      expect(outcome).toEqual({ kind: 'refused', result: { success: false, error: WAITING_TO_SYNC_ERROR } })
+      expect(outcome).toEqual({ kind: 'refused', result: { success: false, error: waitingToSyncError() } })
       expect(server.log).toEqual([])
       expect(queue.getPending()[0]).toMatchObject({ patch: { title: 'EDIT1' } })
     })

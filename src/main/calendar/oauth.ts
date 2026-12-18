@@ -27,6 +27,7 @@ import {
   type CalendarAccountProvider,
 } from '../../shared/calendar-accounts'
 import { CalendarReadError, networkMessage, type FetchLike } from './http'
+import { t } from '../../shared/i18n'
 
 export interface ProviderEndpoints {
   authorize: string
@@ -137,7 +138,7 @@ export function oauthProblem(provider: CalendarAccountProvider, error: string, d
   if (provider === 'microsoft' && (ORG_CODES.test(description) || code === 'consent_required' || code === 'interaction_required')) {
     return new CalendarReadError(ORG_APPROVAL_MESSAGE, 'forbidden')
   }
-  if (code === 'access_denied') return new CalendarReadError('Vicu was not allowed to read your calendars. Sign in again and allow it.', 'auth')
+  if (code === 'access_denied') return new CalendarReadError(t('system.calendar.oauth.accessDenied'), 'auth')
   if (code === 'invalid_grant') {
     return new CalendarReadError(
       provider === 'google'
@@ -147,27 +148,27 @@ export function oauthProblem(provider: CalendarAccountProvider, error: string, d
     )
   }
   if (/AADSTS7000218\b/.test(description)) {
-    return new CalendarReadError('The OAuth client is not a public client. Turn on "Allow public client flows" in its Authentication settings.', 'auth')
+    return new CalendarReadError(t('system.calendar.oauth.notPublicClient'), 'auth')
   }
   if (code === 'invalid_client' || code === 'unauthorized_client' || /AADSTS700016\b/.test(description)) {
-    return new CalendarReadError(`${label(provider)} does not accept this OAuth client. Check the client id${provider === 'google' ? ' and secret' : ''}.`, 'auth')
+    return new CalendarReadError(provider === 'google' ? t('system.calendar.oauth.clientRejectedWithSecret', { provider: label(provider) }) : t('system.calendar.oauth.clientRejected', { provider: label(provider) }), 'auth')
   }
   if (code === 'redirect_uri_mismatch' || /AADSTS50011\b/.test(description)) {
     return new CalendarReadError(
       provider === 'microsoft'
-        ? 'The OAuth client does not allow Vicu\'s sign-in address. Add http://localhost as a redirect URI of the "Mobile and desktop applications" platform.'
-        : 'The OAuth client does not allow Vicu\'s sign-in address. Use a client of the type Desktop app.',
+        ? t('system.calendar.oauth.redirectMicrosoft')
+        : t('system.calendar.oauth.redirectGoogle'),
       'auth',
     )
   }
-  return new CalendarReadError(`${label(provider)} refused the sign-in (${error.replace(/[^\w.-]/g, '').slice(0, 60) || 'error'}).`, 'auth')
+  return new CalendarReadError(t('system.calendar.oauth.refused', { provider: label(provider), code: error.replace(/[^\w.-]/g, '').slice(0, 60) || 'error' }), 'auth')
 }
 
 // --- Token requests -------------------------------------------------------------------------------
 
 function tokenSetOf(json: Record<string, unknown>, now: number): TokenSet {
   const accessToken = typeof json.access_token === 'string' ? json.access_token : ''
-  if (!accessToken) throw new CalendarReadError('The sign-in gave no access token.', 'auth')
+  if (!accessToken) throw new CalendarReadError(t('system.calendar.oauth.noAccessToken'), 'auth')
   const seconds = Number(json.expires_in)
   return {
     accessToken,
@@ -196,7 +197,7 @@ async function formPost(
       redirect: 'error',
     })
   } catch (error) {
-    if (controller.signal.aborted) throw new CalendarReadError('The sign-in server took too long to answer.', 'timeout')
+    if (controller.signal.aborted) throw new CalendarReadError(t('system.calendar.oauth.timeout'), 'timeout')
     throw networkMessage(error)
   } finally {
     clearTimeout(timer)
@@ -210,8 +211,8 @@ async function formPost(
   }
   if (!response.ok) {
     if (typeof json.error === 'string') throw oauthProblem(provider, json.error, typeof json.error_description === 'string' ? json.error_description : '')
-    if (response.status >= 500) throw new CalendarReadError(`The sign-in server had a problem (${response.status}). Vicu tries again later.`, 'server', response.status)
-    throw new CalendarReadError(`The sign-in server answered ${response.status}.`, 'auth', response.status)
+    if (response.status >= 500) throw new CalendarReadError(t('system.calendar.oauth.serverProblem', { status: response.status }), 'server', response.status)
+    throw new CalendarReadError(t('system.calendar.oauth.status', { status: response.status }), 'auth', response.status)
   }
   return json
 }
@@ -239,7 +240,7 @@ export async function exchangeCode(
     ...(provider === 'microsoft' ? { scope: SCOPES.microsoft.join(' ') } : {}),
   })
   const tokens = tokenSetOf(json, now)
-  if (!tokens.refreshToken) throw new CalendarReadError(`${label(provider)} gave no refresh token, so Vicu could not stay signed in. Try again.`, 'auth')
+  if (!tokens.refreshToken) throw new CalendarReadError(t('system.calendar.oauth.noRefreshToken', { provider: label(provider) }), 'auth')
   return tokens
 }
 
@@ -300,7 +301,7 @@ export async function accessTokenFor(
     return { token: newer.accessToken, changed: { refreshToken: newer.refreshToken ?? signedIn.refreshToken, accessToken: newer.accessToken, accessExpires: newer.expiresAt } }
   }
   if (!force && signedIn.accessToken && (signedIn.accessExpires ?? 0) - EXPIRY_MARGIN_MS > now) return { token: signedIn.accessToken }
-  if (!fetch) throw new CalendarReadError('The calendar could not be read.', 'other')
+  if (!fetch) throw new CalendarReadError(t('system.calendar.couldNotRead'), 'other')
   const from = newer?.refreshToken ?? signedIn.refreshToken
   let running = refreshing.get(from)
   if (!running) {
@@ -379,11 +380,11 @@ export async function browserSignIn(options: BrowserSignInOptions): Promise<Toke
       expectedState: state,
       timeoutMs: options.timeoutMs ?? SIGN_IN_TIMEOUT_MS,
       signal: options.signal,
-      wording: { errorPrefix: 'Sign-in failed' },
+      wording: { errorMessage: (error, description) => t('system.auth.signInFailedWith', { error, description }) },
     })
   } catch (error) {
     if (error instanceof BrowserSignInCancelledError) throw error
-    throw new CalendarReadError('Vicu could not start the sign-in on this computer.', 'other')
+    throw new CalendarReadError(t('system.calendar.oauth.couldNotStart'), 'other')
   }
   try {
     const redirectUri = redirectUriFor(provider, callback.redirectUri)
@@ -394,7 +395,7 @@ export async function browserSignIn(options: BrowserSignInOptions): Promise<Toke
     } catch (error) {
       if (error instanceof BrowserSignInCancelledError) throw error
       if (error instanceof ProviderRedirectError) throw oauthProblem(provider, error.error, error.description)
-      throw new CalendarReadError('The sign-in in the browser was not finished in time. Try again.', 'timeout')
+      throw new CalendarReadError(t('system.calendar.oauth.browserTimeout'), 'timeout')
     }
     options.onReturned?.()
     return await exchangeCode(provider, options.fetch, options.endpoints, options.client, code, pkce.code_verifier, redirectUri, options.now())

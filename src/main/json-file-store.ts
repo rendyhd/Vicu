@@ -93,6 +93,7 @@ export class JsonFileStore<T> {
 
   /** Persist the current state before returning. Only for stores that never call `save()`. */
   saveSync(): void {
+    // i18n-ignore: a programming error, never shown
     if (this.writing) throw new Error(`${basename(this.options.path)}: cannot write synchronously during an async write`)
     const target = this.version
     writeFileAtomic(this.options.path, JSON.stringify(this.state), { backup: this.options.backup })

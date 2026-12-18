@@ -40,8 +40,10 @@ async function openTasks(ctx: ToolContext): Promise<Task[]> {
 
 function personOf(data: ProToolData, name: string): Person {
   const match = matchPerson(name, data.people)
+  // i18n-ignore: tool result returned to the assistant model, not shown to a person
   if (match.match === 'ambiguous') throw new ToolError('invalid_arguments', `More than one person is called ${name}.`)
   const person = data.people.find((candidate) => candidate.id === match.id)
+  // i18n-ignore: tool result returned to the assistant model, not shown to a person
   if (!person) throw new ToolError('not_found', `No person called ${name}.`)
   return person
 }
@@ -101,9 +103,12 @@ async function getPerson(args: Args, ctx: ToolContext, data: ProToolData, today:
     last_90_days: counts,
     pattern: patternText(counts),
     agenda: [
+      // i18n-ignore: tool result returned to the assistant model, not shown to a person
       "What's still unclear?",
       ...theirs.filter(({ promise }) => promise.dir === 'theirs').map(({ task }) => task.title.trim()),
+      // i18n-ignore: tool result returned to the assistant model, not shown to a person
       ...theirs.filter(({ promise }) => promise.dir === 'mine').map(({ task }) => `Mine: ${task.title.trim()}`),
+      // i18n-ignore: tool result returned to the assistant model, not shown to a person
       ...owed.map((what) => `Decision needed: ${what}`),
     ],
   }
@@ -149,6 +154,7 @@ async function getInitiative(args: Args, ctx: ToolContext, data: ProToolData) {
     const project = ctx.ws.projects.find((candidate) => candidate.id === id)
     return project && (normalizeName(project.title) === wanted || normalizeName(pathOf(ctx.ws, id)) === wanted)
   })
+  // i18n-ignore: tool result returned to the assistant model, not shown to a person
   if (found.length === 0) throw new ToolError('not_found', `No initiative called ${args.name}.`)
   const id = found[0]
   const value = recordValue(data.ledger.initiatives, id)!
@@ -180,6 +186,7 @@ async function getInitiative(args: Args, ctx: ToolContext, data: ProToolData) {
 /** Runs a Pro read tool. */
 export async function runProTool(name: string, args: Args, ctx: ToolContext): Promise<unknown> {
   const data = ctx.pro
+  // i18n-ignore: tool result returned to the assistant model, not shown to a person
   if (!data) throw new ToolError('invalid_arguments', 'Pro data is not shared with the assistant.')
   const today = toLocalDate(ctx.now())
   switch (name) {
@@ -187,6 +194,7 @@ export async function runProTool(name: string, args: Args, ctx: ToolContext): Pr
     case 'get_person': return getPerson(args, ctx, data, today)
     case 'get_portfolio': return getPortfolio(ctx, data)
     case 'get_initiative': return getInitiative(args, ctx, data)
+    // i18n-ignore: tool result returned to the assistant model, not shown to a person
     default: throw new ToolError('invalid_arguments', `Unknown tool ${name}`)
   }
 }

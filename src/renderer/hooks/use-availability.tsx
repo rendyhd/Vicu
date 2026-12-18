@@ -4,6 +4,7 @@ import { useProjects } from './use-projects'
 import { useSyncedPrefs } from './use-synced-prefs'
 import { useProLedger } from './use-pro-ledger'
 import { usePro, useSaveProConfig } from './use-pro'
+import { useTranslation } from 'react-i18next'
 import { useDateFormat } from './use-date-format'
 import type { Task } from '@/lib/vikunja-types'
 import {
@@ -94,33 +95,35 @@ export function useAvailability(): AvailabilityState {
 export function useReasonText(): (task: Task, availability: Availability) => string | null {
   const { titleOf, now } = useAvailability()
   const fmt = useDateFormat()
+  const { t } = useTranslation()
   return useCallback(
     (task, availability) => {
       const reason: AvailabilityReason | undefined = availability.reasons[0]
       switch (reason) {
         case 'starts': {
           const start = startDateOf(task)
-          return start ? `Starts ${formatWeekdayDate(start, now, fmt)}` : 'Starts later'
+          return start ? t('pro.reason.starts', { date: formatWeekdayDate(start, now, fmt) }) : t('pro.reason.startsLater')
         }
         case 'on_hold':
-          return 'On hold'
+          return t('pro.reason.onHold')
         case 'waiting':
-          return 'Waiting'
+          return t('pro.reason.waiting')
         case 'after': {
           const first = availability.blockers[0]
           const title = first !== undefined ? titleOf(first) : null
-          const more = availability.blockers.length > 1 ? ` and ${availability.blockers.length - 1} more` : ''
-          return title ? `After: ${title}${more}` : 'After another task'
+          const more = availability.blockers.length - 1
+          if (!title) return t('pro.reason.afterAnother')
+          return more > 0 ? t('pro.reason.afterMore', { title, count: more }) : t('pro.reason.after', { title })
         }
         case 'sequence':
-          return 'Later in sequence'
+          return t('pro.reason.sequence')
         case 'theirs':
-          return 'Their promise'
+          return t('pro.reason.theirs')
         default:
           return null
       }
     },
-    [titleOf, now, fmt],
+    [titleOf, now, fmt, t],
   )
 }
 

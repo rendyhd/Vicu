@@ -5,6 +5,7 @@ import type { ApiError, ApiResult, ApiSuccess } from '../api-result'
 import type { WriteQueue } from '../handlers/write-queue'
 import { needsRead, planTaskUpdate, type TaskUpdateChecks } from './notes-save-step'
 import { sendTaskUpdate, type RepeatServices, type SendAttempt } from './task-update-send'
+import { t } from '../../shared/i18n'
 
 // The one place where a change to an existing task decides between "send it now" and "queue it".
 //
@@ -65,8 +66,7 @@ export type TaskWriteOutcome =
   | { kind: 'refused'; result: ApiError }
 
 /** Said to a caller that cannot queue (it needs the server's answer) when changes are still waiting for the task. */
-export const WAITING_TO_SYNC_ERROR =
-  'This task has changes waiting to sync, so it was not changed on the server. Try again once they have synced.'
+export const waitingToSyncError = (): string => t('system.offline.waitingToSync')
 
 export interface TaskWriteDeps {
   queue: WriteQueue
@@ -330,6 +330,7 @@ const sendWaiting: Array<(skipped: ApiError | null) => void> = []
  */
 export const NOT_SENT_AFTER_NETWORK_FAILURE: ApiError = {
   success: false,
+  // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
   error: 'Network error: the server could not be reached, so this change was not sent (ENETUNREACH)',
 }
 
@@ -394,7 +395,7 @@ function runInOrder<T>(queue: WriteQueue, taskId: number, step: () => Promise<T>
 
 const saveFailed = (error: unknown, statusCode?: number): ApiError => ({
   success: false,
-  error: `Could not save offline: ${error instanceof Error ? error.message : String(error)}`,
+  error: t('system.offline.couldNotSave', { reason: error instanceof Error ? error.message : String(error) }),
   ...(statusCode !== undefined ? { statusCode } : {}),
 })
 
@@ -421,7 +422,7 @@ export function writeTask(deps: TaskWriteDeps, spec: TaskWriteSpec, options: Pic
 
   const write = async (): Promise<TaskWriteOutcome> => {
     if (queue.hasPendingFor(spec.taskId)) {
-      if (!canQueue) return { kind: 'refused', result: { success: false, error: WAITING_TO_SYNC_ERROR } }
+      if (!canQueue) return { kind: 'refused', result: { success: false, error: waitingToSyncError() } }
       return enqueue('behind-queue')
     }
 

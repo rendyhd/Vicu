@@ -1,3 +1,4 @@
+import { calendarColorName, calendarProblemText } from '@/lib/calendar-words'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
@@ -9,9 +10,10 @@ import { can } from '@/lib/capabilities'
 import { useCalendarActions, useCalendarSources } from '@/hooks/use-calendar-events'
 import { usePlanEventActions, usePlanEvents } from '@/hooks/use-plan-events'
 import { formatLength } from '@/lib/planner-timeline'
-import { CALENDAR_COLOR_NAMES, CALENDAR_COLORS, type CalendarFeedView } from '../../../shared/calendar-events'
+import { CALENDAR_COLORS, type CalendarFeedView } from '../../../shared/calendar-events'
 import type { CalendarConnectionView, CalendarSecretLevel } from '../../../shared/calendar-sources'
-import { MY_EVENTS_COLOR, repeatText, type ListedEvent } from '../../../shared/plan-events'
+import { MY_EVENTS_COLOR, type ListedEvent } from '../../../shared/plan-events'
+import { eventRepeatText } from '@/lib/rule-words'
 import { useCalendarAccountActions, shownError } from '@/hooks/use-calendar-accounts'
 import { accountProblem } from '../../../shared/calendar-accounts'
 import { t as translate } from '../../../shared/i18n'
@@ -44,7 +46,7 @@ function MyEvents() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-meta text-text">{event.title}</span>
                 <span className="block truncate text-caption text-text-secondary">
-                  {repeatText(event.repeat)} · {event.time === null ? t('calendars.feeds.allDay') : t('calendars.feeds.timeLength', { time: event.time, length: formatLength(event.minutes) })}
+                  {eventRepeatText(event.repeat)} · {event.time === null ? t('calendars.feeds.allDay') : t('calendars.feeds.timeLength', { time: event.time, length: formatLength(event.minutes) })}
                 </span>
               </span>
               <button type="button" aria-label={t('calendars.feeds.deleteEvent', { title: event.title })} onClick={() => void actions.remove(event)} className={ICON_BUTTON}>
@@ -69,7 +71,7 @@ function clock(iso: string): string {
 /** "Updated 4 min ago"; with an error, "Not updated since 10:42" and why (20.9). */
 export function calendarStatus(feed: Pick<CalendarFeedView, 'enabled' | 'fetchedAt' | 'error'>, now = Date.now()): { text: string; problem: boolean } {
   if (feed.error) {
-    return { text: feed.fetchedAt ? translate('calendars.feeds.notUpdatedSinceError', { time: clock(feed.fetchedAt), error: feed.error }) : feed.error, problem: true }
+    return { text: feed.fetchedAt ? translate('calendars.feeds.notUpdatedSinceError', { time: clock(feed.fetchedAt), error: calendarProblemText(feed.error) }) : calendarProblemText(feed.error), problem: true }
   }
   if (!feed.enabled) return { text: translate('calendars.feeds.notShown'), problem: false }
   if (!feed.fetchedAt) return { text: translate('calendars.feeds.notReadYet'), problem: false }
@@ -102,7 +104,7 @@ function ColorChoice({ feed }: { feed: CalendarFeedView }) {
           type="button"
           role="radio"
           aria-checked={feed.color === color}
-          aria-label={CALENDAR_COLOR_NAMES[index]}
+          aria-label={calendarColorName(index)}
           data-calendar-color={color}
           onClick={() => update.mutate({ id: feed.id, patch: { color } })}
           // The colour is the calendar's own choice, kept in forced colours too; the tick says which.
@@ -220,7 +222,7 @@ function AccountRepair({ connection }: { connection: CalendarConnectionView }) {
   return (
     <div className="mt-1.5 space-y-1.5" data-calendar-repair={connection.id}>
       {org && <AccountError message={org} />}
-      {reason && <p className="text-caption text-status-overdue">{reason}</p>}
+      {reason && <p className="text-caption text-status-overdue">{calendarProblemText(reason)}</p>}
       <div className="flex items-center gap-2">
         <Button variant="secondary" onClick={() => reconnect.mutate(connection.id)} disabled={reconnect.isPending} data-calendar-sign-in-again>
           {reconnect.isPending ? t('calendars.feeds.waitingBrowser') : t('calendars.feeds.signInAgain')}
@@ -260,7 +262,7 @@ function ConnectionBlock({ connection }: { connection: CalendarConnectionView })
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-      {connection.error && accountProblem(connection.error) !== 'org' && <p className="mt-0.5 text-caption text-status-overdue">{connection.error}</p>}
+      {connection.error && accountProblem(connection.error) !== 'org' && <p className="mt-0.5 text-caption text-status-overdue">{calendarProblemText(connection.error)}</p>}
       {(connection.kind === 'microsoft' || connection.kind === 'google') && <AccountRepair connection={connection} />}
       <ul className="mt-1.5 space-y-1">
         {connection.calendars.map((feed) => (

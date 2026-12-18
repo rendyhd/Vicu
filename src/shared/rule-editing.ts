@@ -4,7 +4,7 @@
  * directions and the suggestions are tested without a window. Android has the same in
  * `RuleEditing.kt`.
  */
-import { RULE_FIELDS, parseRule, ruleTerms, termItems, validateRule, writeRuleValue, type RuleTerm } from './custom-list-rule'
+import { RULE_FIELDS, parseRule, ruleTerms, termItems, validateRule, writeRuleValue, type RuleProblem, type RuleTerm } from './custom-list-rule'
 
 /** A name and its id, for labels and projects. */
 export interface Named { id: number; name: string }
@@ -38,14 +38,20 @@ export function ruleToDisplay(rule: string | undefined, labels: Named[], project
   return rewrite(rule, replacements)
 }
 
-/** What the editor saves (`rule`, undefined when empty), or why it cannot (`problem`). */
-export type SavedRule = { rule: string | undefined } | { problem: string }
+/** A name the editor's text uses that nothing has. */
+export type RuleNameProblem = { id: 'noLabel' | 'noProject'; name: string }
+
+/**
+ * What the editor saves (`rule`, undefined when empty), or why it cannot: `problem` in English and
+ * `detail`, its parts, from which an app writes it in the language shown (semantics 28).
+ */
+export type SavedRule = { rule: string | undefined } | { problem: string; detail: RuleProblem | RuleNameProblem }
 
 /** The editor's text as the rule to save: names become ids, then the rule is checked. */
 export function ruleFromDisplay(text: string, labels: Named[], projects: Named[]): SavedRule {
   if (text.trim() === '') return { rule: undefined }
   const parsed = parseRule(text)
-  if (!parsed.ok) return { problem: parsed.error.message }
+  if (!parsed.ok) return { problem: parsed.error.message, detail: parsed.error.problem }
   const replacements: Array<[number, number, string]> = []
   for (const term of ruleTerms(text)) {
     if (!ID_FIELDS.has(term.field) || term.op === 'like') continue
@@ -58,7 +64,9 @@ export function ruleFromDisplay(text: string, labels: Named[], projects: Named[]
         ? Number(item)
         : (known.find((entry) => entry.name === item) ?? known.find((entry) => entry.name.toLowerCase() === item.toLowerCase()))?.id
       if (id === undefined) {
-        return { problem: term.field === 'labels' ? `There is no label named "${item}".` : `There is no project named "${item}".` }
+        return term.field === 'labels'
+          ? { problem: `There is no label named "${item}".`, detail: { id: 'noLabel', name: item } }
+          : { problem: `There is no project named "${item}".`, detail: { id: 'noProject', name: item } }
       }
       ids.push(id)
     }
@@ -66,7 +74,7 @@ export function ruleFromDisplay(text: string, labels: Named[], projects: Named[]
   }
   const rule = rewrite(text, replacements).trim()
   const error = validateRule(rule)
-  return error ? { problem: error.message } : { rule }
+  return error ? { problem: error.message, detail: error.problem } : { rule }
 }
 
 /** A suggestion: `label` to show, and the text that replaces `start` until `end`. */

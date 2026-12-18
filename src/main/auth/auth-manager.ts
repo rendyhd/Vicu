@@ -153,6 +153,7 @@ class AuthManager {
 
     // 4. No tokens available
     this._emit('auth-required')
+    // i18n-ignore: internal refresh state, logged; the window hears Session expired
     throw new Error('No valid authentication tokens available')
   }
 
@@ -375,6 +376,7 @@ class AuthManager {
     let timer: ReturnType<typeof setTimeout>
     const timeoutPromise = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(
+        // i18n-ignore: internal refresh state, logged; the window hears Session expired
         () => reject(new Error(`Startup recovery timed out after ${timeoutMs}ms`)),
         timeoutMs,
       )
@@ -405,15 +407,18 @@ class AuthManager {
       return this._refreshInProgress
     }
     if (this._terminalFailure) {
+      // i18n-ignore: internal refresh state, logged; the window hears Session expired
       return Promise.reject(new Error('Refresh disabled: terminal auth failure'))
     }
     const remaining = this._backoffRemainingMs()
     if (remaining > 0) {
+      // i18n-ignore: internal refresh state, logged; the window hears Session expired
       return Promise.reject(new Error(`Refresh backoff: ${remaining}ms remaining`))
     }
 
     const config = loadConfig()
     if (!config?.vikunja_url) {
+      // i18n-ignore: internal refresh state, logged; the window hears Session expired
       return Promise.reject(new Error('No Vikunja URL configured'))
     }
 
@@ -450,6 +455,7 @@ class AuthManager {
         // failure handler emits auth-required and stops auto-retry.
         const message = silentErr instanceof Error ? silentErr.message : String(silentErr)
         throw new JWTRenewalError(
+          // i18n-ignore: internal refresh state, logged; the window hears Session expired
           `Silent reauth failed after ${renewError.kind}: ${message}`,
           'unauthorized',
           renewError.status,

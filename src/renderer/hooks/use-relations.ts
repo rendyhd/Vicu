@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { apiError } from '@/lib/mutation-errors'
@@ -29,7 +30,7 @@ function setAfter(qc: QueryClient, task: number, other: Related, add: boolean) {
 export function useToggleAfter() {
   const qc = useQueryClient()
   return useMutation({
-    meta: { action: 'change what the task waits on' },
+    meta: { action: t('errors.actions.changeRelations') },
     mutationFn: async ({ task, other, add }: AfterVars) => {
       const result = add ? await api.addAfter(task.id, other.id, task.title) : await api.removeAfter(task.id, other.id, task.title)
       if (!result.success) throw apiError(result)

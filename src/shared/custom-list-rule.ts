@@ -39,7 +39,59 @@ export interface RuleItem { join: RuleJoin; node: RuleTerm | RuleGroup }
 
 export type RuleErrorCode = 'syntax' | 'unknown_field' | 'unsupported_field' | 'bad_operator' | 'bad_value' | 'too_complex'
 
-export interface RuleError { code: RuleErrorCode; message: string; start: number; end: number }
+/** What a bad value should have been. */
+export type RuleValueKind = 'bool' | 'whole' | 'number' | 'date' | 'value'
+
+/**
+ * A rule's problem as its parts. `message` is its English (`ruleProblemText`); an app writes the
+ * sentence in the language shown from these (semantics 28).
+ */
+export type RuleProblem =
+  | { id: 'missingClose' | 'endsAfterJoin' | 'closeWithoutOpen' | 'emptyGroup' | 'groupEndsAfterJoin' | 'expectedJoin' | 'startsWithJoin' | 'twoJoins' }
+  | { id: 'expectedField' | 'missingQuote' | 'tooManyGroups' | 'tooLong' | 'tooManyBusinessDays' | 'likeFields' | 'creatorOperators' }
+  | { id: 'expectedOperator' | 'unsupportedField'; field: string }
+  | { id: 'needsValue'; field: string; op: string }
+  | { id: 'unknownField'; field: string; near: string | null }
+  | { id: 'badValue'; value: string; what: RuleValueKind }
+
+const VALUE_KINDS: Record<RuleValueKind, string> = {
+  bool: 'true or false',
+  whole: 'a whole number',
+  number: 'a number',
+  date: 'a date, like 2026-10-06 or now+7d',
+  value: 'a value',
+}
+
+/** The problem in English, as the vectors pin it. */
+export function ruleProblemText(problem: RuleProblem): string {
+  switch (problem.id) {
+    case 'missingClose': return 'A group is missing its closing parenthesis.'
+    case 'endsAfterJoin': return 'The rule ends after && or ||.'
+    case 'closeWithoutOpen': return 'There is a closing parenthesis without an opening one.'
+    case 'emptyGroup': return 'A group is empty.'
+    case 'groupEndsAfterJoin': return 'A group ends after && or ||.'
+    case 'expectedJoin': return 'Expected && or || here.'
+    case 'startsWithJoin': return 'The rule starts with && or ||.'
+    case 'twoJoins': return 'Two joins follow each other.'
+    case 'expectedField': return 'Expected a field name here.'
+    case 'missingQuote': return 'A quoted value is missing its closing quote.'
+    case 'tooManyGroups': return 'The rule has too many groups inside each other.'
+    case 'tooLong': return 'The rule is too long.'
+    case 'tooManyBusinessDays': return 'The rule adds too many business days.'
+    case 'likeFields': return '"like" only works on text, assignees and created_by.'
+    case 'creatorOperators': return 'created_by takes =, !=, in, not in or like.'
+    case 'expectedOperator': return `Expected an operator after "${problem.field}".`
+    case 'unsupportedField': return `Vicu can't check "${problem.field}".`
+    case 'needsValue': return `"${problem.field} ${problem.op}" needs a value.`
+    case 'unknownField': return `"${problem.field}" is not a field.${problem.near ? ` Did you mean ${problem.near}?` : ''}`
+    case 'badValue': return `"${problem.value}" is not ${VALUE_KINDS[problem.what]}.`
+  }
+}
+
+export interface RuleError { code: RuleErrorCode; message: string; problem: RuleProblem; start: number; end: number }
+
+const ruleError = (code: RuleErrorCode, problem: RuleProblem, start: number, end: number): RuleError =>
+  ({ code, message: ruleProblemText(problem), problem, start, end })
 
 export type ParsedRule = { ok: true; root: RuleGroup } | { ok: false; error: RuleError }
 
@@ -99,8 +151,8 @@ class Reader {
 
   constructor(readonly s: string) {}
 
-  fail(message: string, start = this.i, end = Math.min(start + 1, this.s.length)): never {
-    throw new SyntaxProblem({ code: 'syntax', message, start, end: Math.max(start, end) })
+  fail(problem: RuleProblem, start = this.i, end = Math.min(start + 1, this.s.length)): never {
+    throw new SyntaxProblem(ruleError('syntax', problem, start, Math.max(start, end)))
   }
 
   skipSpace(): void {
@@ -113,7 +165,7 @@ class Reader {
 
   sequence(depth: number, closing: boolean): RuleGroup {
     if (depth > MAX_RULE_DEPTH) {
-      throw new SyntaxProblem({ code: 'too_complex', message: 'The rule has too many groups inside each other.', start: this.i, end: this.i })
+      throw new SyntaxProblem(ruleError('too_complex', { id: 'tooManyGroups' }, this.i, this.i))
     }
     const items: RuleItem[] = []
     // The join read after the last item, waiting for the next one.
@@ -121,26 +173,26 @@ class Reader {
     for (;;) {
       this.skipSpace()
       if (this.i >= this.s.length) {
-        if (closing) this.fail('A group is missing its closing parenthesis.', this.s.length, this.s.length)
-        if (join !== null) this.fail('The rule ends after && or ||.', this.s.length - 2, this.s.length)
+        if (closing) this.fail({ id: 'missingClose' }, this.s.length, this.s.length)
+        if (join !== null) this.fail({ id: 'endsAfterJoin' }, this.s.length - 2, this.s.length)
         return { kind: 'group', items }
       }
       if (this.s[this.i] === ')') {
-        if (!closing) this.fail('There is a closing parenthesis without an opening one.')
-        if (items.length === 0) this.fail('A group is empty.')
-        if (join !== null) this.fail('A group ends after && or ||.')
+        if (!closing) this.fail({ id: 'closeWithoutOpen' })
+        if (items.length === 0) this.fail({ id: 'emptyGroup' })
+        if (join !== null) this.fail({ id: 'groupEndsAfterJoin' })
         this.i++
         return { kind: 'group', items }
       }
       const atJoin = this.startsWith('&&') || this.startsWith('||')
       if (items.length > 0 && join === null) {
-        if (!atJoin) this.fail('Expected && or || here.')
+        if (!atJoin) this.fail({ id: 'expectedJoin' })
         join = this.s[this.i] === '&' ? 'and' : 'or'
         this.i += 2
         continue
       }
       if (atJoin) {
-        this.fail(items.length === 0 ? 'The rule starts with && or ||.' : 'Two joins follow each other.', this.i, this.i + 2)
+        this.fail({ id: items.length === 0 ? 'startsWithJoin' : 'twoJoins' }, this.i, this.i + 2)
       }
       let node: RuleTerm | RuleGroup
       if (this.s[this.i] === '(') {
@@ -157,20 +209,20 @@ class Reader {
   term(): RuleTerm {
     const start = this.i
     while (this.i < this.s.length && isWordChar(this.s[this.i])) this.i++
-    if (this.i === start) this.fail('Expected a field name here.')
+    if (this.i === start) this.fail({ id: 'expectedField' })
     const field = this.s.slice(start, this.i)
     this.skipSpace()
     const op = this.operator()
-    if (op === null) this.fail(`Expected an operator after "${field}".`)
+    if (op === null) this.fail({ id: 'expectedOperator', field })
     this.skipSpace()
     const valueStart = this.i
-    if (this.i >= this.s.length) this.fail(`"${field} ${op}" needs a value.`, start, this.i)
+    if (this.i >= this.s.length) this.fail({ id: 'needsValue', field, op }, start, this.i)
     const quote = this.s[this.i]
     if (quote === "'" || quote === '"') {
       let out = ''
       this.i++
       for (;;) {
-        if (this.i >= this.s.length) this.fail('A quoted value is missing its closing quote.', valueStart, this.s.length)
+        if (this.i >= this.s.length) this.fail({ id: 'missingQuote' }, valueStart, this.s.length)
         const ch = this.s[this.i]
         if (ch === '\\' && this.i + 1 < this.s.length) {
           out += this.s[this.i + 1]
@@ -189,7 +241,7 @@ class Reader {
     while (this.i < this.s.length && !'&|()'.includes(this.s[this.i])) this.i++
     const raw = this.s.slice(valueStart, this.i)
     const value = raw.trim()
-    if (value === '') this.fail(`"${field} ${op}" needs a value.`, start, this.i)
+    if (value === '') this.fail({ id: 'needsValue', field, op }, start, this.i)
     return { kind: 'term', field, op, value, quoted: false, start, valueStart, valueEnd: valueStart + raw.trimEnd().length }
   }
 
@@ -229,7 +281,7 @@ class Reader {
 /** Reads `text`. A blank text is an empty rule. */
 export function parseRule(text: string): ParsedRule {
   if (new TextEncoder().encode(text).length > MAX_RULE_BYTES) {
-    return { ok: false, error: { code: 'too_complex', message: 'The rule is too long.', start: 0, end: text.length } }
+    return { ok: false, error: ruleError('too_complex', { id: 'tooLong' }, 0, text.length) }
   }
   try {
     return { ok: true, root: new Reader(text).sequence(0, false) }
@@ -317,22 +369,21 @@ function businessDayCount(term: RuleTerm): number {
 }
 
 function checkTerm(term: RuleTerm): RuleError | null {
-  const error = (code: RuleErrorCode, message: string, start = term.start, end = term.valueEnd): RuleError =>
-    ({ code, message, start, end })
+  const error = (code: RuleErrorCode, problem: RuleProblem, start = term.start, end = term.valueEnd): RuleError =>
+    ruleError(code, problem, start, end)
   const { field, op } = term
   const kind = Object.prototype.hasOwnProperty.call(RULE_FIELDS, field) ? RULE_FIELDS[field] : undefined
   if (kind === undefined) {
     if (SERVER_ONLY_FIELDS.has(field)) {
-      return error('unsupported_field', `Vicu can't check "${field}".`, term.start, term.start + field.length)
+      return error('unsupported_field', { id: 'unsupportedField', field }, term.start, term.start + field.length)
     }
     const near = Object.keys(RULE_FIELDS).find((name) => name.toLowerCase() === field.toLowerCase()) ?? closestField(field)
-    const hint = near ? ` Did you mean ${near}?` : ''
-    return error('unknown_field', `"${field}" is not a field.${hint}`, term.start, term.start + field.length)
+    return error('unknown_field', { id: 'unknownField', field, near: near ?? null }, term.start, term.start + field.length)
   }
   if (op === 'like' && kind !== 'text' && kind !== 'users' && kind !== 'creator') {
-    return error('bad_operator', '"like" only works on text, assignees and created_by.')
+    return error('bad_operator', { id: 'likeFields' })
   }
-  if (kind === 'creator' && isRange(op)) return error('bad_operator', 'created_by takes =, !=, in, not in or like.')
+  if (kind === 'creator' && isRange(op)) return error('bad_operator', { id: 'creatorOperators' })
   if (op === 'like') return null
   const values = isList(op) || kind === 'users' || kind === 'creator' ? termItems(term) : [term.value]
   let bad: string | null = null
@@ -342,12 +393,12 @@ function checkTerm(term: RuleTerm): RuleError | null {
     bad = values.find((value) => !valueReads(kind, value)) ?? null
   }
   if (bad !== null) {
-    const what = kind === 'bool' ? 'true or false'
-      : kind === 'whole' || kind === 'labels' ? 'a whole number'
-        : kind === 'number' ? 'a number'
-          : kind === 'date' || kind === 'reminders' ? 'a date, like 2026-10-06 or now+7d'
-            : 'a value'
-    return error('bad_value', `"${bad}" is not ${what}.`, term.valueStart, term.valueEnd)
+    const what: RuleValueKind = kind === 'bool' ? 'bool'
+      : kind === 'whole' || kind === 'labels' ? 'whole'
+        : kind === 'number' ? 'number'
+          : kind === 'date' || kind === 'reminders' ? 'date'
+            : 'value'
+    return error('bad_value', { id: 'badValue', value: bad, what }, term.valueStart, term.valueEnd)
   }
   return null
 }
@@ -367,7 +418,7 @@ export function checkRule(root: RuleGroup): RuleError | null {
       if (problem) return problem
       businessDays += businessDayCount(node)
       if (businessDays > MAX_BUSINESS_DAYS) {
-        return { code: 'too_complex', message: 'The rule adds too many business days.', start: node.start, end: node.valueEnd }
+        return ruleError('too_complex', { id: 'tooManyBusinessDays' }, node.start, node.valueEnd)
       }
     }
     return null

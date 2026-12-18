@@ -1,6 +1,7 @@
 import type { ApiResult } from './api-result'
 import { labelForNewPerson, newPersonTitle } from '../shared/pro/people'
 import { labelKindKey } from '../shared/pro/prefs'
+import { t } from '../shared/i18n'
 
 /**
  * Making a person from quick add (cross-app semantics 21.5, `$Lalith` in 5.5): the label with that
@@ -38,7 +39,7 @@ function readLabel(value: unknown): ListedLabel | null {
 
 export async function ensurePerson(name: unknown, deps: EnsurePersonDeps): Promise<ApiResult<EnsuredPerson>> {
   const title = typeof name === 'string' ? newPersonTitle(name) : ''
-  if (!title || title.length > MAX_NAME_LENGTH) return { success: false, error: 'Invalid person name' }
+  if (!title || title.length > MAX_NAME_LENGTH) return { success: false, error: t('system.pro.invalidPersonName') }
   const listed = await deps.fetchLabels()
   if (!listed.success) return listed
   const labels = listed.data.map(readLabel).filter((label): label is ListedLabel => label !== null)
@@ -51,7 +52,7 @@ export async function ensurePerson(name: unknown, deps: EnsurePersonDeps): Promi
     const made = await deps.createLabel({ title })
     if (!made.success) return made
     const label = readLabel(made.data)
-    if (!label) return { success: false, error: 'The server did not return the new label' }
+    if (!label) return { success: false, error: t('system.offline.replay.noNewLabel') }
     person = { id: label.id, title: label.title, created: true, label: label.label }
   }
   deps.setPrefs({ [labelKindKey(person.id)]: 'person' })

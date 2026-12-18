@@ -54,14 +54,16 @@ export const PRIORITY_DOT = {
  * The mark as an SVG string for pages without React (Quick View). The svg has role="img" and the
  * spoken name; it is empty for a priority that shows nothing. Only fixed values go into the string.
  */
-export function priorityMarkSvg(priority: number | null | undefined, sizePx = 14): string {
+export function priorityMarkSvg(priority: number | null | undefined, sizePx = 14, name?: string): string {
   const spec = priorityMark(priority)
   if (!spec) return ''
   const size = Math.round(sizePx)
+  // The spoken name: the caller's (its catalog's, in the language shown), else the English one.
+  const spoken = (name ?? spec.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
     `viewBox="0 0 ${PRIORITY_MARK_VIEWBOX} ${PRIORITY_MARK_VIEWBOX}" ` +
-    `role="img" aria-label="${spec.name}" data-priority-mark="dot">` +
+    `role="img" aria-label="${spoken}" data-priority-mark="dot">` +
     `<circle cx="${PRIORITY_DOT.cx}" cy="${PRIORITY_DOT.cy}" r="${PRIORITY_DOT.r}" ` +
     `fill="var(${spec.fillVar})" stroke="var(${spec.rimVar})" stroke-width="${PRIORITY_DOT_RIM}"/></svg>`
   )

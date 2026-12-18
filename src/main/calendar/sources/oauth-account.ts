@@ -17,6 +17,7 @@ import { CALENDAR_ACCOUNT_PROVIDERS, SIGN_IN_AGAIN_PREFIX, type CalendarAccountP
 import { CalendarReadError, statusMessage, type CalendarHttp } from '../http'
 import { accessTokenFor, providerEndpoints, revokeToken, type OAuthClient, type ProviderEndpoints, type TokenSet } from '../oauth'
 import type { CalendarCopy, CalendarSource, CopyDocument, RemoteCalendar, SourceContext } from './types'
+import { t } from '../../../shared/i18n'
 
 export interface OAuthAccountConfig {
   provider: CalendarAccountProvider
@@ -84,12 +85,12 @@ export function apiProblem(provider: CalendarAccountProvider, status: number, re
   if (status === 401) return new CalendarReadError(`${SIGN_IN_AGAIN_PREFIX} ${name} no longer accepts Vicu's sign-in.`, 'auth', status)
   if (status === 403) {
     if (/accessNotConfigured|SERVICE_DISABLED/i.test(reason)) {
-      return new CalendarReadError('The Google Calendar API is not turned on in the OAuth client\'s Cloud project.', 'forbidden', status)
+      return new CalendarReadError(t('system.calendar.account.apiDisabled'), 'forbidden', status)
     }
-    if (/rateLimit|quota/i.test(reason)) return new CalendarReadError(`${name} asks Vicu to wait. It tries again later.`, 'server', status)
-    return new CalendarReadError(`${name} refused access to this calendar (403).`, 'forbidden', status)
+    if (/rateLimit|quota/i.test(reason)) return new CalendarReadError(t('system.calendar.account.rateLimited', { provider: name }), 'server', status)
+    return new CalendarReadError(t('system.calendar.account.forbidden', { provider: name }), 'forbidden', status)
   }
-  if (status === 404 || status === 410) return new CalendarReadError(`The calendar is no longer on the ${name} account.`, 'not-found', status)
+  if (status === 404 || status === 410) return new CalendarReadError(t('system.calendar.account.gone', { provider: name }), 'not-found', status)
   return statusMessage(status, 'account')
 }
 
@@ -104,7 +105,7 @@ export async function getJson(provider: CalendarAccountProvider, http: CalendarH
   } catch {
     // Below.
   }
-  throw new CalendarReadError(`${CALENDAR_ACCOUNT_PROVIDERS[provider].label} answered with something that is not a calendar.`, 'format')
+  throw new CalendarReadError(t('system.calendar.account.notCalendar', { provider: CALENDAR_ACCOUNT_PROVIDERS[provider].label }), 'format')
 }
 
 const utcTime = (iso: string) => ICAL.Time.fromJSDate(new Date(iso), true)
@@ -177,7 +178,7 @@ export function oauthAccountSource(api: AccountApi): CalendarSource<OAuthAccount
       const remoteId = remoteIdOf(provider, calendar.providerId)
       if (calendars[remoteId]) continue
       calendars[remoteId] = calendar.providerId
-      list.push({ remoteId, name: calendar.name.trim() || 'Calendar', ...(calendar.suggested === false ? { suggested: false } : {}) })
+      list.push({ remoteId, name: calendar.name.trim() || t('system.calendar.names.calendar'), ...(calendar.suggested === false ? { suggested: false } : {}) })
     }
     return { calendars, list }
   }
@@ -206,12 +207,12 @@ export function oauthAccountSource(api: AccountApi): CalendarSource<OAuthAccount
     },
 
     describe(config) {
-      return config.client.own ? `${config.account.email}, your own OAuth client` : config.account.email
+      return config.client.own ? t('system.calendar.account.ownClient', { email: config.account.email }) : config.account.email
     },
 
     async connect(input, ctx) {
       const value = (input ?? {}) as Partial<OAuthConnectInput>
-      if (!value.tokens?.refreshToken || !value.client) throw new CalendarReadError(`Sign in to ${name} first.`, 'auth')
+      if (!value.tokens?.refreshToken || !value.client) throw new CalendarReadError(t('system.calendar.account.signInFirst', { provider: name }), 'auth')
       const base: OAuthAccountConfig = {
         provider,
         client: value.client,
@@ -223,7 +224,7 @@ export function oauthAccountSource(api: AccountApi): CalendarSource<OAuthAccount
       }
       const { value: found, config: refreshed } = await withToken(base, ctx, (http, endpoints) => api.listCalendars(http, endpoints))
       const { calendars, list } = listed(found)
-      if (list.length === 0) throw new CalendarReadError('This account has no calendars.', 'not-found')
+      if (list.length === 0) throw new CalendarReadError(t('system.calendar.account.noCalendars'), 'not-found')
       const account = api.identify(value.tokens, found)
       return { config: { ...(refreshed ?? base), account, calendars }, name, calendars: list }
     },
@@ -242,7 +243,7 @@ export function oauthAccountSource(api: AccountApi): CalendarSource<OAuthAccount
 
     async read(config, remoteId, request, ctx) {
       const calendarId = config.calendars[remoteId]
-      if (!calendarId) throw new CalendarReadError(`This calendar is no longer on the ${name} account.`, 'not-found')
+      if (!calendarId) throw new CalendarReadError(t('system.calendar.account.calendarGone', { provider: name }), 'not-found')
       const previous = request.previous
       const sameWindow = previous ? source.covers(previous, request.from, request.to) : false
       const windowFrom = sameWindow ? Number(previous!.validators.from) : request.from.getTime() - WINDOW_BEFORE
@@ -267,6 +268,6 @@ export function oauthAccountSource(api: AccountApi): CalendarSource<OAuthAccount
 /** Stop paging when a calendar holds more than the limit. */
 export function checkCount(count: number): void {
   if (count > MAX_ACCOUNT_EVENTS) {
-    throw new CalendarReadError(`This calendar has more than ${MAX_ACCOUNT_EVENTS} events in these weeks, too many to read.`, 'too-large')
+    throw new CalendarReadError(t('system.calendar.tooManyEvents', { count: MAX_ACCOUNT_EVENTS }), 'too-large')
   }
 }

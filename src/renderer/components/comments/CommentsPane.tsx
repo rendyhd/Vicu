@@ -1,3 +1,4 @@
+import { visibleToWords } from '@/lib/rule-words'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Bell, BellOff, Pencil, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +11,6 @@ import {
   isCommentEdited,
   mentionQueryAt,
   mentionSuggestions,
-  visibleToText,
   type MentionQuery,
 } from '@/lib/collaboration'
 import { formatDateDisplay } from '@/lib/date-display'
@@ -266,7 +266,7 @@ function CommentsThread({ task, access, me, onClose, focusComposer }: ThreadProp
         {access.members.length > 0 && (
           <div className="flex items-center gap-2 pb-1.5 pt-2 text-meta text-text-secondary">
             <AvatarStack people={access.members} size={16} max={4} surface="sidebar" />
-            <span>{visibleToText(access.members, me?.id)}</span>
+            <span>{visibleToWords(access.members, me?.id)}</span>
           </div>
         )}
         {isFetchingNextPage && <p className="py-2 text-center text-meta text-text-secondary">{t('comments.pane.loadingOlder')}</p>}

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import type { AppConfig, CustomListSyncStatus } from './vikunja-types'
 import type { OfflineQueueResult, OfflineQueueSnapshot, OfflineReplayEvent } from '../../shared/offline-queue-types'
 
@@ -13,26 +14,20 @@ export interface UnsyncedWork {
   preferencesUnsynced?: boolean
 }
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
-
 /** The sign-out confirmation text, or null when nothing would be left behind. */
 export function signOutWarning(work: UnsyncedWork): string | null {
   const lines: string[] = []
   if (work.customListsUnsynced) {
-    lines.push('Changes to your custom lists have not reached the server yet. Signing out deletes them.')
+    lines.push(t('sync.signOut.listsUnsynced'))
   }
   if (work.preferencesUnsynced) {
-    lines.push('Changes to your synced settings (the Inbox, the task order, location reminders) have not reached the server yet. Signing out deletes them.')
+    lines.push(t('sync.signOut.settingsUnsynced'))
   }
   if (work.queuedChanges > 0) {
-    const one = work.queuedChanges === 1
-    lines.push(
-      `${plural(work.queuedChanges, 'task change is', 'task changes are')} still waiting to be sent. `
-      + `${one ? 'It stays' : 'They stay'} on this device and ${one ? 'is' : 'are'} sent the next time you sign in to this account.`,
-    )
+    lines.push(t('sync.signOut.queued', { count: work.queuedChanges }))
   }
   if (lines.length === 0) return null
-  return [...lines, 'Sign out anyway?'].join('\n\n')
+  return [...lines, t('sync.signOut.confirm')].join('\n\n')
 }
 
 export interface SignOutCheckDeps {

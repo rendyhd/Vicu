@@ -24,7 +24,8 @@ const noon = (day: LocalDate): Date => {
  */
 export function textDateFormat(language: string, app: DateFormat = getDateFormat()): DateFormat {
   const english = (tag: string) => tag.toLowerCase().split('-')[0] === 'en'
-  if (english(language)) return english(app.locale) ? { ...app, hour12: false } : { locale: 'en-GB', hour12: false }
+  // Never the app's own day words: a text for other people is written in its own language.
+  if (english(language)) return english(app.locale) ? { locale: app.locale, hour12: false } : { locale: 'en-GB', hour12: false }
   return { locale: language, hour12: false }
 }
 

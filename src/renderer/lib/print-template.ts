@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n'
+import { priorityShortName } from './rule-words'
 import type { Task } from './vikunja-types'
 import { formatClockTime, isNullDate } from './date-utils'
 import { formatDayMonthYear, formatFullDateWithYear, type DateFormat } from './date-display'
@@ -29,8 +31,6 @@ export interface PrintOptions {
   /** Locale and clock for the dates; the window's own by default. */
   dateFormat?: DateFormat
 }
-
-const PRIORITY_LABELS = ['', 'Low', 'Medium', 'High', 'Urgent']
 
 function escapeHtml(s: string): string {
   return s
@@ -69,12 +69,12 @@ function renderLabels(task: Task): string {
 
 function renderTask(task: Task, sanitize: (html: string) => string, fmt: DateFormat): string {
   const meta: string[] = []
-  if (task.priority > 0 && PRIORITY_LABELS[task.priority]) {
-    meta.push(`<span class="meta-priority">⚑ ${PRIORITY_LABELS[task.priority]}</span>`)
+  if (task.priority > 0 && task.priority <= 4 && priorityShortName(task.priority)) {
+    meta.push(`<span class="meta-priority">⚑ ${escapeHtml(priorityShortName(task.priority))}</span>`)
   }
-  if (!isNullDate(task.due_date)) meta.push(`Due ${formatPrintDue(task.due_date, fmt)}`)
-  if (!isNullDate(task.start_date)) meta.push(`Starts ${formatPrintDate(task.start_date, fmt)}`)
-  if (task.done && !isNullDate(task.done_at)) meta.push(`Completed ${formatPrintDate(task.done_at, fmt)}`)
+  if (!isNullDate(task.due_date)) meta.push(escapeHtml(t('task.print.due', { date: formatPrintDue(task.due_date, fmt) })))
+  if (!isNullDate(task.start_date)) meta.push(escapeHtml(t('task.print.starts', { date: formatPrintDate(task.start_date, fmt) })))
+  if (task.done && !isNullDate(task.done_at)) meta.push(escapeHtml(t('task.print.completed', { date: formatPrintDate(task.done_at, fmt) })))
 
   const notes = sanitize(task.description ?? '')
   return `

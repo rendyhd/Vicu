@@ -4,6 +4,7 @@ import { readErrorAnswer, readSuccessBody, validateHttpUrl } from '../../main/ap
 import { MAX_BINARY_DOWNLOAD_BYTES, describeDownloadLimit, parseContentLength } from '../../main/attachment-safety'
 import { createIdleTimeout } from '../../main/idle-timeout'
 import { uploadTimeoutMs } from '../../main/upload-limits'
+import { t } from '../../shared/i18n'
 
 // `@host/http`, the web side: the three transports of the Vikunja client and `hostFetch`, over the
 // browser's `fetch`. Answers are read by the same api-answers.ts as on the desktop, and a failure
@@ -33,8 +34,10 @@ const REQUEST_IDLE_TIMEOUT = 10_000
 const DOWNLOAD_IDLE_TIMEOUT = 60_000
 
 /** Said when the browser itself reports no connection: `isConnectionError` reads it as "never sent". */
+// i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
 const OFFLINE_MESSAGE = 'Not connected (net::ERR_INTERNET_DISCONNECTED)'
 /** Said when a request failed before any answer: `isRetriableError` reads it, `isConnectionError` does not. */
+// i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
 const UNREACHABLE_MESSAGE = 'Network error: the server could not be reached'
 
 function beforeAnswerMessage(): string {
@@ -112,7 +115,9 @@ export async function request<T>(
     return response.status >= 200 && response.status < 300 ? readSuccessBody<T>(text) : readErrorAnswer(response.status, text)
   } catch (err) {
     idle.clear()
+    // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
     if (timedOut) return { success: false, error: `Request timed out (no answer for ${REQUEST_IDLE_TIMEOUT / 1000}s)` }
+    // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
     return { success: false, error: answered ? answerCutOffMessage(errorText(err, 'Network error')) : beforeAnswerMessage() }
   }
 }
@@ -155,8 +160,9 @@ export async function requestMultipart<T>(
     return response.status >= 200 && response.status < 300 ? readSuccessBody<T>(text) : readErrorAnswer(response.status, text)
   } catch (err) {
     clearTimeout(timer)
+    // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
     if (timedOut) return { success: false, error: `Upload timed out (${Math.round(uploadTimeout / 1000)}s)` }
-    return { success: false, error: answered ? answerCutOffMessage(errorText(err, 'Upload failed')) : beforeAnswerMessage() }
+    return { success: false, error: answered ? answerCutOffMessage(errorText(err, t('system.http.uploadFailed'))) : beforeAnswerMessage() }
   }
 }
 
@@ -198,8 +204,9 @@ export async function requestBinary(url: string, token: string): Promise<ApiResu
     return readErrorAnswer(response.status, decode(bytes))
   } catch (err) {
     idle.clear()
+    // i18n-ignore: matched by its wording (error-classify and its callers); shown through error-words.ts
     if (timedOut) return { success: false, error: `Download timed out (no data for ${DOWNLOAD_IDLE_TIMEOUT / 1000}s)` }
     // A read, so a cut-off answer needs no message of its own.
-    return { success: false, error: errorText(err, 'Download failed') }
+    return { success: false, error: errorText(err, t('system.http.downloadFailed')) }
   }
 }

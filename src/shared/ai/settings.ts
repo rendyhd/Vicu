@@ -317,25 +317,41 @@ export function canRunFeature(feature: ModelFeature, caps: ModelCapabilities | u
   return feature === 'dictation' || caps.tools
 }
 
+/** Which reason a model cannot run a feature; the window writes its sentence from the catalog (semantics 28). */
+export type FeatureNeedsKind = 'dictationStructured' | 'askStructured' | 'askTools'
+
+export function featureNeedsKind(feature: ModelFeature, caps?: ModelCapabilities): FeatureNeedsKind {
+  if (feature === 'dictation') return 'dictationStructured'
+  return caps && !caps.structured ? 'askStructured' : 'askTools'
+}
+
+const FEATURE_NEEDS: Record<FeatureNeedsKind, string> = {
+  dictationStructured: 'Smart dictation needs a model that can give a structured answer. Choose another model.',
+  askStructured: 'Ask needs a model that can give a structured answer. Choose another model.',
+  askTools: 'Ask needs a model that can call tools. Choose another model.',
+}
+
 /** The plain reason a model cannot run a feature, when the test gave no text of its own. */
 export function featureNeeds(feature: ModelFeature, caps?: ModelCapabilities): string {
-  if (feature === 'dictation') return 'Smart dictation needs a model that can give a structured answer. Choose another model.'
-  if (caps && !caps.structured) return 'Ask needs a model that can give a structured answer. Choose another model.'
-  return 'Ask needs a model that can call tools. Choose another model.'
+  return FEATURE_NEEDS[featureNeedsKind(feature, caps)]
 }
 
 /**
  * Why a Test connection result does not let a model run the feature, or null when it does: the
  * test's own first problem (the request failing, the structured answer, then the tool call), else
- * the plain reason.
+ * the plain reason, which a window passes in the language shown (`needs`).
  */
-export function featureProblem(feature: ModelFeature, result: ConnectionTestResult | string): string | null {
-  if (typeof result === 'string') return result.trim() || featureNeeds(feature)
+export function featureProblem(
+  feature: ModelFeature,
+  result: ConnectionTestResult | string,
+  needs: (feature: ModelFeature, caps?: ModelCapabilities) => string = featureNeeds,
+): string | null {
+  if (typeof result === 'string') return result.trim() || needs(feature)
   if (result.features[feature]) return null
   const problems = [!result.structured.ok ? result.structured.error : undefined, feature === 'ask' && !result.tool.ok ? result.tool.error : undefined]
   const first = problems.find((problem) => problem && problem.trim())
   if (first && result.hint) return `${first.trim()} ${result.hint}`
-  return first?.trim() ?? featureNeeds(feature, { structured: result.structured.ok ? result.structured.mode : null, tools: result.tool.ok })
+  return first?.trim() ?? needs(feature, { structured: result.structured.ok ? result.structured.mode : null, tools: result.tool.ok })
 }
 
 /** The models as stored: `read` only when one was picked for reading pictures (4.9.1). */

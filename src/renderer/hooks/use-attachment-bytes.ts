@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n'
 import { isWebHost } from '@/lib/capabilities'
 import { displayBlobType } from '@/lib/attachment-preview'
 import { useQuery } from '@tanstack/react-query'
@@ -17,7 +18,7 @@ export function attachmentBytesQuery(taskId: number, attachmentId: number, size:
     queryFn: async (): Promise<Uint8Array> => {
       const result = await api.fetchTaskAttachmentBytes(taskId, attachmentId, size)
       if (!result.success) throw new Error(result.error)
-      if (result.data.byteLength === 0) throw new Error('Attachment preview was empty')
+      if (result.data.byteLength === 0) throw new Error(t('task.viewer.previewEmpty'))
       return result.data
     },
     staleTime: PREVIEW_STALE_TIME,

@@ -8,6 +8,7 @@ import type { OfflineQueue } from './queue'
 import { parseQueuedImages, parseQueuedLabels } from './parse-input'
 import { sendSerially, taskWrites, writeTask } from './task-writes'
 import type { RepeatServices } from './task-update-send'
+import { t } from '../../shared/i18n'
 
 // What Quick Entry and Quick View do when the server cannot be reached. The IPC handlers in
 // ipc-handlers.ts stay thin (standalone mode, argument shapes, window notifications) and call into
@@ -127,7 +128,7 @@ export async function createFromQuickEntry(
     })
     return { success: true, cached: true, pendingId: queued.pendingId, tempId: queued.tempId }
   } catch (err) {
-    return { success: false, error: `Could not save offline: ${err instanceof Error ? err.message : String(err)}` }
+    return { success: false, error: t('system.offline.couldNotSave', { reason: err instanceof Error ? err.message : String(err) }) }
   }
 }
 
@@ -146,6 +147,7 @@ export async function queueQuickEntryFollowUps(
   extras: { labels?: unknown; images?: unknown },
   title?: string
 ): Promise<FollowUpResult> {
+  // i18n-ignore: an argument check the app's own UI cannot trigger
   if (!Number.isInteger(taskId) || taskId <= 0) return { success: false, error: 'Invalid task' }
   const meta = title ? { title } : {}
   let labels = 0
@@ -165,7 +167,7 @@ export async function queueQuickEntryFollowUps(
       images++
     }
   } catch (err) {
-    return { success: false, error: `Could not save offline: ${err instanceof Error ? err.message : String(err)}` }
+    return { success: false, error: t('system.offline.couldNotSave', { reason: err instanceof Error ? err.message : String(err) }) }
   }
   return { success: true, labels, images }
 }
@@ -183,10 +185,10 @@ function targetOf(queue: OfflineQueue, taskId: number | string): Target {
   return resolved < 0 ? { kind: 'queued', ref: resolved } : { kind: 'server', id: resolved }
 }
 
-const STALE_QUEUED_TASK: QuickActionResult = {
+const staleQueuedTask = (): QuickActionResult => ({
   success: false,
-  error: 'This task is no longer waiting to sync. Refresh the list.',
-}
+  error: t('system.offline.staleQueuedTask'),
+})
 
 function titleMeta(task: Record<string, unknown> | undefined): { title?: string } {
   return typeof task?.title === 'string' && task.title ? { title: task.title } : {}
@@ -233,7 +235,7 @@ export async function quickViewPatch(
   checks: { baseDescription?: string } = {}
 ): Promise<QuickActionResult> {
   const target = targetOf(deps.queue, rawTaskId)
-  if (target.kind === 'unknown') return STALE_QUEUED_TASK
+  if (target.kind === 'unknown') return staleQueuedTask()
   const meta = titleMeta(taskData ?? patch)
   if (target.kind === 'queued') {
     // A task that is not on the server yet has no other version of its notes.
@@ -262,7 +264,7 @@ export async function quickViewComplete(
 ): Promise<QuickActionResult> {
   const { queue, api } = deps
   const target = targetOf(queue, rawTaskId)
-  if (target.kind === 'unknown') return STALE_QUEUED_TASK
+  if (target.kind === 'unknown') return staleQueuedTask()
   if (target.kind === 'queued') {
     // A task that only exists in the queue becomes a create with `done` set.
     await queue.enqueueComplete(target.ref, true, titleMeta(taskData))
@@ -328,7 +330,7 @@ export async function quickViewReopen(
       return { success: true }
     }
     const target = targetOf(queue, ref)
-    if (target.kind === 'unknown') return STALE_QUEUED_TASK
+    if (target.kind === 'unknown') return staleQueuedTask()
     if (target.kind === 'queued') {
       await queue.enqueueComplete(target.ref, false, titleMeta(task))
       usedCache = true

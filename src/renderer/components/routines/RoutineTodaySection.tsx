@@ -1,3 +1,4 @@
+import { todayRoutinesLine } from '@/lib/rule-words'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -158,7 +159,7 @@ export function RoutineTodaySection({
   const rows = !onToday
     ? routines.today.map((occurrence) => ({ occurrence, progress: null as string | null }))
     : folded ? [] : (opened ? plan.rows : plan.visible).map((row) => ({ occurrence: row.item, progress: row.progress }))
-  const line = onToday && !folded ? plan.lineText : null
+  const line = onToday && !folded ? todayRoutinesLine(plan.line) : null
 
   if (!routines.isLoading && (onToday ? plan.rows.length === 0 : total === 0) && !showEmpty) return null
 

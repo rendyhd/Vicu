@@ -3186,11 +3186,12 @@
       "save": "Сохранить клиент",
       "loading": "Загрузка…",
       "noClient": "В этой версии Vicu ещё не зарегистрирован вход через {{provider}}. Чтобы подключиться сейчас, зарегистрируйте свой OAuth-клиент и укажите его здесь.",
-      "signInNote": "Vicu открывает браузер для входа и запрашивает только право {{permission}}. Данные входа хранятся в зашифрованном виде на этом компьютере и не отправляются на сервер Vikunja.",
       "advancedOwn": "Дополнительно: свой OAuth-клиент",
       "advancedUse": "Дополнительно: использовать свой клиент",
       "finish": "Завершите вход в браузере и вернитесь сюда.",
-      "signInWith": "Войти через {{provider}}"
+      "signInWith": "Войти через {{provider}}",
+      "signInNoteMicrosoft": "Vicu открывает браузер для входа и запрашивает только право read your calendars (Calendars.ReadBasic): times, titles and places, never descriptions or attachments. Данные входа хранятся в зашифрованном виде на этом компьютере и не отправляются на сервер Vikunja.",
+      "signInNoteGoogle": "Vicu открывает браузер для входа и запрашивает только право see your calendar list and view your events, read-only. Данные входа хранятся в зашифрованном виде на этом компьютере и не отправляются на сервер Vikunja."
     },
     "local": {
       "fileName": "Имя файла",

@@ -1431,7 +1431,7 @@ export function useUploadAttachmentFromPaste(options?: MutationHookOptions) {
       const newAttachments = afterResult.data.filter((a) => !beforeIds.has(a.id))
       const byName = newAttachments.find((a) => a.file.name === fileName)
       const picked = byName ?? newAttachments.sort((a, b) => b.id - a.id)[0]
-      if (!picked) throw new Error('Upload succeeded but new attachment not found')
+      if (!picked) throw new Error(t('task.attachments.notFoundAfterUpload'))
 
       return { attachmentId: picked.id }
     },
@@ -1482,7 +1482,7 @@ export function useAttachPastedImage() {
       const newAttachments = afterResult.data.filter((a) => !beforeIds.has(a.id))
       const byName = newAttachments.find((a) => a.file.name === fileName)
       const picked = byName ?? newAttachments.sort((a, b) => b.id - a.id)[0]
-      if (!picked) throw new Error('Upload succeeded but new attachment not found')
+      if (!picked) throw new Error(t('task.attachments.notFoundAfterUpload'))
       return { attachmentId: picked.id }
     },
     onSettled: (_data, _err, vars) => {

@@ -4,6 +4,7 @@ import { currentWorkMode, currentWorkScope } from './work-scope-service'
 import { topLevelCategoryLookup } from '../shared/project-categories'
 import { standaloneProjectIds, standaloneProjectKey } from '../shared/standalone-projects'
 import { isProEnabled } from '../shared/pro/settings'
+import { t } from '../shared/i18n'
 import { quickPromiseValue } from '../shared/pro/quick-promise'
 import { personLabelIds } from '../shared/pro/prefs'
 import { recordValue } from '../shared/pro/ledger'
@@ -266,6 +267,7 @@ export function registerIpcHandlers(): void {
   // is now, so fields main changes on its own (window bounds, popup positions, last
   // dialog directory...) are never reverted by a stale renderer snapshot.
   handleTrusted('save-config-patch', (_event, patch: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('Invalid config patch')
     // Which account the app is signed in to changes only through save-connection-config: it drops
     // the previous account's cached data and queued changes. A patch that slipped a connection key
@@ -291,6 +293,7 @@ export function registerIpcHandlers(): void {
   // Setup, OIDC/password login and disconnect: only the connection fields change, every
   // preference is kept (see applyConnectionFields).
   handleTrusted('save-connection-config', async (_event, connection: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!isConnectionFields(connection)) throw new Error('Invalid connection settings')
     // Another user of the same server: their data goes before the connection (and setup's Inbox
     // choice) is applied, so the choice is kept. Offline, the check runs when the user is learnt.
@@ -305,6 +308,7 @@ export function registerIpcHandlers(): void {
 
   // A recap copied with both a plain text and an HTML version (cross-app semantics 21.8).
   handleTrusted('clipboard:write-rich', async (_event, text: unknown, html: unknown) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (typeof text !== 'string' || text.length > 1_000_000) throw new Error('Invalid text')
     if (typeof html === 'string' && html.length <= 2_000_000) {
       await electronClipboard.write([new ElectronClipboardItem({ 'text/plain': text, 'text/html': html })])
@@ -317,10 +321,11 @@ export function registerIpcHandlers(): void {
   // formats to PNG first), put on the clipboard as a picture.
   handleTrusted('clipboard:write-image', async (_event, bytes: unknown) => {
     if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 || bytes.byteLength > 100 * 1024 * 1024) {
+      // i18n-ignore: argument check the app's own UI cannot trigger
       return { success: false, error: 'Invalid image' }
     }
     const image = nativeImage.createFromBuffer(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength))
-    if (image.isEmpty()) return { success: false, error: 'This image cannot be copied' }
+    if (image.isEmpty()) return { success: false, error: t('system.clipboard.imageCannotBeCopied') }
     // The clipboard takes a picture as PNG; a JPEG is decoded and encoded again here.
     const png = new Blob([new Uint8Array(image.toPNG())],{ type: 'image/png' })
     await electronClipboard.write([new ElectronClipboardItem({ 'image/png': png })])
@@ -374,7 +379,7 @@ export function registerIpcHandlers(): void {
     } catch (err: unknown) {
       return {
         success: false,
-        error: err instanceof Error ? err.message : 'Login failed',
+        error: err instanceof Error ? err.message : t('system.auth.loginFailed'),
         ...(err instanceof OidcTotpRequiredError ? { totpRequired: true } : {}),
         ...(err instanceof OidcPasskeyUnavailableError ? { passkeyUnavailable: true } : {}),
         ...(err instanceof BrowserSignInCancelledError ? { cancelled: true } : {}),
@@ -464,7 +469,7 @@ export function registerIpcHandlers(): void {
   // --- Quick Entry IPC ---
   handleTrusted('qe:save-task', async (_event, title: string, description: string | null, dueDate: string | null, projectId: number | null, priority?: number, repeatAfter?: number, repeatMode?: number, extras?: { labels?: unknown; images?: unknown; location?: unknown; pattern?: unknown; block?: { start_date: string; end_date: string } | null }) => {
     const config = loadConfig()
-    if (!config) return { success: false, error: 'Configuration not loaded' }
+    if (!config) return { success: false, error: t('system.sync.configNotLoaded') }
 
     // Standalone mode: store locally
     if (config.standalone_mode) {
@@ -587,7 +592,7 @@ export function registerIpcHandlers(): void {
   // --- Quick View IPC ---
   handleTrusted('qv:fetch-tasks', async () => {
     const config = loadConfig()
-    if (!config) return { success: false, error: 'Configuration not loaded' }
+    if (!config) return { success: false, error: t('system.sync.configNotLoaded') }
 
     // Standalone mode: read from local store
     if (config.standalone_mode) {
@@ -598,7 +603,7 @@ export function registerIpcHandlers(): void {
       return { success: true, tasks, standalone: true }
     }
 
-    if (!config.viewer_filter) return { success: false, error: 'No filter configuration' }
+    if (!config.viewer_filter) return { success: false, error: t('system.quickView.noFilter') }
 
     // Remembered for 30 s: a refresh no longer reads every page of the project list (D-IPC-6).
     const activeProjectIds = await activeProjects.get(config.vikunja_url)
@@ -642,7 +647,7 @@ export function registerIpcHandlers(): void {
         // and selectQuickViewTasks sorts them, like the main window does.
         result = await fetchTasks({ ...filterParams, sort_by: 'updated', order_by: 'desc' })
       } else {
-        return { success: false, error: 'Position sort requires specific projects' }
+        return { success: false, error: t('system.quickView.positionNeedsProjects') }
       }
     } else {
       result = await fetchTasks(filterParams)
@@ -705,7 +710,7 @@ export function registerIpcHandlers(): void {
     const config = loadConfig()
     if (config?.standalone_mode) {
       const task = markStandaloneTaskDone(String(rawTaskId))
-      return task ? { success: true, task } : { success: false, error: 'Task not found' }
+      return task ? { success: true, task } : { success: false, error: t('system.tasks.notFound') }
     }
     return quickViewComplete(quickActionDeps(), rawTaskId, taskData)
   })
@@ -714,7 +719,7 @@ export function registerIpcHandlers(): void {
     const config = loadConfig()
     if (config?.standalone_mode) {
       const task = markStandaloneTaskUndone(String(rawTaskId))
-      return task ? { success: true, task } : { success: false, error: 'Task not found' }
+      return task ? { success: true, task } : { success: false, error: t('system.tasks.notFound') }
     }
     return quickViewReopen(quickActionDeps(), rawTaskId, taskData)
   })
@@ -726,7 +731,7 @@ export function registerIpcHandlers(): void {
     const config = loadConfig()
     if (config?.standalone_mode) {
       const task = scheduleStandaloneTaskToday(String(rawTaskId))
-      return task ? { success: true, task } : { success: false, error: 'Task not found' }
+      return task ? { success: true, task } : { success: false, error: t('system.tasks.notFound') }
     }
     return quickViewPatch(quickActionDeps(), rawTaskId, { due_date: dueDate }, taskData)
   })
@@ -735,7 +740,7 @@ export function registerIpcHandlers(): void {
     const config = loadConfig()
     if (config?.standalone_mode) {
       const task = removeStandaloneTaskDueDate(String(rawTaskId))
-      return task ? { success: true, task } : { success: false, error: 'Task not found' }
+      return task ? { success: true, task } : { success: false, error: t('system.tasks.notFound') }
     }
     // Clearing the date also removes a block on its day (contract section 16.3).
     return quickViewPatch(quickActionDeps(), rawTaskId, withDueChangeRules(taskData, { due_date: null }, new Date()), taskData)
@@ -745,7 +750,7 @@ export function registerIpcHandlers(): void {
     const config = loadConfig()
     if (config?.standalone_mode) {
       const task = updateStandaloneTask(String(rawTaskId), patch)
-      return task ? { success: true, task } : { success: false, error: 'Task not found' }
+      return task ? { success: true, task } : { success: false, error: t('system.tasks.notFound') }
     }
     // A notes edit carries the description the row was loaded with (description format, "Notes
     // changed in two places").
@@ -864,6 +869,7 @@ export function registerIpcHandlers(): void {
   // --- Attachments IPC ---
   handleTrusted('open-task-attachment', async (_event, taskId: number, attachmentId: number, fileName: string) => {
     if (!Number.isSafeInteger(taskId) || !Number.isSafeInteger(attachmentId)) {
+      // i18n-ignore: argument check the app's own UI cannot trigger
       return { success: false, error: 'Invalid attachment' }
     }
     const result = await downloadTaskAttachment(taskId, attachmentId)
@@ -876,6 +882,7 @@ export function registerIpcHandlers(): void {
       // Defense-in-depth: verify resolved path is inside tempDir
       const resolved = path.resolve(filePath)
       if (!resolved.startsWith(path.resolve(tempDir) + path.sep)) {
+        // i18n-ignore: argument check the app's own UI cannot trigger
         return { success: false, error: 'Invalid attachment filename' }
       }
       fs.writeFileSync(filePath, result.data, { mode: 0o600 })
@@ -893,13 +900,14 @@ export function registerIpcHandlers(): void {
       if (openError) return { success: false, error: openError }
       return { success: true, data: undefined }
     } catch (err: unknown) {
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to open file' }
+      return { success: false, error: err instanceof Error ? err.message : t('system.files.openFailed') }
     }
   })
 
   // "Save": the user picks where (starting in Downloads), then the file is downloaded there.
   handleTrusted('save-task-attachment', async (_event, taskId: number, attachmentId: number, fileName: string) => {
     if (!Number.isSafeInteger(taskId) || !Number.isSafeInteger(attachmentId)) {
+      // i18n-ignore: argument check the app's own UI cannot trigger
       return { success: false, error: 'Invalid attachment' }
     }
     const win = getMainWindow()
@@ -937,7 +945,7 @@ export function registerIpcHandlers(): void {
       }
     }
     if (count === 0 && queued.length === 0) {
-      return { success: false, error: lastError || 'Upload failed' }
+      return { success: false, error: lastError || t('system.http.uploadFailed') }
     }
     if (count > 0) notifyViewerSync()
     return { success: true, data: { count, attachments, queued, ...(lastError ? { error: lastError } : {}) } }
@@ -951,9 +959,10 @@ export function registerIpcHandlers(): void {
   })
 
   handleTrusted('upload-picked-attachment', async (_event, taskId: number, token: string) => {
+    // i18n-ignore: argument check the app's own UI cannot trigger
     if (!Number.isSafeInteger(taskId)) return { success: false, error: 'Invalid task' }
     const filePath = pickedFiles.take(token)
-    if (!filePath) return { success: false, error: 'The picked file is no longer available. Pick it again.' }
+    if (!filePath) return { success: false, error: t('system.files.pickedFileGone') }
     const sent = await uploadAttachmentFile(taskId, filePath)
     if (sent.kind === 'failed') return { success: false, error: sent.error }
     if (sent.kind === 'queued') return { success: true, data: { attachments: [], queued: sent.name } }
@@ -978,15 +987,15 @@ export function registerIpcHandlers(): void {
 
   handleTrusted('test-obsidian-connection', async () => {
     const config = loadConfig()
-    if (!config?.obsidian_api_key) return { success: false, error: 'No API key configured' }
+    if (!config?.obsidian_api_key) return { success: false, error: t('system.obsidian.noApiKey') }
     try {
       const result = await testObsidianConnection(config.obsidian_api_key, config.obsidian_port || 27124)
       if (result.reachable) {
         return { success: true, data: result.noteName ? { noteName: result.noteName } : null }
       }
-      return { success: false, error: 'Cannot reach Obsidian. Is the Local REST API plugin enabled?' }
+      return { success: false, error: t('system.obsidian.unreachable') }
     } catch {
-      return { success: false, error: 'Cannot reach Obsidian. Is the Local REST API plugin enabled?' }
+      return { success: false, error: t('system.obsidian.unreachable') }
     }
   })
 
