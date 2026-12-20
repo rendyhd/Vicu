@@ -33,7 +33,7 @@ const LEAVE = [
 const ARTICLES = ['', 'the ', 'my ']
 const SEPARATORS = ' ,;:-'
 const END_PUNCTUATION = '.!?'
-const WORD_PART = /[\p{L}\p{Nd}']/u
+const WORD_PART = /[\p{L}\p{M}\p{Nd}']/u
 const WHITESPACE = /\s/
 
 /** Lowercased one character at a time (so positions stay put), with straight apostrophes. */

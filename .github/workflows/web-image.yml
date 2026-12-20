@@ -165,6 +165,7 @@ jobs:
       - name: Delete orphaned image versions
         if: steps.version.outputs.publish == 'true'
         continue-on-error: true
+        timeout-minutes: 5
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/ghcr-cleanup.mjs --owner "${{ github.repository_owner }}" --package vicu-web

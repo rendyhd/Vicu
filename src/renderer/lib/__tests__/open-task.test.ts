@@ -139,6 +139,22 @@ describe('openTaskInApp (F5): Quick find, a clicked reminder or Quick View "open
     expect(useSelectionStore.getState().openRequest?.id).toBe(43)
     expect([...useSelectionStore.getState().revealedTaskIds]).toEqual([43])
   })
+
+  it('records targetPathname and does nothing when isActive returns false after fetch', async () => {
+    await openTaskInApp(deps(), 42)
+    expect(useSelectionStore.getState().openRequest?.targetPathname).toBe('/project/9')
+
+    resetSelection()
+    navigate.mockClear()
+    let active = true
+    fetchTask.mockImplementation(async () => {
+      active = false
+      return { success: true as const, data: task({ id: 99, project_id: 5 }) }
+    })
+    await openTaskInApp({ ...deps(), isActive: () => active }, 99)
+    expect(navigate).not.toHaveBeenCalled()
+    expect(useSelectionStore.getState().openRequest).toBeNull()
+  })
 })
 
 describe('selection store: a row on screen takes the request (F5, rendyhd/Vicu#80)', () => {

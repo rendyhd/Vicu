@@ -353,6 +353,18 @@ function setPendingPatterns(values: Record<string, unknown>): SyncedPrefsSnapsho
   return snapshotOf(config)
 }
 
+/** Drops pending patterns whose offline-created task was deleted or discarded before syncing. */
+export function prunePendingPatterns(liveTempIds: ReadonlySet<number>): void {
+  const config = loadConfig()
+  const pending = config?.synced_prefs_sync?.pending_patterns
+  if (!pending) return
+  const staleKeys = Object.keys(pending).filter((key) => !liveTempIds.has(Number(key)))
+  if (staleKeys.length === 0) return
+  const removals: Record<string, null> = {}
+  for (const key of staleKeys) removals[repeatPatternKey(Number(key))] = null
+  setPendingPatterns(removals)
+}
+
 /** A task made offline reached the server: its pattern becomes a synced entry under the real id. */
 export function adoptPendingPattern(tempId: number, realId: number): void {
   const config = loadConfig()

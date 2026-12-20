@@ -40,9 +40,9 @@ export interface WriteQueue {
    * `releaseHeld`; `dropHeld` takes it out again once the server answered. Null when this queue keeps
    * nothing (the web version).
    */
-  holdDelete(taskId: number, meta?: Meta): { id: string; saved: Promise<void> } | null
-  releaseHeld(ids: readonly string[]): void
-  dropHeld(ids: readonly string[]): Promise<void>
+  holdDelete(taskId: number, meta?: Meta): { id: string; hadPending: boolean; saved: Promise<void> } | null
+  releaseHeld(ids: readonly string[]): Promise<void> | void
+  dropHeld(ids: readonly string[], deletedTaskIds?: readonly number[]): Promise<void>
   enqueueAddLabel(ref: number | string, label: OfflineLabelRef, meta?: Meta): Promise<OfflineEnqueueResult>
   enqueueRemoveLabel(ref: number | string, labelId: number, meta?: Meta): Promise<OfflineEnqueueResult>
   enqueueAddRelation(ref: number | string, otherRef: number | string, kind: string, meta?: Meta): Promise<OfflineEnqueueResult>

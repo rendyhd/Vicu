@@ -484,6 +484,11 @@ export interface TaskDeletesOutcome {
  * then all at once: the rest is not tried one by one, each with its own timeout (Vicu-Mobile#140).
  * A refusal stops there and nothing that was not sent yet stays behind.
  */
+interface HeldDelete {
+  id: string
+  hadPending: boolean
+}
+
 export async function deleteTasks(
   deps: TaskWriteDeps,
   api: { deleteTask(id: number): Promise<ApiResult<unknown>> },
@@ -491,24 +496,35 @@ export async function deleteTasks(
   options: Pick<TaskWriteOptions, 'queue'> = {}
 ): Promise<TaskDeletesOutcome> {
   const { queue } = deps
-  const held = options.queue === true ? await holdDeletes(queue, targets) : new Map<number, string>()
+  const held = options.queue === true ? await holdDeletes(queue, targets) : new Map<number, HeldDelete>()
   const deleted: number[] = []
+  const deferredHeld: string[] = []
+  const deferredUnheld: Array<{ id: number; title?: string }> = []
   let outcome: TaskWriteOutcome = { kind: 'sent', result: { success: true, data: null } }
-  const drop = (ids: string[]): Promise<void> =>
-    queue.dropHeld(ids).catch((err) => console.warn('[offline-queue] could not save:', err instanceof Error ? err.message : err))
+  const drop = (ids: string[], deletedTaskIds?: number[]): Promise<void> =>
+    queue.dropHeld(ids, deletedTaskIds).catch((err) => console.warn('[offline-queue] could not save:', err instanceof Error ? err.message : err))
 
-  for (const target of targets) {
-    const holdId = held.get(target.id)
-    if (holdId === undefined) {
-      // Nothing held: changes of this task wait already (the delete joins them), or this caller or
-      // queue keeps nothing.
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i]
+    const entry = held.get(target.id)
+    if (entry === undefined) {
+      if (options.queue === true && (target.id < 0 || queue.hasPendingFor(target.id))) {
+        // Offline-created task or unheld target with pending changes: wait until live deletes aren't refused.
+        deferredUnheld.push(target)
+        continue
+      }
       const one = await writeTask(deps, taskWrites.delete(queue, api, target.id, target.title), options)
       if (one.kind === 'refused') {
-        await drop([...held.values()])
+        await drop([...held.values()].map((h) => h.id))
         return { outcome: one, deleted }
       }
       if (one.kind === 'sent') deleted.push(target.id)
       else outcome = one
+      continue
+    }
+    if (entry.hadPending) {
+      // Already had pending changes: keep its held delete staged until we know no live target is refused.
+      deferredHeld.push(entry.id)
       continue
     }
     const result = await runInOrder(queue, target.id, async (): Promise<ApiResult<unknown>> => {
@@ -521,45 +537,70 @@ export async function deleteTasks(
     if (result.success || (result.statusCode === 404 && !result.notApiResponse)) {
       // A 404: another device deleted it already, which is what was asked for (as in the replay).
       held.delete(target.id)
-      await drop([holdId])
+      await drop([entry.id], [target.id])
       deleted.push(target.id)
       continue
     }
     if (!isQueueableFailure(result, 'change')) {
-      await drop([...held.values()])
+      await drop([...held.values()].map((h) => h.id))
       return { outcome: { kind: 'refused', result }, deleted }
     }
-    queue.releaseHeld([...held.values()])
+    const releasedTaskIds = new Set(held.keys())
+    try {
+      await queue.releaseHeld([...held.values()].map((h) => h.id))
+    } catch (err) {
+      console.warn('[offline-queue] could not save:', err instanceof Error ? err.message : err)
+    }
     held.clear()
     outcome = { kind: 'queued', reason: 'unreachable' }
-    // Everything held waits in the queue now; a task that had changes waiting joins them (a delete
-    // that is queued already stays as it is).
+    // Everything held waits in the queue now; any remaining unheld targets (e.g. offline temp tasks)
+    // join in order.
     try {
-      for (const rest of targets.slice(targets.indexOf(target) + 1)) await queue.enqueueDelete(rest.id, titleMeta(rest.title))
+      for (const rest of [...deferredUnheld, ...targets.slice(i + 1)]) {
+        if (!releasedTaskIds.has(rest.id)) await queue.enqueueDelete(rest.id, titleMeta(rest.title))
+      }
     } catch (err) {
       return { outcome: { kind: 'refused', result: saveFailed(err) }, deleted }
     }
     return { outcome, deleted }
   }
 
-  if (deleted.length > 0 && queue.counts().pending > 0) deps.requestReplay?.()
+  if (deferredHeld.length > 0) {
+    try {
+      await queue.releaseHeld(deferredHeld)
+    } catch (err) {
+      return { outcome: { kind: 'refused', result: saveFailed(err) }, deleted }
+    }
+    outcome = { kind: 'queued', reason: 'behind-queue' }
+  }
+  for (const target of deferredUnheld) {
+    try {
+      await queue.enqueueDelete(target.id, titleMeta(target.title))
+      if (outcome.kind === 'sent') outcome = { kind: 'queued', reason: 'behind-queue' }
+    } catch (err) {
+      return { outcome: { kind: 'refused', result: saveFailed(err) }, deleted }
+    }
+  }
+  if ((deleted.length > 0 || deferredHeld.length > 0 || deferredUnheld.length > 0) && queue.counts().pending > 0) {
+    deps.requestReplay?.()
+  }
   return { outcome, deleted }
 }
 
 /** Put the deletes in the queue file before anything is sent; none when they cannot be saved. */
-async function holdDeletes(queue: WriteQueue, targets: ReadonlyArray<{ id: number; title?: string }>): Promise<Map<number, string>> {
-  const held = new Map<number, string>()
+async function holdDeletes(queue: WriteQueue, targets: ReadonlyArray<{ id: number; title?: string }>): Promise<Map<number, HeldDelete>> {
+  const held = new Map<number, HeldDelete>()
   const saves: Promise<void>[] = []
   for (const target of targets) {
     const hold = queue.holdDelete(target.id, titleMeta(target.title))
     if (!hold) continue
-    held.set(target.id, hold.id)
+    held.set(target.id, { id: hold.id, hadPending: hold.hadPending })
     saves.push(hold.saved)
   }
   const results = await Promise.allSettled(saves)
   if (results.every((r) => r.status === 'fulfilled')) return held
   // The disk is full, say: the deletes go out without the safety net, as any other change does.
-  await queue.dropHeld([...held.values()]).catch(() => {})
+  await queue.dropHeld([...held.values()].map((h) => h.id)).catch(() => {})
   return new Map()
 }
 

@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Ban, Check, ChevronLeft, ChevronRight, Minus, Plus, SlidersHorizontal } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -150,6 +150,19 @@ export function RecurrencePickerPopover({
   const [draft, setDraft] = useState<RecurrenceDraft>(() =>
     draftFromRecurrence(repeatAfter, repeatMode, currentRule, undefined, pattern, dueDate),
   )
+  const [intervalText, setIntervalText] = useState(() => String(draft.interval))
+  const [countText, setCountText] = useState(() => String(draft.count))
+  const customBackRef = useRef<HTMLButtonElement>(null)
+  const customButtonRef = useRef<HTMLButtonElement>(null)
+  const prevViewRef = useRef<'quick' | 'custom'>(view)
+
+  useEffect(() => {
+    if (prevViewRef.current === view) return
+    prevViewRef.current = view
+    if (view === 'custom') customBackRef.current?.focus()
+    else customButtonRef.current?.focus()
+  }, [view])
+
   const firstWeekday = FIRST_WEEKDAY[useWeekStart()]
   const weekdays = [0, 1, 2, 3, 4, 5, 6].map((n) => (firstWeekday + n) % 7)
 
@@ -157,12 +170,18 @@ export function RecurrencePickerPopover({
   const chipLabel = formatRecurrenceChipLabel(repeatAfter, repeatMode, currentRule, proAvailable, t, locale, undefined, pattern)
 
   const openCustom = () => {
-    setDraft(draftFromRecurrence(repeatAfter, repeatMode, currentRule, undefined, pattern, dueDate))
+    const nextDraft = draftFromRecurrence(repeatAfter, repeatMode, currentRule, undefined, pattern, dueDate)
+    setDraft(nextDraft)
+    setIntervalText(String(nextDraft.interval))
+    setCountText(String(nextDraft.count))
     setView('custom')
   }
 
   const applyPreset = (preset: QuickPreset) => {
     onRecurrenceChange(presetChange(preset, dueDate, pattern))
+    if (proAvailable && currentRule) {
+      void prefs.setRepeatRule(taskId, null)
+    }
     onClose()
   }
 
@@ -188,17 +207,19 @@ export function RecurrencePickerPopover({
   }
 
   const stepInterval = (delta: number) => {
-    setDraft((prev) => ({
-      ...prev,
-      interval: Math.max(1, Math.min(maxDraftInterval(prev), Math.min(maxDraftInterval(prev), Math.round(prev.interval)) + delta)),
-    }))
+    setDraft((prev) => {
+      const next = Math.max(1, Math.min(maxDraftInterval(prev), Math.min(maxDraftInterval(prev), Math.round(prev.interval)) + delta))
+      setIntervalText(String(next))
+      return { ...prev, interval: next }
+    })
   }
 
   const stepCount = (delta: number) => {
-    setDraft((prev) => ({
-      ...prev,
-      count: Math.max(1, Math.min(999, Math.round(prev.count) + delta)),
-    }))
+    setDraft((prev) => {
+      const next = Math.max(1, Math.min(999, Math.round(prev.count) + delta))
+      setCountText(String(next))
+      return { ...prev, count: next }
+    })
   }
 
   const toggleDay = (day: number) => {
@@ -216,8 +237,7 @@ export function RecurrencePickerPopover({
   const dayText = (day: LocalDate) => {
     const [year, month, date] = day.split('-').map(Number)
     const at = new Date(year, month - 1, date)
-    // The next dates are months apart at most, so only a yearly repeat needs the year.
-    return formatWeekdayDate(at, draft.unit === 'years' ? new Date() : at, dateFormat)
+    return formatWeekdayDate(at, new Date(), dateFormat)
   }
   const workingWeek = isWorkingWeek(draft.days)
 
@@ -248,14 +268,15 @@ export function RecurrencePickerPopover({
           </div>
 
           <div role="listbox" aria-label={t('task.recurrence.title')} className="flex flex-col gap-0.5 py-1">
-            {QUICK_PRESETS.map((key) => {
+            {QUICK_PRESETS.map((key, index) => {
               const selected = activePreset === key
+              const isTabStop = selected || (activePreset !== 'custom' && !(QUICK_PRESETS as readonly string[]).includes(activePreset) && index === 0) || (activePreset === 'custom' && index === 0)
               return (
                 <button
                   key={key}
                   type="button"
                   role="option"
-                  tabIndex={-1}
+                  tabIndex={isTabStop ? 0 : -1}
                   aria-selected={selected}
                   onClick={() => applyPreset(key)}
                   className={cn(
@@ -287,6 +308,7 @@ export function RecurrencePickerPopover({
           <div className="my-1 border-t border-border" />
 
           <button
+            ref={customButtonRef}
             type="button"
             onClick={openCustom}
             className={cn(
@@ -350,6 +372,7 @@ export function RecurrencePickerPopover({
           {/* Header */}
           <div className="flex items-center justify-between">
             <button
+              ref={customBackRef}
               type="button"
               onClick={() => setView('quick')}
               className="-ml-1.5 inline-flex items-center gap-1 rounded-control px-1.5 py-1 text-meta text-text-secondary transition-colors duration-fade-fast hover:bg-bg-hover hover:text-text"
@@ -402,10 +425,22 @@ export function RecurrencePickerPopover({
                   aria-label={t('task.recurrence.intervalCount')}
                   min={1}
                   max={maxDraftInterval(draft)}
-                  value={effInterval}
+                  value={intervalText}
                   onChange={(e) => {
-                    const parsed = Number(e.target.value)
-                    if (!Number.isNaN(parsed)) updateDraft({ interval: Math.max(1, Math.min(maxDraftInterval(draft), Math.round(parsed))) })
+                    const raw = e.target.value
+                    setIntervalText(raw)
+                    if (raw.trim() === '') return
+                    const parsed = Number(raw)
+                    if (Number.isFinite(parsed) && parsed >= 1) {
+                      updateDraft({ interval: Math.max(1, Math.min(maxDraftInterval(draft), Math.round(parsed))) })
+                    }
+                  }}
+                  onBlur={() => {
+                    const max = maxDraftInterval(draft)
+                    const parsed = Number(intervalText)
+                    const clamped = Number.isFinite(parsed) && parsed >= 1 ? Math.min(max, Math.round(parsed)) : 1
+                    updateDraft({ interval: clamped })
+                    setIntervalText(String(clamped))
                   }}
                   className="w-8 bg-transparent py-1 text-center text-meta text-text outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
@@ -701,10 +736,21 @@ export function RecurrencePickerPopover({
                       aria-label={t('pro.repeat.timesLeft')}
                       min={1}
                       max={999}
-                      value={draft.count}
+                      value={countText}
                       onChange={(e) => {
-                        const parsed = Number(e.target.value)
-                        if (!Number.isNaN(parsed)) updateDraft({ count: Math.max(1, Math.min(999, Math.floor(parsed))) })
+                        const raw = e.target.value
+                        setCountText(raw)
+                        if (raw.trim() === '') return
+                        const parsed = Number(raw)
+                        if (Number.isFinite(parsed) && parsed >= 1) {
+                          updateDraft({ count: Math.max(1, Math.min(999, Math.floor(parsed))) })
+                        }
+                      }}
+                      onBlur={() => {
+                        const parsed = Number(countText)
+                        const clamped = Number.isFinite(parsed) && parsed >= 1 ? Math.min(999, Math.floor(parsed)) : 1
+                        updateDraft({ count: clamped })
+                        setCountText(String(clamped))
                       }}
                       className="w-10 bg-transparent py-1 text-center text-meta text-text outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />

@@ -33,6 +33,7 @@ export function TaskLinkView() {
           toast.error(message)
           void navigate({ to: '/inbox', replace: true })
         },
+        isActive: () => active,
       },
       id,
     )

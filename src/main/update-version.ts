@@ -17,6 +17,19 @@ export function failedUpdateStatus(currentVersion: string, previous: UpdateStatu
   return { ...known, failed: true, checkedAt: now }
 }
 
+function safeReleaseUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  try {
+    const parsed = new URL(raw)
+    if (parsed.protocol === 'https:' && parsed.hostname === 'github.com' && parsed.pathname.toLowerCase().startsWith('/rendyhd/vicu/')) {
+      return raw
+    }
+  } catch {
+    // Reject malformed URLs.
+  }
+  return ''
+}
+
 /** The status from GitHub's answer for the latest release, or null when the answer is not one. */
 export function updateStatusFromRelease(currentVersion: string, data: unknown, now: number): UpdateStatus | null {
   if (!data || typeof data !== 'object') return null
@@ -27,7 +40,7 @@ export function updateStatusFromRelease(currentVersion: string, data: unknown, n
     available: isNewerVersion(currentVersion, latestVersion),
     currentVersion,
     latestVersion,
-    releaseUrl: typeof release.html_url === 'string' ? release.html_url : '',
+    releaseUrl: safeReleaseUrl(release.html_url),
     releaseNotes: typeof release.body === 'string' ? release.body : '',
     publishedAt: typeof release.published_at === 'string' ? release.published_at : '',
     failed: false,

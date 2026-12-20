@@ -54,16 +54,20 @@ export function useGatheredOrder(rows: readonly Task[], sort: readonly CustomLis
   }, [rows, projectIds, listed, qc])
 
   const positions = useMemo(() => {
-    const map = new Map<number, number>()
-    for (const list of listed) {
-      for (const task of list?.left ?? []) map.set(task.id, task.position)
-      for (const task of list?.tasks ?? []) map.set(task.id, task.position)
+    const byProject = new Map<number, Map<number, number>>()
+    for (let i = 0; i < projectIds.length; i++) {
+      const list = listed[i]
+      if (!list) continue
+      const map = new Map<number, number>()
+      for (const task of list.left ?? []) map.set(task.id, task.position)
+      for (const task of list.tasks ?? []) map.set(task.id, task.position)
+      byProject.set(projectIds[i], map)
     }
-    return map
-  }, [listed])
+    return byProject
+  }, [projectIds, listed])
 
   const sorted = useCallback(
-    (tasks: readonly Task[]) => sortGathered(tasks, order, (task) => positions.get(task.id)),
+    (tasks: readonly Task[]) => sortGathered(tasks, order, (task) => positions.get(task.project_id)?.get(task.id)),
     [order, positions],
   )
   return useMemo(() => ({ order, sort: sorted }), [order, sorted])

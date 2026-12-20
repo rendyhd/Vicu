@@ -26,6 +26,7 @@ let routineRefreshTimerId: ReturnType<typeof setTimeout> | null = null
 
 const routineReminderTimers = new Map<string, ReturnType<typeof setTimeout>>()
 let routineRefreshGeneration = 0
+let routineTimerEpoch = 0
 
 // Task reminders: one refresh from the server every 15 minutes (and on focus, resume and after a
 // task changes), one timer per reminder, a re-check when each fires. See ./task-reminders.ts.
@@ -117,9 +118,10 @@ export async function refreshRoutineReminders(): Promise<void> {
         const status = payload.occurrences[key]?.status ?? 'PENDING'
         if (status !== 'PENDING') continue
         const base = localDateAtMinutes(candidate, slot.reminderMinutes).getTime()
-        scheduleRoutineTimer(`${key}:primary`, base, now, payload, false, currentConfig, { taskId, occurrenceKey: key })
+        const epoch = routineTimerEpoch
+        scheduleRoutineTimer(`${key}:primary`, base, now, payload, false, currentConfig, { taskId, occurrenceKey: key }, epoch)
         if (slot.followUpMinutes > 0) {
-          scheduleRoutineTimer(`${key}:followup`, base + slot.followUpMinutes * 60_000, now, payload, true, currentConfig, { taskId, occurrenceKey: key })
+          scheduleRoutineTimer(`${key}:followup`, base + slot.followUpMinutes * 60_000, now, payload, true, currentConfig, { taskId, occurrenceKey: key }, epoch)
         }
       }
     }
@@ -242,6 +244,7 @@ function scheduleRoutineRefresh(): void {
 }
 
 function clearRoutineReminderTimers(): void {
+  routineTimerEpoch++
   for (const timerId of routineReminderTimers.values()) clearTimeout(timerId)
   routineReminderTimers.clear()
 }
@@ -260,12 +263,13 @@ function scheduleRoutineTimer(
   followUp: boolean,
   config: AppConfig,
   target: RoutineTimerTarget,
+  epoch: number,
 ): void {
   const delay = triggerAt - now
   if (delay <= 0 || delay > 2_147_483_647 || routineReminderTimers.has(key)) return
   const timerId = setTimeout(() => {
     routineReminderTimers.delete(key)
-    void fireRoutineReminder(payload, followUp, config, target)
+    void fireRoutineReminder(payload, followUp, config, target, epoch)
   }, delay)
   routineReminderTimers.set(key, timerId)
 }
@@ -289,9 +293,11 @@ async function fireRoutineReminder(
   followUp: boolean,
   configSnapshot: AppConfig,
   target: RoutineTimerTarget,
+  epoch: number,
 ): Promise<void> {
   if (isSharedRoutine(payload)) {
     const fresh = await freshSharedRoutine(target)
+    if (epoch !== routineTimerEpoch) return
     if (fresh) {
       if (fresh.payload.definition.archived || !occurrenceStillOpen(fresh.payload, target.occurrenceKey)) return
       const context: RoutineReminderContext = {
@@ -299,11 +305,12 @@ async function fireRoutineReminder(
         prefs: getSyncedPrefs().values,
         permissionOf: () => null,
       }
+      if (epoch !== routineTimerEpoch) return
       if (!routineRemindsHere(fresh.task, fresh.payload, context)) return
     }
   }
   const config = loadConfig() || configSnapshot
-  if (!config.notifications_enabled || !isRoutinesEnabled(config)) return
+  if (epoch !== routineTimerEpoch || config.standalone_mode || !config.notifications_enabled || !isRoutinesEnabled(config)) return
   const definition = payload.definition
   showNotification({
     title: followUp ? t('system.notifications.routineFollowUpTitle', { name: definition.name }) : definition.name,

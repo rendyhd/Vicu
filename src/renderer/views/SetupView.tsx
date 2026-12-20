@@ -248,7 +248,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
 
   const handleUrlContinue = async () => {
     const effectiveUrl = url.trim() || DEFAULT_URL
-    if (!url.trim()) setUrl(effectiveUrl)
+    if (effectiveUrl !== url) setUrl(effectiveUrl)
     await discoverServer(effectiveUrl)
   }
 
@@ -507,7 +507,7 @@ export function SetupView({ onComplete }: SetupViewProps) {
                   </p>
                   <Button
                     variant="secondary"
-                    onClick={() => void discoverServer(ownServer ? window.location.origin : url)}
+                    onClick={() => void discoverServer(ownServer ? window.location.origin : (url.trim() || DEFAULT_URL))}
                     disabled={discovering}
                     className="w-full"
                   >

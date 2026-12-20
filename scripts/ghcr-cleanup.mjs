@@ -17,6 +17,7 @@ import { pathToFileURL } from 'node:url'
 
 /** Versions this young are never deleted: a publish running at the same time pushes its parts before its index. */
 export const MIN_AGE_MS = 60 * 60 * 1000
+const FETCH_TIMEOUT_MS = 30_000
 
 const INDEX_TYPES = [
   'application/vnd.oci.image.index.v1+json',
@@ -38,8 +39,9 @@ export function orphanVersions(versions, referenced, now = Date.now(), minAgeMs 
   return versions.filter((v) => {
     if (tagsOf(v).length > 0) return false
     if (referenced.has(v.name)) return false
-    const created = Date.parse(v.created_at)
-    return Number.isFinite(created) && now - created >= minAgeMs
+    const updated = Date.parse(v.updated_at)
+    const timestamp = Number.isFinite(updated) ? updated : Date.parse(v.created_at)
+    return Number.isFinite(timestamp) && now - timestamp >= minAgeMs
   })
 }
 
@@ -50,7 +52,10 @@ export function childDigests(manifest) {
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`)
-  return i >= 0 ? process.argv[i + 1] : fallback
+  if (i < 0) return fallback
+  const value = process.argv[i + 1]
+  if (!value || value.startsWith('--')) throw new Error(`Missing value for --${name}`)
+  return value
 }
 
 function githubToken() {
@@ -62,6 +67,7 @@ function githubToken() {
 async function github(token, method, path) {
   const res = await fetch(`https://api.github.com/${path}`, {
     method,
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
   })
   if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`)
@@ -81,13 +87,18 @@ async function registryToken(owner, pkg, token) {
   // The registry hands out a pull token for the repository; the GitHub token signs it in, so a
   // private package works too.
   const basic = Buffer.from(`token:${token}`).toString('base64')
-  const res = await fetch(`https://ghcr.io/token?scope=repository:${owner}/${pkg}:pull`, { headers: { Authorization: `Basic ${basic}` } })
+  const scope = encodeURIComponent(`repository:${owner}/${pkg}:pull`)
+  const res = await fetch(`https://ghcr.io/token?scope=${scope}`, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: { Authorization: `Basic ${basic}` },
+  })
   if (!res.ok) throw new Error(`ghcr.io token: ${res.status}`)
   return (await res.json()).token
 }
 
 async function manifest(owner, pkg, digest, pullToken) {
-  const res = await fetch(`https://ghcr.io/v2/${owner}/${pkg}/manifests/${digest}`, {
+  const res = await fetch(`https://ghcr.io/v2/${encodeURIComponent(owner)}/${encodeURIComponent(pkg)}/manifests/${encodeURIComponent(digest)}`, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: { Authorization: `Bearer ${pullToken}`, Accept: INDEX_TYPES },
   })
   if (!res.ok) throw new Error(`manifest ${digest}: ${res.status}`)
@@ -100,8 +111,10 @@ async function main() {
   const dryRun = process.argv.includes('--dry-run')
   const token = githubToken()
 
-  const account = await github(token, 'GET', `users/${owner}`)
-  const base = account.type === 'Organization' ? `orgs/${owner}/packages/container/${pkg}` : `users/${owner}/packages/container/${pkg}`
+  const encodedOwner = encodeURIComponent(owner)
+  const encodedPkg = encodeURIComponent(pkg)
+  const account = await github(token, 'GET', `users/${encodedOwner}`)
+  const base = account.type === 'Organization' ? `orgs/${encodedOwner}/packages/container/${encodedPkg}` : `users/${encodedOwner}/packages/container/${encodedPkg}`
   const versions = await allVersions(token, base)
   const tagged = versions.filter((v) => tagsOf(v).length > 0)
   if (tagged.length === 0) throw new Error('No tagged version: refusing to delete anything.')

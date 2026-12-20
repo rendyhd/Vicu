@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
@@ -30,6 +30,13 @@ export function OpenRequestWatcher() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   // The view the request was answered in: leaving it ends what the request kept listed.
   const answeredIn = useRef<string | null>(null)
+
+  // Keep the live pathname in the selection store before child effects run so a departing route's
+  // TaskRow never consumes an openRequest targeting another route.
+  useLayoutEffect(() => {
+    useSelectionStore.getState().setCurrentPathname(pathname)
+    return () => useSelectionStore.getState().setCurrentPathname(null)
+  }, [pathname])
 
   useEffect(() => {
     if (request) {

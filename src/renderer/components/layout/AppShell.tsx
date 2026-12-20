@@ -93,7 +93,7 @@ import { refreshTasks } from '@/lib/task-refresh'
 import { reloadCompletionSound, setCompletionSoundEnabled } from '@/lib/completion-sound'
 import { useTodayOverdueCount } from '@/hooks/use-today-overdue-count'
 import { renderBadgeDataUrl } from '@/lib/render-badge-icon'
-import { anchorsFor, insertPosition as slotPosition, planMove, planSiblingMove } from '@/lib/reorder-positions'
+import { anchorsFor, planInsert, planMove, planSiblingMove } from '@/lib/reorder-positions'
 import { canTradePlaces, type TaskOrderKey } from '../../../shared/task-order'
 import { canTradeInGathered } from '../../../shared/gathered-order'
 import { usePrintStore } from '@/stores/print-store'
@@ -680,8 +680,8 @@ export function AppShell() {
             if (target && canTradePlaces(destOrder, task, target)) {
               const pointerY = (event.activatorEvent as PointerEvent).clientY + event.delta.y
               const after = pointerY > over.rect.top + over.rect.height / 2
-              const position = slotPosition(others, targetIndex + (after ? 1 : 0), anchorsFor(destOrder, task)).position
-              reorderTask.mutate({ taskId: task.id, viewId: destViewId, position })
+              const plan = planInsert(others, targetIndex + (after ? 1 : 0), anchorsFor(destOrder, task))
+              reorderTask.mutate({ taskId: task.id, viewId: destViewId, position: plan.position, renumbered: plan.renumbered })
             }
           } else if (destViewId && destProjectId && destProjectId !== task.project_id) {
             // Cross-section — move task to destination project + position.
@@ -690,20 +690,20 @@ export function AppShell() {
             // render. deferInvalidation tells useUpdateTask to skip refetching
             // view-tasks/section-tasks; the trailing reorderTask owns that.
             const targetIndex = destTasks.findIndex((t) => t.id === targetTaskId)
-            const insertPosition = slotPosition(destTasks, targetIndex, anchorsFor(destOrder, task)).position
+            const plan = planInsert(destTasks, targetIndex, anchorsFor(destOrder, task))
 
             landOnTarget()
             const finalDestViewId = destViewId
             updateTask.mutate(
               {
                 id: task.id,
-                changes: { project_id: destProjectId, position: insertPosition },
+                changes: { project_id: destProjectId, position: plan.position },
                 original: task,
                 deferInvalidation: true,
               },
               {
                 onSuccess: () => {
-                  reorderTask.mutate({ taskId: task.id, viewId: finalDestViewId, position: insertPosition })
+                  reorderTask.mutate({ taskId: task.id, viewId: finalDestViewId, position: plan.position, renumbered: plan.renumbered })
                 },
               }
             )

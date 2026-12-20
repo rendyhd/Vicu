@@ -26,6 +26,8 @@ export interface OpenRequest {
   ancestors: readonly number[]
   /** The task as read when it was asked for, when known: a list that does not hold it can still show it. */
   task: Task | null
+  /** The destination route pathname when opening navigates across views; prevents the departing view from consuming the request. */
+  targetPathname?: string | null
 }
 
 /** The list a task is shown in: the logbook once it is done, the inbox for the inbox project, else its project. */
@@ -35,11 +37,19 @@ export function routeForTask(task: Pick<Task, 'project_id' | 'done'>, inboxProje
   return { to: '/project/$projectId', params: { projectId: String(task.project_id) } }
 }
 
+/** Concrete pathname of a `TaskRoute`, matching TanStack Router's `location.pathname`. */
+export function pathnameForRoute(route: TaskRoute): string {
+  if (route.to === '/project/$projectId') return `/project/${route.params.projectId}`
+  return route.to
+}
+
 export interface OpenTaskDeps {
   fetchTask(id: number): Promise<ApiResult<Task>>
   inboxProjectId(): Promise<number>
   navigate(route: TaskRoute): void
   notify(message: string): void
+  /** Optional liveness check (e.g. a link view unmounted while resolving); when false, nothing is opened or navigated. */
+  isActive?: () => boolean
 }
 
 /** How many parents up a request looks: subtasks are rarely deeper, and each level is one read. */
@@ -71,10 +81,15 @@ export async function ancestorsOf(fetchTask: OpenTaskDeps['fetchTask'], task: Ta
   return chain
 }
 
+let openGeneration = 0
+
 export async function openTaskInApp(deps: OpenTaskDeps, taskId: number): Promise<void> {
   if (!Number.isInteger(taskId) || taskId <= 0) return
+  const generation = ++openGeneration
+  const alive = () => generation === openGeneration && (deps.isActive ? deps.isActive() : true)
 
   const result = await deps.fetchTask(taskId)
+  if (!alive()) return
   if (!result.success) {
     deps.notify(t('task.openCard.failed', { error: result.error }))
     return
@@ -85,8 +100,10 @@ export async function openTaskInApp(deps: OpenTaskDeps, taskId: number): Promise
     ancestorsOf(deps.fetchTask, task).catch(() => []),
     deps.inboxProjectId().catch(() => 0),
   ])
-  useSelectionStore.getState().requestOpenTask(taskId, { ancestors, task })
-  deps.navigate(routeForTask(task, inboxProjectId))
+  if (!alive()) return
+  const route = routeForTask(task, inboxProjectId)
+  useSelectionStore.getState().requestOpenTask(taskId, { ancestors, task, targetPathname: pathnameForRoute(route) })
+  deps.navigate(route)
 }
 
 /**

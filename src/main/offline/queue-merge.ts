@@ -119,6 +119,22 @@ function withBaseDescription(action: UpdateAction, baseDescription: string | und
   return next
 }
 
+function hasCommittedDelete(actions: readonly QueuedAction[], taskId: number, heldIds?: ReadonlySet<string>): boolean {
+  return actions.some((a) => a.type === 'delete' && a.taskId === taskId && !heldIds?.has(a.id))
+}
+
+function appendBeforeHeldDelete(
+  actions: QueuedAction[],
+  next: QueuedAction,
+  taskIds: readonly number[],
+  heldIds?: ReadonlySet<string>
+): QueuedAction[] {
+  if (!heldIds || heldIds.size === 0) return [...actions, next]
+  const at = actions.findIndex((a) => a.type === 'delete' && heldIds.has(a.id) && taskIds.includes(a.taskId))
+  if (at === -1) return [...actions, next]
+  return [...actions.slice(0, at), next, ...actions.slice(at)]
+}
+
 /**
  * Queue a change to a task's fields.
  *
@@ -127,10 +143,15 @@ function withBaseDescription(action: UpdateAction, baseDescription: string | und
  * - Queued update for the same task (the last one): merge the patches, newest values win.
  * - The Undo of a repeating task's completion, and a completion after such an Undo: an action of its
  *   own, because each is decided on the task as the one before it left it (section 21.13).
- * - A delete is already queued: the change is moot.
- * - Otherwise: append.
+ * - A committed delete is already queued: the change is moot.
+ * - Otherwise: append (ahead of any held delete for this task, so a refused delete keeps the edit).
  */
-export function mergeUpdate(actions: QueuedAction[], next: UpdateAction, inFlightId: string | null): MergeOutcome {
+export function mergeUpdate(
+  actions: QueuedAction[],
+  next: UpdateAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
   if (Object.keys(next.patch).length === 0) return outcome(actions, {})
 
   const createIndex = actions.findIndex((a) => isPendingCreate(a, next.taskId, inFlightId))
@@ -139,7 +160,7 @@ export function mergeUpdate(actions: QueuedAction[], next: UpdateAction, inFligh
     return outcome(replaceAt(actions, createIndex, foldPatchIntoCreate(create, next.patch)), { foldedInto: create.id })
   }
 
-  if (actions.some((a) => a.type === 'delete' && a.taskId === next.taskId)) return outcome(actions, {})
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
 
   const existingIndex = actions.map((a) => a.type === 'update' && a.taskId === next.taskId && a.id !== inFlightId).lastIndexOf(true)
   const existing = actions[existingIndex] as UpdateAction | undefined
@@ -162,7 +183,7 @@ export function mergeUpdate(actions: QueuedAction[], next: UpdateAction, inFligh
     return outcome(replaceAt(actions, existingIndex, merged), { foldedInto: existing.id })
   }
 
-  return outcome([...actions, next], { appended: true })
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId], heldIds), { appended: true })
 }
 
 /**
@@ -172,8 +193,15 @@ export function mergeUpdate(actions: QueuedAction[], next: UpdateAction, inFligh
  *   the server never needs to know).
  * - Otherwise: drop queued changes to the task that the delete makes moot and append one delete.
  */
-export function mergeDelete(actions: QueuedAction[], next: DeleteAction, inFlightId: string | null): MergeOutcome {
-  const dependent = (a: QueuedAction): boolean => hasTaskId(a) && a.taskId === next.taskId && a.type !== 'delete'
+export function mergeDelete(
+  actions: QueuedAction[],
+  next: DeleteAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  const dependent = (a: QueuedAction): boolean =>
+    (hasTaskId(a) && a.taskId === next.taskId && a.type !== 'delete') ||
+    ((a.type === 'add-relation' || a.type === 'remove-relation') && a.otherTaskId === next.taskId)
   const createIndex = actions.findIndex((a) => isPendingCreate(a, next.taskId, inFlightId))
 
   if (createIndex !== -1) {
@@ -185,7 +213,7 @@ export function mergeDelete(actions: QueuedAction[], next: DeleteAction, inFligh
     )
   }
 
-  if (actions.some((a) => a.type === 'delete' && a.taskId === next.taskId)) return outcome(actions, {})
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
 
   const removed = actions.filter((a) => dependent(a) && a.id !== inFlightId)
   const removedIds = new Set(removed.map((a) => a.id))
@@ -199,7 +227,13 @@ function sameLabel(a: { labelId?: number; labelTitle?: string }, b: { labelId?: 
 }
 
 /** Queue "put this label on the task". Cancels a queued removal of the same label. */
-export function mergeAddLabel(actions: QueuedAction[], next: AddLabelAction, inFlightId: string | null): MergeOutcome {
+export function mergeAddLabel(
+  actions: QueuedAction[],
+  next: AddLabelAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
   const same = actions.find(
     (a): a is AddLabelAction => a.type === 'add-label' && a.taskId === next.taskId && sameLabel(a, next)
   )
@@ -215,11 +249,17 @@ export function mergeAddLabel(actions: QueuedAction[], next: AddLabelAction, inF
   )
   if (removal) return outcome(actions.filter((a) => a.id !== removal.id), { removed: [removal] })
 
-  return outcome([...actions, next], { appended: true })
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId], heldIds), { appended: true })
 }
 
 /** Queue "take this label off the task". Cancels a queued addition of the same label. */
-export function mergeRemoveLabel(actions: QueuedAction[], next: RemoveLabelAction, inFlightId: string | null): MergeOutcome {
+export function mergeRemoveLabel(
+  actions: QueuedAction[],
+  next: RemoveLabelAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
   if (actions.some((a) => a.type === 'remove-label' && a.taskId === next.taskId && a.labelId === next.labelId)) {
     return outcome(actions, {})
   }
@@ -230,11 +270,17 @@ export function mergeRemoveLabel(actions: QueuedAction[], next: RemoveLabelActio
   )
   if (addition) return outcome(actions.filter((a) => a.id !== addition.id), { removed: [addition] })
 
-  return outcome([...actions, next], { appended: true })
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId], heldIds), { appended: true })
 }
 
 /** Queue "assign this user". Cancels a queued unassign of the same user on the same task. */
-export function mergeAddAssignee(actions: QueuedAction[], next: AddAssigneeAction, inFlightId: string | null): MergeOutcome {
+export function mergeAddAssignee(
+  actions: QueuedAction[],
+  next: AddAssigneeAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
   if (actions.some((a) => a.type === 'add-assignee' && a.taskId === next.taskId && a.userId === next.userId)) {
     return outcome(actions, {})
   }
@@ -243,11 +289,17 @@ export function mergeAddAssignee(actions: QueuedAction[], next: AddAssigneeActio
       a.type === 'remove-assignee' && a.taskId === next.taskId && a.userId === next.userId && a.id !== inFlightId
   )
   if (removal) return outcome(actions.filter((a) => a.id !== removal.id), { removed: [removal] })
-  return outcome([...actions, next], { appended: true })
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId], heldIds), { appended: true })
 }
 
 /** Queue "unassign this user". Cancels a queued assign of the same user on the same task. */
-export function mergeRemoveAssignee(actions: QueuedAction[], next: RemoveAssigneeAction, inFlightId: string | null): MergeOutcome {
+export function mergeRemoveAssignee(
+  actions: QueuedAction[],
+  next: RemoveAssigneeAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
   if (actions.some((a) => a.type === 'remove-assignee' && a.taskId === next.taskId && a.userId === next.userId)) {
     return outcome(actions, {})
   }
@@ -256,19 +308,30 @@ export function mergeRemoveAssignee(actions: QueuedAction[], next: RemoveAssigne
       a.type === 'add-assignee' && a.taskId === next.taskId && a.userId === next.userId && a.id !== inFlightId
   )
   if (addition) return outcome(actions.filter((a) => a.id !== addition.id), { removed: [addition] })
-  return outcome([...actions, next], { appended: true })
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId], heldIds), { appended: true })
 }
 
 /** Queue a new comment: always its own action, at the end. */
-export function mergeCreateComment(actions: QueuedAction[], next: CreateCommentAction): MergeOutcome {
-  return outcome([...actions, next], { appended: true })
+export function mergeCreateComment(
+  actions: QueuedAction[],
+  next: CreateCommentAction,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId], heldIds), { appended: true })
 }
 
 /**
  * Queue an edit of a comment. An edit of a comment that is still waiting to be created goes into
  * the create; an edit of a comment with a queued edit replaces that edit's text.
  */
-export function mergeUpdateComment(actions: QueuedAction[], next: UpdateCommentAction, inFlightId: string | null): MergeOutcome {
+export function mergeUpdateComment(
+  actions: QueuedAction[],
+  next: UpdateCommentAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
   const createIndex = actions.findIndex(
     (a) => a.type === 'create-comment' && a.tempCommentId === next.commentId && a.id !== inFlightId
   )
@@ -283,14 +346,20 @@ export function mergeUpdateComment(actions: QueuedAction[], next: UpdateCommentA
     const edit = actions[editIndex] as UpdateCommentAction
     return outcome(replaceAt(actions, editIndex, { ...edit, comment: next.comment }), { foldedInto: edit.id })
   }
-  return outcome([...actions, next], { appended: true })
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId], heldIds), { appended: true })
 }
 
 /**
  * Queue the deletion of a comment. A comment that is still waiting to be created just disappears
  * from the queue with its edits; queued edits of any other comment are dropped before the delete.
  */
-export function mergeDeleteComment(actions: QueuedAction[], next: DeleteCommentAction, inFlightId: string | null): MergeOutcome {
+export function mergeDeleteComment(
+  actions: QueuedAction[],
+  next: DeleteCommentAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds)) return outcome(actions, {})
   if (actions.some((a) => a.type === 'delete-comment' && a.commentId === next.commentId)) return outcome(actions, {})
   const touches = (a: QueuedAction): boolean =>
     a.id !== inFlightId &&
@@ -300,7 +369,7 @@ export function mergeDeleteComment(actions: QueuedAction[], next: DeleteCommentA
   const kept = actions.filter((a) => !touches(a))
   const pendingCreate = removed.some((a) => a.type === 'create-comment')
   if (pendingCreate) return outcome(kept, { removed })
-  return outcome([...kept, next], { removed, appended: true })
+  return outcome(appendBeforeHeldDelete(kept, next, [next.taskId], heldIds), { removed, appended: true })
 }
 
 /** Point queued edits and deletes of a comment that was waiting to be created at its real id. */
@@ -414,17 +483,33 @@ const sameRelation = (a: { taskId: number; otherTaskId: number; kind: string }, 
   a.taskId === b.taskId && a.otherTaskId === b.otherTaskId && a.kind === b.kind
 
 /** Queue a relation. Cancels a queued removal of the same relation (decision 24). */
-export function mergeAddRelation(actions: QueuedAction[], next: AddRelationAction, inFlightId: string | null): MergeOutcome {
+export function mergeAddRelation(
+  actions: QueuedAction[],
+  next: AddRelationAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds) || hasCommittedDelete(actions, next.otherTaskId, heldIds)) {
+    return outcome(actions, {})
+  }
   if (actions.some((a) => a.type === 'add-relation' && sameRelation(a, next))) return outcome(actions, {})
   const removal = actions.find((a): a is RemoveRelationAction => a.type === 'remove-relation' && sameRelation(a, next) && a.id !== inFlightId)
   if (removal) return outcome(actions.filter((a) => a.id !== removal.id), { removed: [removal] })
-  return outcome([...actions, next], { appended: true })
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId, next.otherTaskId], heldIds), { appended: true })
 }
 
 /** Queue a relation's removal. Cancels a queued add of the same relation. */
-export function mergeRemoveRelation(actions: QueuedAction[], next: RemoveRelationAction, inFlightId: string | null): MergeOutcome {
+export function mergeRemoveRelation(
+  actions: QueuedAction[],
+  next: RemoveRelationAction,
+  inFlightId: string | null,
+  heldIds?: ReadonlySet<string>
+): MergeOutcome {
+  if (hasCommittedDelete(actions, next.taskId, heldIds) || hasCommittedDelete(actions, next.otherTaskId, heldIds)) {
+    return outcome(actions, {})
+  }
   if (actions.some((a) => a.type === 'remove-relation' && sameRelation(a, next))) return outcome(actions, {})
   const addition = actions.find((a): a is AddRelationAction => a.type === 'add-relation' && sameRelation(a, next) && a.id !== inFlightId)
   if (addition) return outcome(actions.filter((a) => a.id !== addition.id), { removed: [addition] })
-  return outcome([...actions, next], { appended: true })
+  return outcome(appendBeforeHeldDelete(actions, next, [next.taskId, next.otherTaskId], heldIds), { appended: true })
 }

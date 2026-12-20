@@ -136,7 +136,7 @@ function planCompletion(
     catchUp: plan.catchUp && rule ? (answer) => catchUpPatch(answer, toLocalDate(now), rule.until, checks.pattern) : null,
   }
   if (turnsRepeatOff) return { patch: without(patch, 'repeat_after', 'repeat_mode'), completion }
-  const dates = patternCompletion(task, checks.pattern, now)
+  const dates = server.done === true ? null : patternCompletion(task, checks.pattern, now)
   return { patch: dates ? { ...without(patch, 'done'), ...dates } : patch, completion }
 }
 

@@ -23,12 +23,13 @@ FROM nginxinc/nginx-unprivileged:1.27-alpine
 
 # Where the Vikunja server is, as this container reaches it (internal address or HTTPS URL).
 ENV VIKUNJA_URL=http://vikunja:3456 \
+    VIKUNJA_SSL_VERIFY=on \
     VICU_MAX_UPLOAD=25m \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 
-# Nothing of the base image's own site stays in the web root.
+# Install system CA certificates for upstream HTTPS verification and clear the base site.
 USER root
-RUN rm -rf /usr/share/nginx/html/*
+RUN apk add --no-cache ca-certificates && rm -rf /usr/share/nginx/html/*
 USER 101
 
 COPY docker/web/security-headers.conf /etc/nginx/vicu/security-headers.conf

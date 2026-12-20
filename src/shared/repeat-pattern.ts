@@ -7,7 +7,7 @@
  *
  * Only imports its siblings, so every tsconfig can include it.
  */
-import { addLocalDays, diffLocalDays, isNoDueDate, isoWeekday, startOfWeek, toLocalDate, type LocalDate } from './due-dates'
+import { addLocalDays, dateOnlyDue, diffLocalDays, isDateOnly, isNoDueDate, isoWeekday, startOfWeek, toLocalDate, type LocalDate } from './due-dates'
 
 export const REPEAT_PATTERN_KEY_PREFIX = 'repeat_pattern.'
 
@@ -189,7 +189,8 @@ export function onLocalDay(at: Date, day: LocalDate): Date {
 
 /** The due date after one step of the pattern, the weekly kind not yet held against the clock. */
 export function patternStep(pattern: RepeatPattern, due: Date): Date {
-  return onLocalDay(due, nextPatternDay(pattern, toLocalDate(due)))
+  const day = nextPatternDay(pattern, toLocalDate(due))
+  return isDateOnly(due.toISOString()) ? new Date(dateOnlyDue(day)) : onLocalDay(due, day)
 }
 
 /** The due date a completion at `now` leads to (section 27.4). */

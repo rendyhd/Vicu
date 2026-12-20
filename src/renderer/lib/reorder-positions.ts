@@ -79,6 +79,37 @@ export interface MovePlan {
 }
 
 /**
+ * What to send when a task is inserted at `index` among `others` (unnesting or cross-section drop).
+ * With room, only the inserted task gets a position. Without room, every anchor is renumbered one
+ * step apart around the inserted slot.
+ */
+export function planInsert(
+  others: readonly Task[],
+  index: number,
+  anchors: PositionAnchor,
+): MovePlan {
+  const insert = insertPosition(others, index, anchors)
+  if (insert.hasRoom) return { position: insert.position, renumbered: [] }
+
+  const renumbered: PositionUpdate[] = []
+  let insertedPosition = insert.position
+  let next = POSITION_STEP
+  const clamped = Math.max(0, Math.min(index, others.length))
+  for (let i = 0; i <= others.length; i++) {
+    if (i === clamped) {
+      insertedPosition = next
+      next += POSITION_STEP
+    }
+    const entry = others[i]
+    if (!entry || !anchors(entry)) continue
+    const position = next
+    next += POSITION_STEP
+    if (entry.position !== position) renumbered.push({ taskId: entry.id, position })
+  }
+  return { position: insertedPosition, renumbered }
+}
+
+/**
  * What to send when the task at `oldIndex` is dropped at `newIndex` (the index in the list
  * without it, like dnd-kit's `arrayMove`). With room, only the dragged task changes. Without,
  * every anchor (by default the tasks with its due date) gets a fresh position in the new order, one

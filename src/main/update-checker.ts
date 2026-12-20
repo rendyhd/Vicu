@@ -11,18 +11,35 @@ const REQUEST_TIMEOUT_MS = 10_000
 
 let cachedStatus: UpdateStatus | null = null
 let lastCheckTime = 0
+let inFlight: Promise<UpdateStatus> | null = null
+let checkGeneration = 0
 
 // A check that cannot read GitHub (no network, a timeout, an error status, an answer that is not a
 // release) says so (`failed`), keeping what an earlier check found, instead of looking up to date.
 function fetchLatestRelease(previous: UpdateStatus | null): Promise<UpdateStatus> {
   return new Promise((resolve) => {
     const currentVersion = app.getVersion()
-    const fail = (): void => resolve(failedUpdateStatus(currentVersion, previous, Date.now()))
+    let settled = false
+    let req: Electron.ClientRequest | null = null
+    const finish = (status: UpdateStatus): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timeout)
+      resolve(status)
+    }
+    const fail = (): void => finish(failedUpdateStatus(currentVersion, previous, Date.now()))
 
-    const timeout = setTimeout(fail, REQUEST_TIMEOUT_MS)
+    const timeout = setTimeout(() => {
+      try {
+        req?.abort()
+      } catch {
+        // Ignore abort errors on already-closed requests.
+      }
+      fail()
+    }, REQUEST_TIMEOUT_MS)
 
     try {
-      const req = net.request({ method: 'GET', url: GITHUB_API_URL })
+      req = net.request({ method: 'GET', url: GITHUB_API_URL })
       req.setHeader('Accept', 'application/vnd.github.v3+json')
       req.setHeader('User-Agent', `Vicu/${currentVersion}`)
 
@@ -32,7 +49,6 @@ function fetchLatestRelease(previous: UpdateStatus | null): Promise<UpdateStatus
         // A network error after the headers also reaches the response; unheard it is an uncaught
         // exception in main. The request's own error listener settles the check.
         response.on('error', () => {
-          clearTimeout(timeout)
           fail()
         })
 
@@ -41,7 +57,6 @@ function fetchLatestRelease(previous: UpdateStatus | null): Promise<UpdateStatus
         })
 
         response.on('end', () => {
-          clearTimeout(timeout)
           const body = decodeUtf8Chunks(bodyChunks)
 
           if (response.statusCode !== 200) {
@@ -51,7 +66,7 @@ function fetchLatestRelease(previous: UpdateStatus | null): Promise<UpdateStatus
 
           try {
             const status = updateStatusFromRelease(currentVersion, JSON.parse(body), Date.now())
-            if (status) resolve(status)
+            if (status) finish(status)
             else fail()
           } catch {
             fail()
@@ -60,13 +75,11 @@ function fetchLatestRelease(previous: UpdateStatus | null): Promise<UpdateStatus
       })
 
       req.on('error', () => {
-        clearTimeout(timeout)
         fail()
       })
 
       req.end()
     } catch {
-      clearTimeout(timeout)
       fail()
     }
   })
@@ -77,12 +90,25 @@ export async function checkForUpdates(force = false): Promise<UpdateStatus> {
   if (!force && cachedStatus && now - lastCheckTime < CACHE_DURATION_MS) {
     return cachedStatus
   }
+  if (!force && inFlight) {
+    return inFlight
+  }
 
-  const status = await fetchLatestRelease(cachedStatus)
-  cachedStatus = status
-  // A failed check is not kept for the hour: the next one asks GitHub again.
-  lastCheckTime = status.failed ? 0 : now
-  return status
+  const gen = ++checkGeneration
+  const promise = fetchLatestRelease(cachedStatus).then((status) => {
+    if (gen === checkGeneration) {
+      cachedStatus = status
+      // A failed check is not kept for the hour: the next one asks GitHub again.
+      lastCheckTime = status.failed ? 0 : Date.now()
+    }
+    return status
+  })
+  inFlight = promise
+  try {
+    return await promise
+  } finally {
+    if (inFlight === promise) inFlight = null
+  }
 }
 
 export function getCachedUpdateStatus(): UpdateStatus | null {

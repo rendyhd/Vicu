@@ -1,5 +1,5 @@
 import type { RepeatRule } from '../../shared/pro/prefs'
-import { dateOnlyDue, isNoDueDate, toLocalDate, type LocalDate } from '../../shared/due-dates'
+import { dateOnlyDue, isDateOnly, isNoDueDate, toLocalDate, type LocalDate } from '../../shared/due-dates'
 import {
   LAST_WORKING_DAY_PATTERN,
   MAX_PATTERN_EVERY,
@@ -156,7 +156,8 @@ function movedDue(pattern: RepeatPattern, dueDate: string | null | undefined, no
   const due = dueLocalDateOf(dueDate)
   const first = firstPatternDay(pattern, due ?? toLocalDate(now))
   if (!due) return dateOnlyDue(first)
-  return first === due ? null : onLocalDay(new Date(dueDate as string), first).toISOString()
+  if (first === due) return null
+  return isDateOnly(dueDate as string) ? dateOnlyDue(first) : onLocalDay(new Date(dueDate as string), first).toISOString()
 }
 
 export function formatRecurrenceLabel(repeatAfter: number, repeatMode: number): string {

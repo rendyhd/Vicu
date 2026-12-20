@@ -138,4 +138,72 @@ describe('deleteTasks', () => {
     expect((await run).outcome.kind).toBe('queued')
     expect(queue.getPending().map((a) => a.type)).toEqual(['delete', 'delete', 'delete'])
   })
+
+  it('a refused parent delete leaves a subtask with pending edits intact', async () => {
+    await queue.enqueueUpdate(6, { title: 'Edited subtask' })
+    const run = start(family)
+    await request(1)
+    answers[0](ok) // subtask 7 deleted
+    await request(2)
+    answers[1]({ success: false, error: 'Forbidden', statusCode: 403 }) // parent 5 refused
+    const res = await run
+    expect(res.outcome).toMatchObject({ kind: 'refused', result: { statusCode: 403 } })
+    expect(res.deleted).toEqual([7])
+    expect(queue.getPending().map((a) => ({ type: a.type, taskId: a.type !== 'create' ? a.taskId : a.tempId }))).toEqual([
+      { type: 'update', taskId: 6 },
+    ])
+  })
+
+  it('a concurrent edit during a held delete survives if the delete is refused', async () => {
+    let failSave: (result: ApiResult<unknown>) => void = () => {}
+    const updateTask = () => new Promise<ApiResult<unknown>>((resolve) => { failSave = resolve })
+    const save = writeTask({ queue }, taskWrites.update(queue, { updateTask }, 5, { title: 'Keep me' }), { queue: true })
+    const run = start([{ id: 5 }])
+    await expect.poll(() => queue.getPending().length).toBe(1)
+
+    failSave(timeout)
+    await save
+    await request(1)
+    answers[0]({ success: false, error: 'Forbidden', statusCode: 403 })
+    await run
+
+    expect(queue.getPending().map((a) => a.type)).toEqual(['update'])
+  })
+
+  it('non-update follow-ups are ignored once a delete is committed', async () => {
+    await queue.enqueueDelete(5)
+    await queue.enqueueAddLabel(5, { id: 9 })
+    await queue.enqueueCreateComment(5, 'Too late')
+    await queue.enqueueAddRelation(5, 8, 'blocked')
+    expect(queue.getPending().map((a) => a.type)).toEqual(['delete'])
+  })
+
+  it('failForeign leaves an active held delete alone', async () => {
+    const ownedDir = mkdtempSync(join(tmpdir(), 'vicu-deletes-owner-'))
+    try {
+      let owner = { server: 'https://a.example', userId: 1 }
+      const ownedQueue = new OfflineQueue({
+        queuePath: join(ownedDir, 'queue.json'),
+        attachmentsDir: join(ownedDir, 'files'),
+        getOwner: () => owner,
+      })
+      ownedQueue.load()
+      const ownedSent: number[] = []
+      const ownedAnswers: Array<(r: ApiResult<unknown>) => void> = []
+      const run = deleteTasks(
+        { queue: ownedQueue },
+        { deleteTask: (id) => (ownedSent.push(id), new Promise((resolve) => ownedAnswers.push(resolve))) },
+        [{ id: 5 }],
+        { queue: true },
+      )
+      await expect.poll(() => ownedSent.length).toBe(1)
+      owner = { server: 'https://b.example', userId: 2 }
+      expect(await ownedQueue.failForeign()).toBe(0)
+      expect(ownedQueue.getFailed()).toEqual([])
+      ownedAnswers[0](ok)
+      await run
+    } finally {
+      rmSync(ownedDir, { recursive: true, force: true })
+    }
+  })
 })

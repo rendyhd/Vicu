@@ -110,6 +110,19 @@ describe('updateStatusFromRelease', () => {
       expect(updateStatusFromRelease('3.0.2', data, now)).toBeNull()
     }
   })
+
+  it('rejects release URLs outside github.com/rendyhd/vicu', () => {
+    const evil = updateStatusFromRelease('3.0.2', {
+      tag_name: 'v3.0.3',
+      html_url: 'https://evil.example/rendyhd/vicu/releases',
+    }, now)
+    expect(evil?.releaseUrl).toBe('')
+    const nonHttps = updateStatusFromRelease('3.0.2', {
+      tag_name: 'v3.0.3',
+      html_url: 'javascript:alert(1)',
+    }, now)
+    expect(nonHttps?.releaseUrl).toBe('')
+  })
 })
 
 describe('failedUpdateStatus', () => {

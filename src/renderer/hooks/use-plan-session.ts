@@ -4,6 +4,7 @@ import { useAiReady } from './use-ai'
 import { useFilters } from './use-filters'
 import { usePlannerPrefs, usePlanRange, usePlanRoutines, useSavePlannerConfig, toTaskChanges } from './use-planner'
 import { useProjectAccessMap } from './use-project-access'
+import { useProjects } from './use-projects'
 import { useProjectTasks } from './use-project-tasks'
 import { useTasks } from './use-tasks'
 import { useCompleteTask, useUncompleteTask, useUpdateTask } from './use-task-mutations'
@@ -97,6 +98,11 @@ export function usePlanSession() {
   const prefs = usePlannerPrefs()
   const ready = useAiReady()
   const access = useProjectAccessMap()
+  const { data: projectsData } = useProjects()
+  const activeProjectIds = useMemo(
+    () => new Set((projectsData?.flat ?? []).map((project) => project.id)),
+    [projectsData?.flat],
+  )
   const update = useUpdateTask()
   const complete = useCompleteTask()
   const uncomplete = useUncompleteTask()
@@ -125,8 +131,11 @@ export function usePlanSession() {
   const work = useWorkMode()
   const { standaloneIds } = useStandaloneProjects()
   const canChange = useCallback(
-    (task: Task) => (access.get(task.project_id)?.permission ?? 1) > 0 && work.passes(task),
-    [access, work.passes],
+    (task: Task) =>
+      (activeProjectIds.size === 0 || activeProjectIds.has(task.project_id)) &&
+      (access.get(task.project_id)?.permission ?? 1) > 0 &&
+      work.passes(task),
+    [activeProjectIds, access, work.passes],
   )
   const canChangeUnscheduled = useCallback(
     (task: Task) => canChange(task) && !standaloneIds.has(task.project_id),
@@ -166,6 +175,7 @@ export function usePlanSession() {
   const inboxTasks = useMemo(() => withoutTasks(inboxCandidates(inbox.data.filter(canChange), inboxId), onDay), [inbox.data, canChange, inboxId, onDay])
   const comingUp = useMemo(() => withoutTasks(comingUpTasks(upcoming.data.filter(canChange), day), onDay), [upcoming.data, canChange, day, onDay])
   // Add more (14.10): every open task the person can change, standalone lists left out except in a picked project.
+  const allOpenCanChange = useMemo(() => openQuery.data.filter(canChange), [openQuery.data, canChange])
   const unscheduled = useMemo(() => openQuery.data.filter(canChangeUnscheduled), [openQuery.data, canChangeUnscheduled])
   const pickedOpen = useMemo(
     () => (addFromProject === null ? [] : pickedProject.data.filter((task) => !task.done && canChange(task))),
@@ -196,12 +206,15 @@ export function usePlanSession() {
     return where
   }, [finding, addMore, onDay, inboxTasks, comingUp])
 
-  // A tick counts wherever its task is now, so every list a tick can come from is here.
+  // A tick counts wherever its task is now, so every list a tick can come from is here (including
+  // standalone projects ticked in Add more before switching lists).
   const byId = useMemo(() => {
     const map = new Map<number, Task>()
-    for (const list of [unscheduled, pickedOpen, focusBlock?.tasks ?? [], addMore, inboxTasks, comingUp, leftovers, onDay]) for (const task of list) map.set(task.id, task)
+    for (const list of [allOpenCanChange, unscheduled, pickedOpen, focusBlock?.tasks ?? [], addMore, inboxTasks, comingUp, leftovers, onDay]) {
+      for (const task of list) map.set(task.id, task)
+    }
     return map
-  }, [unscheduled, pickedOpen, focusBlock, addMore, inboxTasks, comingUp, leftovers, onDay])
+  }, [allOpenCanChange, unscheduled, pickedOpen, focusBlock, addMore, inboxTasks, comingUp, leftovers, onDay])
 
   // The assistant.
   const assistantReady = ready.ask

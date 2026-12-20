@@ -6,6 +6,7 @@ import { getMainWindow, getQuickEntryWindow, getQuickViewWindow } from '../quick
 import { OFFLINE_ATTACHMENTS_DIRNAME } from './attachments'
 import { QUEUE_FILENAME, ensureLegacyMigration } from './legacy-migration'
 import { knownUserIdFor } from '../known-user'
+import { prunePendingPatterns } from '../synced-preferences'
 import { normalizeServerUrl, type OfflineOwner } from './owner'
 import { OfflineQueue } from './queue'
 
@@ -65,6 +66,10 @@ export function getOfflineQueue(): OfflineQueue {
 
   created.onChange(() => {
     // Cheap on purpose: this runs after every change, including each step of a long replay.
+    const liveTempIds = new Set<number>()
+    for (const a of created.getPending()) if (a.type === 'create') liveTempIds.add(a.tempId)
+    for (const f of created.getFailed()) if (f.action.type === 'create') liveTempIds.add(f.action.tempId)
+    prunePendingPatterns(liveTempIds)
     const change: OfflineQueueChange = {
       counts: created.counts(),
       replaying: created.isReplaying(),

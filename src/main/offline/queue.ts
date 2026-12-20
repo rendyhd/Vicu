@@ -250,7 +250,9 @@ export class OfflineQueue {
    * instead of going straight to the server, or the replay would later send the older change on top.
    */
   hasPendingFor(taskId: number): boolean {
-    return this.data.actions.some((a) => (a.type === 'create' ? a.tempId === taskId : a.taskId === taskId))
+    return this.data.actions.some(
+      (a) => !this.held.has(a.id) && (a.type === 'create' ? a.tempId === taskId : a.taskId === taskId)
+    )
   }
 
   /**
@@ -332,7 +334,7 @@ export class OfflineQueue {
       ...(meta.repeatOff && clean.done === true ? { repeatOff: meta.repeatOff } : {}),
       ...(meta.repeatUndo && undoes ? { repeatUndo: meta.repeatUndo } : {}),
     }
-    const outcome = mergeUpdate(this.data.actions, action, this.inFlightId)
+    const outcome = mergeUpdate(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: outcome.foldedInto ?? action.id, taskId, folded: !outcome.appended }
@@ -347,34 +349,71 @@ export class OfflineQueue {
   async enqueueDelete(ref: number | string, meta: Meta = {}): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
     const action: DeleteAction = { ...this.stamp(meta), type: 'delete', taskId }
-    const outcome = mergeDelete(this.data.actions, action, this.inFlightId)
+    const outcome = mergeDelete(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: action.id, taskId, folded: !outcome.appended }
   }
 
-  /** See `WriteQueue.holdDelete`. Null when the task has changes waiting: the delete then joins them. */
-  holdDelete(taskId: number, meta: Meta = {}): { id: string; saved: Promise<void> } | null {
-    if (taskId <= 0 || this.hasPendingFor(taskId)) return null
+  /**
+   * See `WriteQueue.holdDelete`. Stages a held delete in the queue file without dropping existing
+   * pending actions for the task yet (so a refused delete leaves prior edits intact).
+   */
+  holdDelete(taskId: number, meta: Meta = {}): { id: string; hadPending: boolean; saved: Promise<void> } | null {
+    if (taskId <= 0) return null
+    if (this.data.actions.some((a) => a.type === 'delete' && a.taskId === taskId && !this.held.has(a.id))) return null
+    const hadPending = this.hasPendingFor(taskId)
     const action: DeleteAction = { ...this.stamp(meta), type: 'delete', taskId }
     this.held.add(action.id)
-    return { id: action.id, saved: this.apply(mergeDelete(this.data.actions, action, this.inFlightId)) }
+    this.data.actions = [...this.data.actions, action]
+    return { id: action.id, hadPending, saved: this.commit() }
   }
 
-  /** The server could not be reached: the held deletes wait like any other change from here on. */
-  releaseHeld(ids: readonly string[]): void {
+  /**
+   * The server could not be reached (or deferred deletes are now committing): release held deletes
+   * into the real queue and drop non-in-flight dependent actions for those tasks.
+   */
+  async releaseHeld(ids: readonly string[]): Promise<void> {
     if (ids.length === 0) return
+    const released = new Set(ids)
+    const deletedTaskIds = new Set<number>()
+    for (const a of this.data.actions) {
+      if (released.has(a.id) && a.type === 'delete') deletedTaskIds.add(a.taskId)
+    }
     for (const id of ids) this.held.delete(id)
-    this.emit()
+    const dependent = (a: QueuedAction): boolean =>
+      a.id !== this.inFlightId &&
+      ((hasTaskId(a) && deletedTaskIds.has(a.taskId) && a.type !== 'delete') ||
+        ((a.type === 'add-relation' || a.type === 'remove-relation') && deletedTaskIds.has(a.otherTaskId)))
+    const removed = this.data.actions.filter(dependent)
+    if (removed.length > 0) {
+      const removedIds = new Set(removed.map((a) => a.id))
+      this.data.actions = this.data.actions.filter((a) => !removedIds.has(a.id))
+      await this.commit(removed)
+    } else {
+      this.emit()
+    }
   }
 
-  /** The server answered: the held deletes leave the queue. */
-  async dropHeld(ids: readonly string[]): Promise<void> {
+  /**
+   * The server answered: remove held deletes from the queue. When `deletedTaskIds` are given
+   * (the server confirmed deletion), drop any concurrent queued actions for those tasks too.
+   * On refusal (`deletedTaskIds` omitted), other pending actions for the task stay intact.
+   */
+  async dropHeld(ids: readonly string[], deletedTaskIds?: readonly number[]): Promise<void> {
     if (ids.length === 0) return
     const gone = new Set(ids)
-    this.data.actions = this.data.actions.filter((a) => !gone.has(a.id))
+    const deleted = deletedTaskIds && deletedTaskIds.length > 0 ? new Set(deletedTaskIds) : null
+    const dependent = (a: QueuedAction): boolean =>
+      deleted !== null &&
+      a.id !== this.inFlightId &&
+      ((hasTaskId(a) && deleted.has(a.taskId) && a.type !== 'delete') ||
+        ((a.type === 'add-relation' || a.type === 'remove-relation') && deleted.has(a.otherTaskId)))
+    const removed = this.data.actions.filter((a) => gone.has(a.id) || dependent(a))
+    const removedIds = new Set(removed.map((a) => a.id))
+    this.data.actions = this.data.actions.filter((a) => !removedIds.has(a.id))
     for (const id of ids) this.held.delete(id)
-    await this.commit()
+    await this.commit(removed.filter((a) => !gone.has(a.id)))
   }
 
   async enqueueAddLabel(ref: number | string, label: OfflineLabelRef, meta: Meta = {}): Promise<OfflineEnqueueResult> {
@@ -388,7 +427,7 @@ export class OfflineQueue {
       labelId: label.id,
       labelTitle: label.title?.trim() || undefined,
     }
-    const outcome = mergeAddLabel(this.data.actions, action, this.inFlightId)
+    const outcome = mergeAddLabel(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: action.id, taskId, folded: !outcome.appended }
@@ -397,7 +436,7 @@ export class OfflineQueue {
   async enqueueRemoveLabel(ref: number | string, labelId: number, meta: Meta = {}): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
     const action: RemoveLabelAction = { ...this.stamp(meta), type: 'remove-label', taskId, labelId }
-    const outcome = mergeRemoveLabel(this.data.actions, action, this.inFlightId)
+    const outcome = mergeRemoveLabel(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: action.id, taskId, folded: !outcome.appended }
@@ -408,7 +447,7 @@ export class OfflineQueue {
     const taskId = this.requireTask(ref)
     const otherTaskId = this.requireTask(otherRef)
     const action: AddRelationAction = { ...this.stamp(meta), type: 'add-relation', taskId, otherTaskId, kind }
-    const outcome = mergeAddRelation(this.data.actions, action, this.inFlightId)
+    const outcome = mergeAddRelation(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: action.id, taskId, folded: !outcome.appended }
@@ -419,7 +458,7 @@ export class OfflineQueue {
     const taskId = this.requireTask(ref)
     const otherTaskId = this.requireTask(otherRef)
     const action: RemoveRelationAction = { ...this.stamp(meta), type: 'remove-relation', taskId, otherTaskId, kind }
-    const outcome = mergeRemoveRelation(this.data.actions, action, this.inFlightId)
+    const outcome = mergeRemoveRelation(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: action.id, taskId, folded: !outcome.appended }
@@ -437,7 +476,7 @@ export class OfflineQueue {
       userId,
       ...(meta.username ? { username: meta.username } : {}),
     }
-    const outcome = mergeAddAssignee(this.data.actions, action, this.inFlightId)
+    const outcome = mergeAddAssignee(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: action.id, taskId, folded: !outcome.appended }
@@ -455,7 +494,7 @@ export class OfflineQueue {
       userId,
       ...(meta.username ? { username: meta.username } : {}),
     }
-    const outcome = mergeRemoveAssignee(this.data.actions, action, this.inFlightId)
+    const outcome = mergeRemoveAssignee(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: action.id, taskId, folded: !outcome.appended }
@@ -467,9 +506,11 @@ export class OfflineQueue {
     // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!comment.trim()) throw new Error('A comment needs text')
     const tempCommentId = this.data.lastTempId - 1
-    this.data.lastTempId = tempCommentId
     const action: CreateCommentAction = { ...this.stamp(meta), type: 'create-comment', taskId, tempCommentId, comment }
-    await this.apply(mergeCreateComment(this.data.actions, action))
+    const outcome = mergeCreateComment(this.data.actions, action, this.held)
+    if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true, tempCommentId }
+    this.data.lastTempId = tempCommentId
+    await this.apply(outcome)
     return { actionId: action.id, taskId, folded: false, tempCommentId }
   }
 
@@ -482,7 +523,8 @@ export class OfflineQueue {
     if (!comment.trim()) throw new Error('A comment needs text')
     if (commentId < 0 && !this.hasCommentRef(commentId)) throw new Error(t('system.offline.commentNoLongerPending'))
     const action: UpdateCommentAction = { ...this.stamp(meta), type: 'update-comment', taskId, commentId, comment }
-    const outcome = mergeUpdateComment(this.data.actions, action, this.inFlightId)
+    const outcome = mergeUpdateComment(this.data.actions, action, this.inFlightId, this.held)
+    if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: outcome.foldedInto ?? action.id, taskId, folded: !outcome.appended }
   }
@@ -493,7 +535,7 @@ export class OfflineQueue {
     // i18n-ignore: an argument check the app's own UI cannot trigger
     if (!Number.isInteger(commentId) || commentId === 0) throw new Error('That comment is not known')
     const action: DeleteCommentAction = { ...this.stamp(meta), type: 'delete-comment', taskId, commentId }
-    const outcome = mergeDeleteComment(this.data.actions, action, this.inFlightId)
+    const outcome = mergeDeleteComment(this.data.actions, action, this.inFlightId, this.held)
     if (outcome.noop && outcome.removed.length === 0) return { actionId: '', taskId, folded: true }
     await this.apply(outcome)
     return { actionId: outcome.appended ? action.id : '', taskId, folded: !outcome.appended }
@@ -612,6 +654,9 @@ export class OfflineQueue {
     options: { addImageToken?: boolean; title?: string } = {}
   ): Promise<OfflineEnqueueResult> {
     const taskId = this.requireTask(ref)
+    if (this.data.actions.some((a) => a.type === 'delete' && a.taskId === taskId && !this.held.has(a.id))) {
+      return { actionId: '', taskId, folded: true }
+    }
     if (image.bytes.byteLength > MAX_QUEUED_IMAGE_BYTES) {
       throw new Error(t('system.offline.imageTooLarge', { name: image.name, limit: MAX_QUEUED_IMAGE_BYTES / 1024 / 1024 }))
     }
@@ -625,7 +670,11 @@ export class OfflineQueue {
       mime: IMAGE_MIME.test(image.mime) ? image.mime : 'application/octet-stream',
       ...(options.addImageToken ? { addImageToken: true } : {}),
     }
-    this.data.actions = [...this.data.actions, action]
+    const heldAt = this.data.actions.findIndex((a) => a.type === 'delete' && a.taskId === taskId && this.held.has(a.id))
+    this.data.actions =
+      heldAt === -1
+        ? [...this.data.actions, action]
+        : [...this.data.actions.slice(0, heldAt), action, ...this.data.actions.slice(heldAt)]
     await this.commit()
     return { actionId: action.id, taskId, folded: false }
   }
@@ -653,7 +702,7 @@ export class OfflineQueue {
    */
   async discardPending(ids: readonly string[]): Promise<number> {
     const wanted = new Set(ids)
-    const roots = this.data.actions.filter((a) => wanted.has(a.id) && a.id !== this.inFlightId)
+    const roots = this.data.actions.filter((a) => wanted.has(a.id) && a.id !== this.inFlightId && !this.held.has(a.id))
     const doomed = new Set(roots.map((a) => a.id))
     for (const a of roots) {
       if (a.type === 'create') {
@@ -743,8 +792,8 @@ export class OfflineQueue {
   async failForeign(): Promise<number> {
     const current = this.getOwner()
     if (!current) return 0
-    // The action being sent right now is already on the wire; leave it to finish.
-    const foreign = this.data.actions.filter((a) => a.id !== this.inFlightId && this.isForeign(a, current))
+    // The action being sent right now (or a held delete still being tried) is already on the wire; leave it to finish.
+    const foreign = this.data.actions.filter((a) => a.id !== this.inFlightId && !this.held.has(a.id) && this.isForeign(a, current))
     if (foreign.length === 0) return 0
 
     const failedAt = this.now().toISOString()

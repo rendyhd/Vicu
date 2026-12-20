@@ -236,6 +236,7 @@ export function registerIpcHandlers(): void {
   registerPortableHandlers(handleTrusted, { taskWriteDeps, notifyViewerSync, notifyMainWindow })
   registerCollaborationIpc(handleTrusted, {
     taskWriteDeps,
+    notifyViewerSync,
     currentUserId: () => {
       const config = loadConfig()
       return config?.vikunja_url ? knownUserIdFor(config.vikunja_url) : undefined
@@ -674,7 +675,15 @@ export function registerIpcHandlers(): void {
       const mode = currentWorkMode(config)
       const work = mode === 'all' ? undefined : { mode, scope: await currentScopeFor(config) }
       // Standalone lists (contract 25.3): hidden from Anytime and default custom lists.
-      const projectsList = (await activeProjects.list(config.vikunja_url)) ?? []
+      const projectsRaw = await activeProjects.list(config.vikunja_url)
+      const needsProjectTree = fromCustomList && (
+        (effectiveFilter.category_ids?.length ?? 0) > 0
+        || ((effectiveFilter.project_ids?.length ?? 0) > 0 && effectiveFilter.include_subprojects === true)
+      )
+      if (projectsRaw === null && needsProjectTree) {
+        return cachedFallback(t('errors.offline'), getCachedTasks()) ?? { success: false, error: t('errors.offline') }
+      }
+      const projectsList = projectsRaw ?? []
       const prefsValues = getSyncedPrefs().values
       const standaloneIds = standaloneProjectIds(projectsList, (id) => prefsValues[standaloneProjectKey(id)], config.inbox_project_id)
       context = {

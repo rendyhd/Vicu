@@ -192,12 +192,27 @@ export function useProjectCompleted(projectId: number, open: boolean, shownAbove
     }
   }, [listed, hasMore, isLoading, isLoadingMore, error, tasks.length, wantedRows, pageCount, maxPagesForSteps])
 
+  // Remember when opening and loading every page proved 0 eligible rows for this rawCount, so
+  // collapsing does not bounce back to rawCount > 0 and flash/collapse in a loop.
+  const emptyKey = rawCount !== undefined ? `${projectId}:${mode}:${rawCount}` : null
+  const [provedEmptyKey, setProvedEmptyKey] = useState<string | null>(null)
+  const verifiedEmptyNow = listed && !isLoading && !error && !hasMore && tasks.length === 0
+  useEffect(() => {
+    if (verifiedEmptyNow && emptyKey !== null && provedEmptyKey !== emptyKey) {
+      setProvedEmptyKey(emptyKey)
+    } else if (provedEmptyKey !== null && provedEmptyKey !== emptyKey) {
+      setProvedEmptyKey(null)
+    }
+  }, [verifiedEmptyNow, emptyKey, provedEmptyKey])
+
   // Once every page is loaded, tasks.length is exact; otherwise keep at least what is already listed.
   const count = rawCount === undefined
     ? undefined
     : listed && !isLoading && !error && !hasMore
       ? tasks.length
-      : Math.max(listed ? tasks.length : 0, rawCount)
+      : emptyKey !== null && provedEmptyKey === emptyKey
+        ? 0
+        : Math.max(listed ? tasks.length : 0, rawCount)
 
   useEffect(() => {
     if (count === 0) {

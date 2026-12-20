@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { api } from '@/lib/api'
 import { isTempTaskId } from '@/lib/pending-cache'
-import { routeForTask } from '@/lib/open-task'
+import { pathnameForRoute, routeForTask } from '@/lib/open-task'
 import { orderedSubtasksOnce } from '@/lib/subtask-positions'
 import { refreshTasks } from '@/lib/task-refresh'
 import type { CreateTaskPayload, Task, TaskReminder } from '@/lib/vikunja-types'
@@ -170,10 +170,11 @@ export function useTemplateActions() {
     }
     refreshTasks(queryClient)
     if (problems.length > 0) toast.error(problems.length === 1 ? problems[0] : t('templates.andMore', { first: problems[0], count: problems.length - 1 }))
+    const route = routeForTask(task, appConfig?.inbox_project_id ?? 0)
     const selection = useSelectionStore.getState()
     selection.selectTitleOf(task.id)
-    selection.requestOpenTask(task.id, { task })
-    void navigate(routeForTask(task, appConfig?.inbox_project_id ?? 0))
+    selection.requestOpenTask(task.id, { task, targetPathname: pathnameForRoute(route) })
+    void navigate(route)
   }, [projects, labels, createTask, addLabel, appConfig, queryClient, navigate])
 
   return { write, saveFrom, remove, make }

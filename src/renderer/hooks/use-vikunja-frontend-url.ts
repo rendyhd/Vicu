@@ -8,6 +8,12 @@ function serverInfoQueryKey(vikunjaUrl: string) {
   return ['server-info', vikunjaUrl] as const
 }
 
+async function fetchServerInfo(serverUrl: string) {
+  const info = await api.discoverAuthMethods(serverUrl)
+  if (info.discovery_error) throw new Error(info.discovery_error)
+  return info
+}
+
 /**
  * The Vikunja web UI base URL for "Copy link" when the Vikunja format is chosen:
  * - On desktop, `config.vikunja_url` is the Vikunja server address (available offline too).
@@ -21,7 +27,7 @@ export function useVikunjaFrontendUrl(config: Pick<AppConfig, 'vikunja_url' | 's
 
   const { data } = useQuery({
     queryKey: serverInfoQueryKey(serverUrl),
-    queryFn: () => api.discoverAuthMethods(serverUrl),
+    queryFn: () => fetchServerInfo(serverUrl),
     enabled,
     staleTime: Infinity,
   })
@@ -42,10 +48,14 @@ export async function resolveVikunjaFrontendUrl(
   const serverUrl = config?.vikunja_url?.trim() || ''
   if (config?.standalone_mode || !serverUrl) return null
   if (!isWebHost()) return normalizeHttpBaseUrl(serverUrl)
-  const info = await qc.fetchQuery({
-    queryKey: serverInfoQueryKey(serverUrl),
-    queryFn: () => api.discoverAuthMethods(serverUrl),
-    staleTime: Infinity,
-  })
-  return normalizeHttpBaseUrl(info?.frontend_url)
+  try {
+    const info = await qc.fetchQuery({
+      queryKey: serverInfoQueryKey(serverUrl),
+      queryFn: () => fetchServerInfo(serverUrl),
+      staleTime: Infinity,
+    })
+    return normalizeHttpBaseUrl(info?.frontend_url)
+  } catch {
+    return null
+  }
 }

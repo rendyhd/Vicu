@@ -466,6 +466,7 @@ async function undoComplete(taskId: number | string, itemElement: HTMLElement): 
     const newItem = buildTaskItemDOM(taskData)
     newItem.classList.add('selected')
     itemElement.replaceWith(newItem)
+    placeCluster(newItem)
     notifyHeight()
   } else {
     showError(result.error || t('quickView.errors.undo'))
@@ -489,6 +490,7 @@ async function toggleDueDate(): Promise<void> {
       taskData.due_date = '0001-01-01T00:00:00Z'
       item.dataset.task = JSON.stringify(taskData)
       showRowDates(item, taskData)
+      notifyHeight()
     } else {
       showError(result.error || t('quickView.errors.removeDueDate'))
     }
@@ -499,6 +501,7 @@ async function toggleDueDate(): Promise<void> {
       taskData.due_date = dueToday()
       item.dataset.task = JSON.stringify(taskData)
       showRowDates(item, taskData)
+      notifyHeight()
     } else {
       showError(result.error || t('quickView.errors.schedule'))
     }
@@ -635,6 +638,7 @@ async function saveEdit(item: HTMLElement, newTitle: string, newDescription: str
     newItem.dataset.taskId = item.dataset.taskId!
     newItem.dataset.task = item.dataset.task!
     item.replaceWith(newItem)
+    placeCluster(newItem)
     editingItem = null
     notifyHeight()
   } else {
@@ -649,6 +653,7 @@ function cancelEdit(item: HTMLElement): void {
   const restored = buildTaskItemDOM(task)
   restored.classList.add('selected')
   item.replaceWith(restored)
+  placeCluster(restored)
   editingItem = null
   notifyHeight()
 }

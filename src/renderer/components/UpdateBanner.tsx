@@ -4,6 +4,8 @@ import { Trans, useTranslation } from 'react-i18next'
 import { hasNewerVersion } from '@/lib/update-notice'
 import { skipUpdateVersion, useUpdateStore, watchUpdates } from '@/stores/update-store'
 
+const ALL_RELEASES_URL = 'https://github.com/rendyhd/vicu/releases'
+
 /**
  * The line above the content while a newer version is out. Its X skips that version, like Skip
  * this version in Settings, About (stores/update-store.ts); the next version shows it again.
@@ -29,7 +31,7 @@ export function UpdateBanner() {
         href="#"
         onClick={(e) => {
           e.preventDefault()
-          window.api.openDeepLink(update.releaseUrl)
+          window.api.openDeepLink(update.releaseUrl || ALL_RELEASES_URL)
         }}
         className="flex items-center gap-1 rounded-control px-2 py-1 text-xs font-medium text-[var(--accent-blue)] transition-colors hover:bg-accent-blue/20"
       >

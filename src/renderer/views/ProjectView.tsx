@@ -150,9 +150,15 @@ export function ProjectView() {
   }, [viewTasks, viewSections, pickedLabels, revealed])
   const hiddenCount = useMemo(() => {
     if (!availability.on) return 0
-    const count = (list: SectionData[]): number => list.reduce((sum, section) => sum + availability.hidden(section.tasks) + count(section.children), 0)
-    return availability.hidden(allTasks) + count(allSections)
-  }, [availability, allTasks, allSections])
+    const count = (all: readonly SectionData[], shown: readonly SectionData[]): number =>
+      all.reduce(
+        (sum, section, index) =>
+          sum + (section.tasks.length - (shown[index]?.tasks.length ?? 0)) + count(section.children, shown[index]?.children ?? []),
+        0,
+      )
+    return (allTasks.length - viewTasks.length) + count(allSections, viewSections)
+  }, [availability.on, allTasks, viewTasks, allSections, viewSections])
+  const shownAbove = useMemo(() => [...everyTask, ...sectionTasks(everySection)], [everyTask, everySection])
   const setReorderContext = useReorderStore((s) => s.setReorderContext)
   const clearSectionContexts = useReorderStore((s) => s.clearSectionContexts)
 
@@ -383,7 +389,7 @@ export function ProjectView() {
         key={pid}
         projectId={pid}
         project={activeProject}
-        shownAbove={[...everyTask, ...sectionTasks(everySection)]}
+        shownAbove={shownAbove}
         showAll={showAll}
       />
     </TaskList>

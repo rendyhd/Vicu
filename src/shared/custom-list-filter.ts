@@ -166,11 +166,17 @@ export function resolveProjectCategory(
   projects: ReadonlyArray<CustomListProject> | undefined,
   inboxProjectId: number | null | undefined,
   categoryOfTopLevel: ((topLevelProjectId: number) => string | null) | undefined,
+  listedCache?: ReadonlyMap<number, CustomListProject>,
 ): string | null {
-  if (!projects || !categoryOfTopLevel) return null
-  const listed = new Map<number, CustomListProject>()
-  for (const project of projects) {
-    if (!project.is_archived && project.id !== inboxProjectId) listed.set(project.id, project)
+  if (!categoryOfTopLevel) return null
+  let listed = listedCache
+  if (!listed) {
+    if (!projects) return null
+    const built = new Map<number, CustomListProject>()
+    for (const project of projects) {
+      if (!project.is_archived && project.id !== inboxProjectId) built.set(project.id, project)
+    }
+    listed = built
   }
   if (!listed.has(projectId)) return null
   const seen = new Set<number>([projectId])
@@ -314,12 +320,38 @@ export function matchesCustomList(
   return matchesForm(task, filter, dayOf(today), context) && ruleOf(filter, now, context.weekStart ?? getWeekStart())(task)
 }
 
+/** Precomputed per-list lookup tables so filtering `T` tasks against `P` projects stays O(T + P). */
+interface ScopeCache {
+  listedProjects?: ReadonlyMap<number, CustomListProject>
+  categoryCache?: Map<number, string | null>
+  selectedProjects?: Map<number, boolean>
+}
+
+function buildScopeCache(filter: CustomListFilterInput, context: CustomListContext): ScopeCache | undefined {
+  if (!context.projects || context.projects.length === 0) return undefined
+  const hasCategories = (filter.category_ids?.length ?? 0) > 0
+  const hasProjects = (filter.project_ids?.length ?? 0) > 0
+  if (!hasCategories && !hasProjects) return undefined
+  const cache: ScopeCache = {}
+  if (hasCategories) {
+    const listed = new Map<number, CustomListProject>()
+    for (const project of context.projects) {
+      if (!project.is_archived && project.id !== context.inboxProjectId) listed.set(project.id, project)
+    }
+    cache.listedProjects = listed
+    cache.categoryCache = new Map()
+  }
+  if (hasProjects) cache.selectedProjects = new Map()
+  return cache
+}
+
 /** The conditions of sections 3.1 to 3.3, without the rule. The reminder condition adds no server clause. */
 function matchesForm(
   task: CustomListTask,
   filter: CustomListFilterInput,
   day: LocalDate,
   context: CustomListContext,
+  scopeCache?: ScopeCache,
 ): boolean {
   const overdueToo = includesOverdue(filter)
 
@@ -335,12 +367,20 @@ function matchesForm(
   if (projectIds.length > 0 || categoryIds.length > 0) {
     let scopeOk = true
     if (projectIds.length > 0) {
-      const listed = matchesProjectSelection(task.project_id, projectIds, filter.include_subprojects === true, context.projects)
+      let listed = scopeCache?.selectedProjects?.get(task.project_id)
+      if (listed === undefined) {
+        listed = matchesProjectSelection(task.project_id, projectIds, filter.include_subprojects === true, context.projects)
+        scopeCache?.selectedProjects?.set(task.project_id, listed)
+      }
       const projectOk = filter.project_filter_mode === 'exclude' ? !listed : listed
       if (!projectOk) scopeOk = false
     }
     if (scopeOk && categoryIds.length > 0) {
-      const category = resolveProjectCategory(task.project_id, context.projects, context.inboxProjectId, context.projectCategoryOf)
+      let category = scopeCache?.categoryCache?.get(task.project_id)
+      if (category === undefined) {
+        category = resolveProjectCategory(task.project_id, context.projects, context.inboxProjectId, context.projectCategoryOf, scopeCache?.listedProjects)
+        scopeCache?.categoryCache?.set(task.project_id, category)
+      }
       const listed = category !== null && categoryIds.includes(category)
       const categoryOk = filter.category_filter_mode === 'exclude' ? !listed : listed
       if (!categoryOk) scopeOk = false
@@ -384,7 +424,8 @@ export function filterCustomList<T extends CustomListTask>(
   const withDone = readBlockedCondition(filter.blocked) && !context.taskDone
     ? { ...context, taskDone: doneLookup(tasks as ReadonlyArray<{ id: number; done?: boolean }>) }
     : context
-  return tasks.filter((task) => matchesForm(task, filter, day, withDone) && rule(task))
+  const scopeCache = buildScopeCache(filter, withDone)
+  return tasks.filter((task) => matchesForm(task, filter, day, withDone, scopeCache) && rule(task))
 }
 
 /** Whether the list reads whether other tasks are done: its `blocked` condition or Blockers first. */

@@ -20,6 +20,9 @@ interface SelectionState {
    * parents, opens it when it appears.
    */
   openRequest: OpenRequest | null
+  /** Live router pathname synced by OpenRequestWatcher, so a departing route never consumes a request meant for another route. */
+  currentPathname: string | null
+  setCurrentPathname: (pathname: string | null) => void
   /**
    * The tasks a link asked for (the task and its parents): the list it went to keeps them through
    * its filters until the view is left (`withRevealed`).
@@ -44,7 +47,7 @@ interface SelectionState {
   /** Open a subtask of the task whose card shows it: the card closes and the subtask opens under it. */
   openSubtask: (parentId: number, id: number) => void
   setFocusedTask: (id: number | null) => void
-  requestOpenTask: (id: number, details?: { ancestors?: readonly number[]; task?: Task | null }) => void
+  requestOpenTask: (id: number, details?: { ancestors?: readonly number[]; task?: Task | null; targetPathname?: string | null }) => void
   /**
    * A row calls this once it is on screen when the request names it: the requested task's own row
    * expands; a parent's row opens the subtasks down to the requested one under it. Either way the
@@ -104,6 +107,8 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
   expandedTaskId: null,
   focusedTaskId: null,
   openRequest: null,
+  currentPathname: null,
+  setCurrentPathname: (pathname) => set((state) => (state.currentPathname === pathname ? state : { currentPathname: pathname })),
   revealedTaskIds: NO_IDS,
   scrollToTaskId: null,
   selectedTaskIds: new Set(),
@@ -132,7 +137,7 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
   requestOpenTask: (id, details = {}) => {
     const ancestors = details.ancestors ?? []
     set({
-      openRequest: { id, ancestors, task: details.task ?? null },
+      openRequest: { id, ancestors, task: details.task ?? null, targetPathname: details.targetPathname ?? null },
       revealedTaskIds: new Set([id, ...ancestors]),
     })
   },

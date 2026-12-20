@@ -363,8 +363,14 @@ async function sendUpdate(queue: OfflineQueue, api: ReplayApi, action: UpdateAct
 async function turnRepeatOn(queue: OfflineQueue, api: ReplayApi, actionId: string): Promise<void> {
   const action = queue.getAction(actionId)
   if (action?.type !== 'update' || !action.repeatOff) return
-  const result = await api.updateTask(action.taskId, { ...action.repeatOff })
-  if (result.success) await queue.patchAction(actionId, { repeatOff: undefined })
+  const taskId = queue.resolveTaskRef(action.taskId)
+  if (taskId === null || taskId <= 0) return
+  try {
+    const result = await api.updateTask(taskId, { ...action.repeatOff })
+    if (result.success) await queue.patchAction(actionId, { repeatOff: undefined })
+  } catch {
+    // Best-effort restore; leave repeatOff recorded if the network or store call fails.
+  }
 }
 
 /** Find a label by title (case-insensitive), creating it when it does not exist yet. */

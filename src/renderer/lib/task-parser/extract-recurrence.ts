@@ -162,7 +162,7 @@ export function extractRecurrence(
   }
 
   // "every monday", "every mon": weekly. Only the word "every" is consumed here.
-  const weekdayRe = new RegExp(`(?:^|(?<=\\s))every(\\s+)(${WEEKDAY_WORDS})(?=\\s|$)`, 'gi')
+  const weekdayRe = new RegExp(`(?:^|(?<=\\s))every(\\s+)(${WEEKDAY_WORDS})(?=\\s|$|[.,!?;)](?=\\s|$))`, 'gi')
   while ((match = weekdayRe.exec(input)) !== null) {
     const start = match.index
     const everyEnd = start + 'every'.length

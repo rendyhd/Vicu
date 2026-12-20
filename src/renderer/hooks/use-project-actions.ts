@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { confirmDelete } from '@/lib/confirm-bridge'
@@ -17,6 +17,7 @@ import type { AppConfig, Project } from '@/lib/vikunja-types'
 import { sharedRoutineNamesIn } from '@/hooks/use-routines'
 import { projectDeleteQuestion, questionWithNote, sharedRoutineArchiveNote } from '@/lib/routine-sharing'
 import { hasVicuMetadataMarker } from '@/lib/metadata-tasks'
+import { refreshTasks } from '@/lib/task-refresh'
 import { projectDoneFilter, withoutSubtasksOfOpenParents } from '@/lib/project-completed'
 import { useSetSyncedPreference } from '@/hooks/use-synced-prefs'
 import { useWorkMode } from '@/hooks/use-work-mode'
@@ -138,8 +139,11 @@ export function useProjectActions() {
       const question = projectDeleteQuestion(deleteMessage(project.title), await sharedRoutineNamesIn(qc, project.id))
       const ok = await confirmDelete(question.message, { returnFocusTo, force: question.force })
       if (ok) {
-        deleteProject(project.id)
-        setSyncedPref.mutate({ key: standaloneProjectKey(project.id), value: null })
+        deleteProject(project.id, {
+          onSuccess: () => {
+            setSyncedPref.mutate({ key: standaloneProjectKey(project.id), value: null })
+          },
+        })
       }
     },
     [qc, deleteProject, setSyncedPref],
@@ -149,8 +153,12 @@ export function useProjectActions() {
    * Reopens every completed non-metadata task in `project` and its active descendant sections
    * (contract 12.6 & 25.4), sequentially through the write gate so Vikunja SQLite never locks.
    */
+  const uncheckingRef = useRef(false)
   const uncheckAll = useCallback(
     async (project: Project, returnFocusTo?: HTMLElement | null, showAll = false) => {
+      if (uncheckingRef.current) return
+      uncheckingRef.current = true
+      try {
       const allProjects = qc.getQueryData<Project[]>(['projects']) ?? [project]
       const treeIds = activeProjectTreeIds(project.id, allProjects)
       const mode = showAll ? 'all' : work.mode
@@ -197,7 +205,7 @@ export function useProjectActions() {
         if (res.success) reopened++
         else failed++
       }
-      qc.invalidateQueries({ queryKey: ['tasks'] })
+      refreshTasks(qc, [['tasks'], ['view-tasks'], ['section-tasks']])
       qc.invalidateQueries({ queryKey: ['project-counts'] })
       if (failed > 0) {
         toast.error(t('projects.actions.uncheckAllFailed', { count: failed, title: project.title }))
@@ -205,6 +213,9 @@ export function useProjectActions() {
         const message = t('projects.actions.uncheckAllDone', { count: reopened, title: project.title })
         toast.success(message)
         announce(message)
+      }
+      } finally {
+        uncheckingRef.current = false
       }
     },
     [qc, work],
