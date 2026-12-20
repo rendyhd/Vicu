@@ -233,10 +233,17 @@ export function remapProLedgerTask(from: number, to: number): void {
   service.mutate((current, deviceId) => {
     const now = Date.now()
     let next = remapLedgerTaskId(current, from, to)
-    // The record under its new id is a change of its own, and the temporary id gets a tombstone, so
-    // a copy synced before the replay cannot bring the old key back.
-    const promise = next.promises[String(to)]
-    if (promise && promise.value) next = setLedgerRecord(next, 'promises', String(to), promise.value, deviceId, now)
+    // Every record rewritten with the real id gets a fresh revision, and the temporary promise key
+    // gets a tombstone, so a copy synced before the replay cannot revert the remapped id.
+    for (const collection of ['promises', 'escalations', 'log', 'standards', 'meeting_preps'] as const) {
+      const prevMap = (current[collection] ?? {}) as Record<string, unknown>
+      const nextMap = (next[collection] ?? {}) as Record<string, { value?: unknown }>
+      for (const [id, record] of Object.entries(nextMap)) {
+        if (record && record.value && record !== prevMap[id]) {
+          next = setLedgerRecord(next, collection, id, record.value as never, deviceId, now)
+        }
+      }
+    }
     if (String(from) in current.promises) next = setLedgerRecord(next, 'promises', String(from), null, deviceId, now)
     return next
   })

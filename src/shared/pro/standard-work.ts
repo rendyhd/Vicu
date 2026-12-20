@@ -272,7 +272,6 @@ export function withRunToggled(standard: StandardWorkValue, day: LocalDate, nowI
   if (isRunCompleted(current)) {
     if (current?.checked_steps?.length) {
       runs[key] = { ...current, status: 'open' }
-      delete runs[key]
     } else {
       delete runs[key]
     }

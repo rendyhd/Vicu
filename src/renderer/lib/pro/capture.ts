@@ -30,6 +30,8 @@ export interface PromiseDraft {
   initiative?: number | null
   /** The lowest group label on the task (21.16): a person's promise there is made to the group. */
   group?: number | null
+  /** Existing promise when editing an existing task: preserved fields stay intact. */
+  existing?: PromiseValue | null
 }
 
 /** The lowest of a task's labels that is a group's, or null. */
@@ -50,15 +52,19 @@ export function proCaptureOperations(parsed: ParseResult | null | undefined, tas
   const operations: ProLedgerOperation[] = []
   if (parsed.estimate) operations.push({ op: 'estimate', taskId, minutes: parsed.estimate })
   if (parsed.person && parsed.person.id !== null) {
-    const value: PromiseValue = { dir: parsed.person.mine ? 'mine' : 'theirs', person: parsed.person.id }
+    const value: PromiseValue = {
+      ...(draft.existing ?? {}),
+      dir: parsed.person.mine ? 'mine' : 'theirs',
+      person: parsed.person.id,
+    }
     if (draft.words?.trim()) value.words = draft.words.trim()
     if (draft.done_when?.trim()) value.done_when = draft.done_when.trim()
     if (draft.needs?.length) value.needs = draft.needs
     if (typeof draft.initiative === 'number') value.initiative = draft.initiative
     // Who it was promised to (21.6): the one the text names, else the group whose label the task
-    // carries when the promise is theirs; without either, you.
+    // carries when the promise is theirs; without either, keep an existing recipient or leave unset.
     if (parsed.requester) value.to = parsed.requester.id !== null ? { person: parsed.requester.id } : { text: parsed.requester.name }
-    else if (!parsed.person.mine && typeof draft.group === 'number') value.to = { group: draft.group }
+    else if (!parsed.person.mine && typeof draft.group === 'number' && !draft.existing?.to) value.to = { group: draft.group }
     if (parsed.checkOn) value.check_on = parsed.checkOn
     operations.push({ op: 'set', collection: 'promises', id: String(taskId), value })
   }

@@ -13,7 +13,7 @@ import {
   UpdateStandardDialog,
 } from '@/components/pro/StandardWorkDialogs'
 import { useStandardWork } from '@/hooks/use-standard-work'
-import { toast } from '@/stores/toast-store'
+import { toast, UNDO_TOAST_MS } from '@/stores/toast-store'
 import { cn } from '@/lib/cn'
 import type { StandardWorkCadence } from '../../../shared/pro/ledger'
 import {
@@ -60,9 +60,13 @@ export function StandardWorkView() {
     () => sw.items.filter((item) => cadenceOf(item.value.cadence) === 'daily'),
     [sw.items],
   )
-  const dailyDone = useMemo(
-    () => dailyItems.filter((item) => isRunCompleted(runOf(item.value, sw.today))).length,
+  const activeDailyItems = useMemo(
+    () => dailyItems.filter((item) => runOf(item.value, sw.today)?.status !== 'ooo'),
     [dailyItems, sw.today],
+  )
+  const dailyDone = useMemo(
+    () => activeDailyItems.filter((item) => isRunCompleted(runOf(item.value, sw.today))).length,
+    [activeDailyItems, sw.today],
   )
 
   if (!sw.on) return <ProOffNotice title={t('pro.standardWork.title')} />
@@ -95,8 +99,13 @@ export function StandardWorkView() {
   }
 
   const handleOoo = async () => {
-    const ok = await sw.markDayOutOfOffice()
-    if (ok) toast.success(t('pro.standardWork.oooDone'))
+    const undo = await sw.markDayOutOfOffice()
+    if (undo) {
+      toast.success(t('pro.standardWork.oooDone'), {
+        durationMs: UNDO_TOAST_MS,
+        action: { label: t('app.undo'), onAction: () => void undo() },
+      })
+    }
   }
 
   const submitPdca = async (id: string) => {
@@ -134,7 +143,7 @@ export function StandardWorkView() {
           <p className="text-meta text-text-secondary">
             {t('pro.standardWork.summary', {
               done: dailyDone,
-              total: dailyItems.length,
+              total: activeDailyItems.length,
               monthDone: sw.stability.doneWorkdays,
               monthTotal: sw.stability.totalWorkdays,
               pdca: sw.stability.openPdca,
@@ -194,32 +203,35 @@ export function StandardWorkView() {
                 return (
                   <div
                     key={item.id}
-                    onClick={() => setOpenId(item.id)}
-                    className="flex cursor-pointer items-center gap-3 rounded-card px-2.5 py-2.5 transition-colors duration-fade-fast hover:bg-bg-hover"
+                    className="flex items-center gap-3 rounded-card px-2.5 py-2.5 transition-colors duration-fade-fast hover:bg-bg-hover"
                   >
-                    <span onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={done}
-                        onChange={() => void sw.toggleDone(item.id)}
-                        aria-label={item.value.title}
-                      />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className={cn('truncate text-task-title text-text', (done || ooo) && 'line-through text-text-secondary')}>
-                        {item.value.title}
+                    <Checkbox
+                      checked={done}
+                      onChange={() => void sw.toggleDone(item.id)}
+                      aria-label={item.value.title}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(item.id)}
+                      className="flex min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:underline"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className={cn('truncate text-task-title text-text', (done || ooo) && 'line-through text-text-secondary')}>
+                          {item.value.title}
+                        </div>
+                        <div className="text-meta text-text-secondary">
+                          {whenText(item)}
+                          {item.value.duration ? ` · ${item.value.duration}m` : ''}
+                          {` · v${item.value.version}`}
+                          {ooo ? ` · ${t('pro.standardWork.oooTag')}` : ''}
+                        </div>
                       </div>
-                      <div className="text-meta text-text-secondary">
-                        {whenText(item)}
-                        {item.value.duration ? ` · ${item.value.duration}m` : ''}
-                        {` · v${item.value.version}`}
-                        {ooo ? ` · ${t('pro.standardWork.oooTag')}` : ''}
+                      <div className="hidden items-center gap-1 sm:flex" aria-hidden>
+                        {history.map((cell, i) => (
+                          <span key={i} className={cn('h-1.5 w-1.5 rounded-full', dotTone(cell))} />
+                        ))}
                       </div>
-                    </div>
-                    <div className="hidden items-center gap-1 sm:flex" aria-hidden>
-                      {history.map((cell, i) => (
-                        <span key={i} className={cn('h-1.5 w-1.5 rounded-full', dotTone(cell))} />
-                      ))}
-                    </div>
+                    </button>
                   </div>
                 )
               }

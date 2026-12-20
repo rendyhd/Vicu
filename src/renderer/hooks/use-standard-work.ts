@@ -88,14 +88,21 @@ export function useStandardWork() {
     [mutateOne, today],
   )
 
-  const markDayOutOfOffice = useCallback(async (): Promise<boolean> => {
+  const markDayOutOfOffice = useCallback(async (): Promise<(() => Promise<boolean>) | null> => {
     const live = standardsOf(currentLedger(queryClient)).filter((item) => cadenceOf(item.value.cadence) === 'daily')
-    if (live.length === 0) return true
+    if (live.length === 0) return () => Promise.resolve(true)
+    const previous = live.map((item) => ({ id: item.id, value: item.value }))
     const nowIso = new Date().toISOString()
-    return writeLedger(
+    const ok = await writeLedger(
       queryClient,
       live.map((item) => setRecord('standards', item.id, withOutOfOffice(item.value, today, nowIso))),
     )
+    if (!ok) return null
+    return () =>
+      writeLedger(
+        queryClient,
+        previous.map((item) => setRecord('standards', item.id, item.value)),
+      )
   }, [queryClient, today])
 
   const flagDeviation = useCallback(

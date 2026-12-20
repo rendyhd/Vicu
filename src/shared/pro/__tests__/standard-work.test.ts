@@ -73,6 +73,13 @@ describe('Leader Standard Work pure logic', () => {
     sw = withRunToggled(sw, '2026-12-01', '2026-12-01T08:30:00Z')
     expect(sw.runs?.['2026-12-01']?.status).toBe('done')
 
+    // Unchecking a completed run preserves checked_steps under status 'open'.
+    sw = withRunToggled(sw, '2026-12-01', '2026-12-01T08:35:00Z')
+    expect(sw.runs?.['2026-12-01']?.status).toBe('open')
+    expect(sw.runs?.['2026-12-01']?.checked_steps).toEqual(['s1'])
+    sw = withRunToggled(sw, '2026-12-01', '2026-12-01T08:40:00Z')
+    expect(sw.runs?.['2026-12-01']?.status).toBe('done')
+
     sw = withDeviationAdded(
       sw,
       '2026-12-02',

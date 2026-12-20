@@ -144,13 +144,16 @@ export function meetingReadiness(
   let total = 0
   let ready = 0
   const standingState = prep?.standing_state ?? {}
+  const chapterIds = new Set<string>()
   for (const chapter of meeting.chapters ?? []) {
+    chapterIds.add(chapter.id)
     for (const topic of chapter.standing ?? []) {
       total++
       if (standingState[topic.id]?.ready === true) ready++
     }
   }
   for (const topic of prep?.topics ?? []) {
+    if (!chapterIds.has(topic.chapter_id)) continue
     total++
     if (topic.ready === true) ready++
   }
@@ -308,6 +311,18 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+function escapeHtmlLines(value: string): string {
+  return escapeHtml(value).replace(/\r?\n/g, '<br/>')
+}
+
+function pushIndentedLines(md: string[], txt: string[], text: string, prefixMd = '', prefixTxt = ''): void {
+  const lines = text.split(/\r?\n/)
+  lines.forEach((line, i) => {
+    md.push(i === 0 ? `  - ${prefixMd}${line}` : `    ${line}`)
+    txt.push(i === 0 ? `    ${prefixTxt}${line}` : `    ${line}`)
+  })
+}
+
 function slug(name: string): string {
   return name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'meeting'
 }
@@ -390,32 +405,17 @@ export function exportMeetingDocument(
       txt.push(`  • ${topic.title}${tag}`)
       let li = `<li><strong>${escapeHtml(topic.title)}</strong>${tag ? ` ${escapeHtml(tag)}` : ''}`
       if (options.includeNotes && topic.notes.trim()) {
-        md.push(`  - ${topic.notes.trim()}`)
-        txt.push(`    ${topic.notes.trim()}`)
-        li += `<br/><span>${escapeHtml(topic.notes.trim())}</span>`
+        const trimmed = topic.notes.trim()
+        pushIndentedLines(md, txt, trimmed)
+        li += `<br/><span>${escapeHtmlLines(trimmed)}</span>`
       }
       if (options.includePrivate && topic.privateNote.trim()) {
-        md.push(`  - *(${options.labels.privatePrefix})* ${topic.privateNote.trim()}`)
-        txt.push(`    (${options.labels.privatePrefix}) ${topic.privateNote.trim()}`)
-        li += `<br/><em>(${escapeHtml(options.labels.privatePrefix)}) ${escapeHtml(topic.privateNote.trim())}</em>`
+        const trimmed = topic.privateNote.trim()
+        pushIndentedLines(md, txt, trimmed, `*(${options.labels.privatePrefix})* `, `(${options.labels.privatePrefix}) `)
+        li += `<br/><em>(${escapeHtml(options.labels.privatePrefix)}) ${escapeHtmlLines(trimmed)}</em>`
       }
       li += '</li>'
       html.push(li)
-    }
-
-    if (isMinutes) {
-      for (const d of chapter.decisions) {
-        md.push(`- **${options.labels.decisions}:** ${d.text}`)
-        txt.push(`  [${options.labels.decisions}] ${d.text}`)
-        html.push(`<li><strong>${escapeHtml(options.labels.decisions)}:</strong> ${escapeHtml(d.text)}</li>`)
-      }
-      for (const a of chapter.actions) {
-        const owner = a.owner ? `${a.owner} — ` : ''
-        const due = a.due ? ` (${a.due})` : ''
-        md.push(`- **${options.labels.actions}:** ${owner}${a.title}${due}`)
-        txt.push(`  [${options.labels.actions}] ${owner}${a.title}${due}`)
-        html.push(`<li><strong>${escapeHtml(options.labels.actions)}:</strong> ${escapeHtml(owner + a.title + due)}</li>`)
-      }
     }
 
     md.push('')

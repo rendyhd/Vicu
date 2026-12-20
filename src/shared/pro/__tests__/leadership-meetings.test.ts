@@ -117,6 +117,37 @@ describe('Leadership Meetings prep, live capture, and export', () => {
     expect(minutes.markdown).toContain('Approved 2 spare scanners')
     expect(minutes.markdown).toContain('**$Jan** — Order Zebra scanners')
     expect(minutes.markdown).toContain('Follow up privately with Elena')
+    // Decisions and actions are summarized once at the top, not duplicated under chapters.
+    expect(minutes.markdown.match(/Approved 2 spare scanners/g)).toHaveLength(1)
+    expect(minutes.markdown.match(/Order Zebra scanners/g)).toHaveLength(1)
+
+    // Multi-line notes preserve breaks in HTML and indent continuations in Markdown.
+    const multiPrep = withStandingState(prep, 'st1', {
+      notes: 'Line one\nLine two',
+      ready: true,
+    })
+    const multiAgenda = exportMeetingDocument(
+      resolveMeetingWeek({ id: 'm1', value: meeting }, '2026-12-01', multiPrep, prevPrep),
+      {
+        kind: 'agenda',
+        includeNotes: true,
+        includeTimeboxes: false,
+        includePrivate: false,
+        weekLabel: 'W49',
+        labels: { agenda: 'Agenda', minutes: 'Minutes', decisions: 'Decisions', actions: 'Actions', privatePrefix: 'Private', duePrefix: 'due' },
+      },
+    )
+    expect(multiAgenda.html).toContain('Line one<br/>Line two')
+    expect(multiAgenda.markdown).toContain('  - Line one\n    Line two')
+
+    // Orphaned topics from removed chapters do not count toward readiness.
+    const orphanPrep = withTopicAdded(prep, {
+      id: 'orphan1',
+      chapter_id: 'removed-chapter',
+      title: 'Stale topic',
+      ready: false,
+    })
+    expect(resolveMeetingWeek({ id: 'm1', value: meeting }, '2026-12-01', orphanPrep, prevPrep).readiness).toEqual({ ready: 2, total: 3 })
 
     // Promoting an ad-hoc topic moves it into the template and preserves its notes
     const russian = exportMeetingDocument(

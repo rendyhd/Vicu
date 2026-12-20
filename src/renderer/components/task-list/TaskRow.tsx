@@ -61,11 +61,12 @@ import { useAvailability, useReasonText } from '@/hooks/use-availability'
 import { useOpenBlockers } from '@/hooks/use-task-done'
 import { usePromiseOf } from '@/hooks/use-promises'
 import { PromiseLine } from '@/components/pro/PromiseLine'
+import { usePro } from '@/hooks/use-pro'
 import { usePeople, usePersonLabels } from '@/hooks/use-people'
 import { PersonMark } from '@/components/pro/PersonMark'
 import { VerdictBar, verdictForKey } from '@/components/pro/VerdictBar'
 import { canSnooze, isSent, readVerdictSnoozes } from '../../../shared/pro/promises'
-import { estimateOf, finalVerdictOf } from '../../../shared/pro/ledger'
+import { estimateOf, finalVerdictOf, recordValue } from '../../../shared/pro/ledger'
 import { currentLedger, useProLedger, writeLedger } from '@/hooks/use-pro-ledger'
 import { formatLength } from '@/lib/planner-timeline'
 import { useDateFormat } from '@/hooks/use-date-format'
@@ -238,6 +239,7 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
     const addLabel = useAddLabel()
     const createLabel = useCreateLabel()
     const parser = useTaskParser(NO_TITLE_PLACES, TITLE_EDITOR_PARSER_OPTIONS)
+    const promisesOn = usePro().layer('promises')
     const people = usePeople()
     const groupLabelIds = useGroups().labelIds
     const { data: allLabels } = useLabels()
@@ -358,9 +360,11 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
           ...(personLabelId !== null ? [personLabelId] : []),
           ...namedLabelIds,
         ]
+        const ledgerNow = currentLedger(queryClient)
         const operations = proCaptureOperations(proParsed, task.id, {
-          initiative: initiativeOfProject(currentLedger(queryClient), targetProjectId),
+          initiative: initiativeOfProject(ledgerNow, targetProjectId),
           group: groupLabelOf(allTaskLabelIds, groupLabelIds),
+          existing: recordValue(ledgerNow.promises, task.id),
         })
         if (operations.length > 0) void writeLedger(queryClient, operations)
       }
@@ -419,7 +423,7 @@ const TaskTitleEditor = forwardRef<TaskTitleEditorHandle, TaskTitleEditorProps>(
           enabled={parser.enabled && isDirty}
           projects={projectItems}
           labels={labelItems}
-          people={parser.parserConfig.pro ? people : undefined}
+          people={promisesOn ? people : undefined}
           inputRef={inputRef}
           placeholder={t('task.row.titlePlaceholder')}
           showBangTodayHint={isDirty && !parser.enabled && !!parser.parserConfig.bangToday}
@@ -503,8 +507,13 @@ function TaskRowInner({
   const isFocused = useSelectionStore((s) => s.focusedTaskId === task.id)
   const isSelected = useSelectionStore((s) => s.selectedTaskIds.has(task.id))
   // This task, or a subtask of it, was asked to be shown (Quick find, a clicked reminder): open it
-  // once the row is on screen (lib/open-task.ts).
-  const isOpenRequested = useSelectionStore((s) => s.openRequest !== null && (s.openRequest.id === task.id || s.openRequest.ancestors.includes(task.id)))
+  // once the row is on screen on the target route (lib/open-task.ts).
+  const isOpenRequested = useSelectionStore(
+    (s) =>
+      s.openRequest !== null &&
+      (s.openRequest.targetPathname == null || s.currentPathname === null || s.openRequest.targetPathname === s.currentPathname) &&
+      (s.openRequest.id === task.id || s.openRequest.ancestors.includes(task.id)),
+  )
   const scrollToMe = useSelectionStore((s) => s.scrollToTaskId === task.id)
   // A subtask opened from this task's card is shown as a row of its own under this one.
   const hasOpenedSubtask = useSelectionStore((s) => s.openedSubtasks.some((entry) => entry.parentId === task.id))

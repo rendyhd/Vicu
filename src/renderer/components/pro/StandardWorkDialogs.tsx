@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import { Dialog } from '@/components/overlay/Dialog'
 import { Button } from '@/components/shared/Button'
+import { confirmDelete } from '@/lib/confirm-bridge'
 import { newLedgerId } from '@/hooks/use-pro-ledger'
 import { defaultNewStandard } from '@/hooks/use-standard-work'
 import { useLeadershipMeetings } from '@/hooks/use-leadership-meetings'
@@ -85,6 +86,8 @@ export function StandardWorkEditorDialog({
 
   const remove = async () => {
     if (!standard || !onDelete) return
+    const confirmed = await confirmDelete(t('pro.standardWork.dialog.confirmDelete', { title: standard.value.title }), { force: true })
+    if (!confirmed) return
     setSaving(true)
     const ok = await onDelete(standard.id)
     setSaving(false)

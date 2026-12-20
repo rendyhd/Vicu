@@ -45,7 +45,7 @@ export function extractPersonPrefix(
   if (!people.length) return { person: null, tokens: [] }
   const from = consumed.filter((region) => region.start === 0 || input.slice(0, region.start).trim() === '').reduce((max, region) => Math.max(max, region.end), 0)
   const rest = input.slice(from)
-  const match = /^(\s*)(for\s+)?([\p{L}][\p{L}'.-]*(?:\s+[\p{L}][\p{L}'.-]*){0,2}):\s+/iu.exec(rest)
+  const match = /^(\s*)(for\s+)?([\p{L}\p{M}][\p{L}\p{M}'.-]*(?:\s+[\p{L}\p{M}][\p{L}\p{M}'.-]*){0,2}):\s+/iu.exec(rest)
   if (!match) return { person: null, tokens: [] }
   const found = matchPerson(match[3], people)
   if (found.id === null) return { person: null, tokens: [] }
@@ -63,7 +63,7 @@ export type DollarPerson =
 
 // `for` (optional), `$`, then a quoted name or a name starting with a letter; a `:` right after the
 // name belongs to the phrase. The name ends at a space, the end or one of . , ; : ! ? )
-const DOLLAR_PERSON = /(?<=^|\s)(for\s+)?\$(?:"([^"\n]+)"|(\p{L}[\p{L}\p{N}_'-]*(?:\.[\p{L}\p{N}_'-]+)*))(:)?(?=[\s.,;:!?)]|$)/giu
+const DOLLAR_PERSON = /(?<=^|\s)(for\s+)?\$(?:"([^"\n]+)"|(\p{L}[\p{L}\p{M}\p{N}_'-]*(?:\.[\p{L}\p{M}\p{N}_'-]+)*))(:)?(?=[\s.,;:!?)]|$)/giu
 
 /**
  * `$Lalith`, `$"Jan de Vries"` or `for $Priya` anywhere (section 5.5): the first one only, and none

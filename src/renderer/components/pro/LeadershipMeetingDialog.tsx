@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog } from '@/components/overlay/Dialog'
 import { Button } from '@/components/shared/Button'
+import { confirmDelete } from '@/lib/confirm-bridge'
 import { useGroups } from '@/hooks/use-groups'
 import { defaultNewLeadershipMeeting, useLeadershipMeetings } from '@/hooks/use-leadership-meetings'
 import type { LeadershipMeetingItem } from '../../../shared/pro/leadership-meetings'
@@ -44,10 +45,12 @@ export function LeadershipMeetingDialog({ meeting, onClose, onSaved, onDeleted }
 
   const remove = async () => {
     if (!meeting) return
-    setSaving(true)
-    const ok = await deleteMeeting(meeting.id)
-    setSaving(false)
+    const ok = await confirmDelete(t('pro.leadershipMeetings.dialog.confirmDelete', { name: meeting.value.name }), { force: true })
     if (!ok) return
+    setSaving(true)
+    const deleted = await deleteMeeting(meeting.id)
+    setSaving(false)
+    if (!deleted) return
     onDeleted?.()
     onClose()
   }

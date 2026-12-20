@@ -240,6 +240,50 @@ describe('pro ledger service', () => {
       expect(ledger.estimates['-5']).toBeUndefined()
     })
 
+    it('bumps revisions on standards and meeting_preps so server merge keeps remapped ids', async () => {
+      writeConfig()
+      state.offline = true
+      const service = await loadService()
+      service.mutateProLedger([
+        {
+          op: 'set',
+          collection: 'standards',
+          id: 'sw1',
+          value: {
+            title: 'Walk',
+            cadence: 'daily',
+            version: 1,
+            updated_on: '2026-12-01',
+            steps: [],
+            deviations: [{ id: 'd1', at: '2026-12-01', text: 'Fix', task_id: -7 }],
+          },
+        },
+        {
+          op: 'set',
+          collection: 'meeting_preps',
+          id: 'm1:2026-11-30',
+          value: {
+            meeting_id: 'm1',
+            week: '2026-11-30',
+            standing_state: {},
+            topics: [],
+            decisions: [],
+            actions: [{ id: 'a1', chapter_id: 'c1', title: 'Act', task_id: -7, at: '2026-12-01T09:00:00Z' }],
+          },
+        },
+      ])
+      const before = service.getProLedger().ledger
+      const oldStdRev = before.standards.sw1.revision
+      const oldPrepRev = before.meeting_preps['m1:2026-11-30'].revision
+
+      service.remapProLedgerTask(-7, 77)
+      const after = service.getProLedger().ledger
+      expect(after.standards.sw1.value?.deviations?.[0]?.task_id).toBe(77)
+      expect(after.meeting_preps['m1:2026-11-30'].value?.actions?.[0]?.task_id).toBe(77)
+      expect(after.standards.sw1.revision).not.toEqual(oldStdRev)
+      expect(after.meeting_preps['m1:2026-11-30'].revision).not.toEqual(oldPrepRev)
+    })
+
     it('does nothing when the ledger never named the task', async () => {
       writeConfig()
       state.offline = true

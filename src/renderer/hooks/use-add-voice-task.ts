@@ -12,6 +12,7 @@ import { useAddLabel, useCreateLabel, useCreateTask } from './use-task-mutations
 import { getParserConfig } from '@/lib/task-parser'
 import { buildCreateExtras } from '@/lib/composer-queue'
 import { isTempTaskId } from '@/lib/pending-cache'
+import { refreshTasks } from '@/lib/task-refresh'
 import { finishProCapture, groupLabelOf, initiativeOfProject, proPersonLabelId } from '@/lib/pro/capture'
 import { voiceConfirmation, voiceTaskDraft, type VoiceListDefaults } from '@/lib/voice/voice-task'
 import { toast } from '@/stores/toast-store'
@@ -71,10 +72,11 @@ export function useAddVoiceTask(): (text: string, list?: VoiceListDefaults | nul
       const namedLabelIds = draft.labelNames.flatMap(
         (name) => labels.find((label) => label.title.toLowerCase() === name.toLowerCase())?.id ?? [],
       )
-      void finishProCapture(queryClient, task, draft.parsed, {
+      await finishProCapture(queryClient, task, draft.parsed, {
         initiative: initiativeOfProject(currentLedger(queryClient), draft.projectId),
         group: groupLabelOf([...explicitLabels.map((label) => label.id), ...namedLabelIds], groupLabelIds),
       })
+      if (draft.parsed.flag) refreshTasks(queryClient)
     }
     // Online, the labels go on after the create (a queued create carries them in `extras`).
     if (!isTempTaskId(task.id) && (draft.labelNames.length > 0 || personLabelId !== null)) {

@@ -130,7 +130,7 @@ export function usePasteTasks({ projectId, defaultDueDate }: UsePasteTasksOption
             const namedLabelIds = plan.labelNames.flatMap(
               (name) => knownLabels.find((label) => label.title.toLowerCase() === name.toLowerCase())?.id ?? [],
             )
-            void finishProCapture(current.queryClient, task, plan.parsed, {
+            await finishProCapture(current.queryClient, task, plan.parsed, {
               initiative: initiativeOfProject(currentLedger(current.queryClient), plan.projectId),
               group: groupLabelOf([...explicitLabels.map((label) => label.id), ...namedLabelIds], current.groupLabelIds),
             })

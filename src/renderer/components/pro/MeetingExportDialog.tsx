@@ -55,13 +55,18 @@ export function MeetingExportDialog({
   )
 
   const copy = async () => {
-    if (format === 'markdown') {
-      await api.writeClipboardRich(doc.markdown)
-      toast.success(t('pro.leadershipMeetings.export.copiedMarkdown'))
-    } else {
-      await api.writeClipboardRich(doc.text, doc.html)
-      toast.success(t('pro.leadershipMeetings.export.copiedRich'))
+    const ok = format === 'markdown'
+      ? await api.writeClipboardRich(doc.markdown)
+      : await api.writeClipboardRich(doc.text, doc.html)
+    if (!ok) {
+      toast.error(t('pro.leadershipMeetings.export.copyFailed'))
+      return
     }
+    toast.success(
+      format === 'markdown'
+        ? t('pro.leadershipMeetings.export.copiedMarkdown')
+        : t('pro.leadershipMeetings.export.copiedRich'),
+    )
     onClose()
   }
 
@@ -96,9 +101,11 @@ export function MeetingExportDialog({
 
       {/* Document Kind & Format Switchers */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-5 border-b border-border text-meta">
+        <div role="tablist" className="flex items-center gap-5 border-b border-border text-meta">
           <button
             type="button"
+            role="tab"
+            aria-selected={kind === 'agenda'}
             onClick={() => setKind('agenda')}
             className={cn(
               '-mb-px border-b-2 pb-1.5 transition-colors duration-fade-fast',
@@ -109,6 +116,8 @@ export function MeetingExportDialog({
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={kind === 'minutes'}
             onClick={() => setKind('minutes')}
             className={cn(
               '-mb-px border-b-2 pb-1.5 transition-colors duration-fade-fast',
@@ -119,9 +128,11 @@ export function MeetingExportDialog({
           </button>
         </div>
 
-        <div className="flex items-center gap-0.5 rounded-control border border-border bg-bg-hover p-0.5 text-caption">
+        <div role="radiogroup" className="flex items-center gap-0.5 rounded-control border border-border bg-bg-hover p-0.5 text-caption">
           <button
             type="button"
+            role="radio"
+            aria-checked={format === 'richtext'}
             onClick={() => setFormat('richtext')}
             className={cn(
               'rounded-control px-2.5 py-1 transition-colors duration-fade-fast',
@@ -132,6 +143,8 @@ export function MeetingExportDialog({
           </button>
           <button
             type="button"
+            role="radio"
+            aria-checked={format === 'markdown'}
             onClick={() => setFormat('markdown')}
             className={cn(
               'rounded-control px-2.5 py-1 transition-colors duration-fade-fast',

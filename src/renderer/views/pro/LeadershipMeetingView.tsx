@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Pencil, Plus, Trash2 } from 'lucide-react'
@@ -65,11 +65,64 @@ export function LeadershipMeetingView() {
   const [newChapterTitle, setNewChapterTitle] = useState('')
   const [newChapterMinutes, setNewChapterMinutes] = useState('15')
 
+  // Local buffered drafts for topic notes & private notes so typing does not race per-keystroke IPC.
+  type PendingNoteWrite = { standing: boolean; topicId: string; patch: { notes?: string; private_note?: string } }
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, { notes?: string; privateNote?: string }>>({})
+  const pendingWritesRef = useRef<Map<string, PendingNoteWrite>>(new Map())
+  const flushTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+
   const { saveMeeting } = useLeadershipMeetings()
   const view = useLeadershipMeetingWeek(meetingId, week)
+  const viewRef = useRef(view)
+  viewRef.current = view
   const sw = useStandardWork()
   const groups = useGroups()
   const portfolio = usePortfolio()
+
+  const flushNote = useCallback((topicId: string) => {
+    const timer = flushTimersRef.current.get(topicId)
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      flushTimersRef.current.delete(topicId)
+    }
+    const pending = pendingWritesRef.current.get(topicId)
+    if (!pending) return
+    pendingWritesRef.current.delete(topicId)
+    if (pending.standing) void viewRef.current.updateStanding(pending.topicId, pending.patch)
+    else void viewRef.current.updateTopic(pending.topicId, pending.patch)
+  }, [])
+
+  const flushAllNotes = useCallback(() => {
+    for (const topicId of [...pendingWritesRef.current.keys()]) flushNote(topicId)
+  }, [flushNote])
+
+  // Flush unsaved drafts on unmount.
+  useEffect(() => () => flushAllNotes(), [flushAllNotes])
+
+  // Reset local UI state when switching between meetings.
+  useEffect(() => {
+    flushAllNotes()
+    setNoteDrafts({})
+    setOpenTopicId(null)
+    setPeekLastWeekId(null)
+    setAddingTopicChId(null)
+    setNewTopicTitle('')
+    setNewTopicKind('discuss')
+    setEditingMeta(false)
+    setExporting(false)
+    setCaptureChapterId('')
+    setCaptureInput('')
+    setStandingDrafts({})
+    setStandingLiveDrafts({})
+    setNewChapterTitle('')
+    setNewChapterMinutes('15')
+  }, [meetingId, flushAllNotes])
+
+  // Clear local note drafts when changing week (after flushing the previous week's pending edits).
+  useEffect(() => {
+    flushAllNotes()
+    setNoteDrafts({})
+  }, [week, flushAllNotes])
 
   const resolved = view.resolved
   const meeting = view.meeting
@@ -154,14 +207,29 @@ export function LeadershipMeetingView() {
     else void view.updateTopic(topic.id, { discussed: !topic.discussed })
   }
 
+  const scheduleNoteSave = (topic: ResolvedTopic, patch: { notes?: string; private_note?: string }) => {
+    const prev = pendingWritesRef.current.get(topic.id)
+    pendingWritesRef.current.set(topic.id, {
+      standing: topic.standing,
+      topicId: topic.id,
+      patch: { ...(prev?.patch ?? {}), ...patch },
+    })
+    const existing = flushTimersRef.current.get(topic.id)
+    if (existing !== undefined) clearTimeout(existing)
+    flushTimersRef.current.set(
+      topic.id,
+      setTimeout(() => flushNote(topic.id), 350),
+    )
+  }
+
   const updateTopicNotes = (topic: ResolvedTopic, notes: string) => {
-    if (topic.standing) void view.updateStanding(topic.id, { notes })
-    else void view.updateTopic(topic.id, { notes })
+    setNoteDrafts((prev) => ({ ...prev, [topic.id]: { ...prev[topic.id], notes } }))
+    scheduleNoteSave(topic, { notes })
   }
 
   const updateTopicPrivate = (topic: ResolvedTopic, privateNote: string) => {
-    if (topic.standing) void view.updateStanding(topic.id, { private_note: privateNote })
-    else void view.updateTopic(topic.id, { private_note: privateNote })
+    setNoteDrafts((prev) => ({ ...prev, [topic.id]: { ...prev[topic.id], privateNote } }))
+    scheduleNoteSave(topic, { private_note: privateNote })
   }
 
   const submitNewTopic = async (chapterId: string) => {
@@ -178,18 +246,25 @@ export function LeadershipMeetingView() {
     if (!raw || !activeCaptureChapterId || capturing) return
     setCapturing(true)
     let ok = false
-    if (captureKind === 'action') {
-      ok = await view.captureAction(activeCaptureChapterId, raw)
-      if (ok) toast.success(t('pro.leadershipMeetings.capture.actionSaved'))
-    } else if (captureKind === 'decision') {
-      ok = await view.captureDecision(activeCaptureChapterId, raw)
-      if (ok) toast.success(t('pro.leadershipMeetings.capture.decisionSaved'))
-    } else {
-      const id = await view.addTopic(activeCaptureChapterId, raw, 'discuss')
-      ok = !!id
-      if (ok) toast.success(t('pro.leadershipMeetings.capture.topicSaved'))
+    try {
+      if (captureKind === 'action') {
+        const res = await view.captureAction(activeCaptureChapterId, raw)
+        ok = res !== false
+        if (res === 'saved') toast.success(t('pro.leadershipMeetings.capture.actionSaved'))
+        else if (res === 'no-inbox') toast.info(t('pro.leadershipMeetings.capture.actionSavedNoInbox'))
+      } else if (captureKind === 'decision') {
+        ok = await view.captureDecision(activeCaptureChapterId, raw)
+        if (ok) toast.success(t('pro.leadershipMeetings.capture.decisionSaved'))
+      } else {
+        const id = await view.addTopic(activeCaptureChapterId, raw, 'discuss')
+        ok = !!id
+        if (ok) toast.success(t('pro.leadershipMeetings.capture.topicSaved'))
+      }
+    } catch {
+      toast.error(t('pro.leadershipMeetings.capture.failed'))
+    } finally {
+      setCapturing(false)
     }
-    setCapturing(false)
     if (ok) {
       setCaptureInput('')
       captureInputRef.current?.focus()
@@ -378,20 +453,18 @@ export function LeadershipMeetingView() {
                     {chapter.topics.map((topic) => {
                       const open = openTopicId === topic.id
                       const live = liveSummary(topic.live)
+                      const draftNotes = noteDrafts[topic.id]?.notes ?? topic.notes
+                      const draftPrivate = noteDrafts[topic.id]?.privateNote ?? topic.privateNote
                       if (!open) {
                         return (
                           <div
                             key={topic.id}
-                            onClick={() => setOpenTopicId(topic.id)}
-                            className="flex cursor-pointer items-start gap-3 rounded-control px-2 py-2.5 transition-colors duration-fade-fast hover:bg-bg-hover"
+                            className="flex items-start gap-3 rounded-control px-2 py-2.5 transition-colors duration-fade-fast hover:bg-bg-hover"
                           >
                             <button
                               type="button"
                               aria-label={topic.ready ? t('pro.leadershipMeetings.markDraft') : t('pro.leadershipMeetings.markPrepped')}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                toggleTopicReady(topic)
-                              }}
+                              onClick={() => toggleTopicReady(topic)}
                               className={cn(
                                 'mt-1 h-3.5 w-3.5 shrink-0 rounded-full border transition-colors duration-fade-fast',
                                 topic.ready
@@ -399,7 +472,11 @@ export function LeadershipMeetingView() {
                                   : 'border-control-ring hover:border-accent-blue',
                               )}
                             />
-                            <div className="min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => setOpenTopicId(topic.id)}
+                              className="min-w-0 flex-1 text-left focus:outline-none focus-visible:underline"
+                            >
                               <div className="flex items-baseline justify-between gap-3">
                                 <span className="truncate text-task-title text-text">{topic.title}</span>
                                 {!topic.standing && topic.kind && (
@@ -408,15 +485,15 @@ export function LeadershipMeetingView() {
                                   </span>
                                 )}
                               </div>
-                              {topic.notes.trim() ? (
-                                <p className="mt-0.5 truncate text-meta text-text-secondary">{topic.notes}</p>
+                              {draftNotes.trim() ? (
+                                <p className="mt-0.5 truncate text-meta text-text-secondary">{draftNotes}</p>
                               ) : (
                                 <p className="mt-0.5 italic text-meta text-text-secondary">
                                   {t('pro.leadershipMeetings.addTalkingPoints')}
                                 </p>
                               )}
                               {live && <p className="mt-0.5 text-caption text-accent-blue">{live}</p>}
-                            </div>
+                            </button>
                           </div>
                         )
                       }
@@ -438,7 +515,10 @@ export function LeadershipMeetingView() {
                                 <span className="text-card-title text-text">{topic.title}</span>
                                 <button
                                   type="button"
-                                  onClick={() => setOpenTopicId(null)}
+                                  onClick={() => {
+                                    flushNote(topic.id)
+                                    setOpenTopicId(null)
+                                  }}
                                   className="text-meta text-text-secondary hover:text-text"
                                 >
                                   {t('pro.standardWork.done')}
@@ -456,14 +536,16 @@ export function LeadershipMeetingView() {
                           <div className="space-y-2.5 pl-6">
                             <textarea
                               rows={3}
-                              value={topic.notes}
+                              value={draftNotes}
                               onChange={(e) => updateTopicNotes(topic, e.target.value)}
+                              onBlur={() => flushNote(topic.id)}
                               placeholder={t('pro.leadershipMeetings.notesPlaceholder', { week: weekLabel })}
                               className={cn(INPUT, 'w-full resize-y')}
                             />
                             <input
-                              value={topic.privateNote}
+                              value={draftPrivate}
                               onChange={(e) => updateTopicPrivate(topic, e.target.value)}
+                              onBlur={() => flushNote(topic.id)}
                               placeholder={t('pro.leadershipMeetings.privateNotePlaceholder')}
                               className={cn(INPUT, 'w-full')}
                             />
@@ -638,7 +720,7 @@ export function LeadershipMeetingView() {
                               <div className="mt-0.5 text-meta text-text-secondary">{topic.notes}</div>
                             )}
                           </div>
-                          <div className="flex shrink-0 items-center gap-2 text-caption opacity-0 transition-opacity duration-fade-fast group-hover:opacity-100">
+                          <div className="flex shrink-0 items-center gap-2 text-caption opacity-0 transition-opacity duration-fade-fast group-hover:opacity-100 focus-within:opacity-100">
                             <button
                               type="button"
                               onClick={() => focusCapture('action', chapter.id)}
@@ -674,7 +756,7 @@ export function LeadershipMeetingView() {
                               type="button"
                               aria-label={t('common.remove')}
                               onClick={() => void view.removeDecision(decision.id)}
-                              className="text-caption text-text-secondary opacity-0 hover:text-danger group-hover:opacity-100"
+                              className="text-caption text-text-secondary opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100"
                             >
                               {t('common.remove')}
                             </button>
@@ -695,7 +777,7 @@ export function LeadershipMeetingView() {
                                 type="button"
                                 aria-label={t('common.remove')}
                                 onClick={() => void view.removeAction(action.id)}
-                                className="opacity-0 hover:text-danger group-hover:opacity-100"
+                                className="opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100"
                               >
                                 {t('common.remove')}
                               </button>

@@ -228,8 +228,19 @@ export function useLeadershipMeetingWeek(meetingId: string, week: LocalDate) {
   )
 
   const removeDecision = useCallback(
-    (decisionId: string) => mutatePrep(monday, (prep) => withDecisionRemoved(prep, decisionId)),
-    [mutatePrep, monday],
+    async (decisionId: string): Promise<boolean> => {
+      const live = currentLedger(queryClient)
+      const key = prepKeyOf(meetingId, monday)
+      const currentPrep = recordValue(live.meeting_preps, key)
+      if (!currentPrep) return false
+      const found = currentPrep.decisions?.find((d) => d.id === decisionId)
+      const ops = [setRecord('meeting_preps', key, withDecisionRemoved(currentPrep, decisionId))]
+      if (found?.log_id && recordValue(live.log, found.log_id)) {
+        ops.push(setRecord('log', found.log_id, null))
+      }
+      return writeLedger(queryClient, ops)
+    },
+    [queryClient, meetingId, monday],
   )
 
   /**
@@ -238,7 +249,7 @@ export function useLeadershipMeetingWeek(meetingId: string, week: LocalDate) {
    * the action under the active chapter so it shows inline and in exported Minutes.
    */
   const captureAction = useCallback(
-    async (chapterId: string, rawInput: string): Promise<boolean> => {
+    async (chapterId: string, rawInput: string): Promise<'saved' | 'no-inbox' | false> => {
       const trimmed = rawInput.trim()
       if (!trimmed) return false
       const parserCfg = { ...getParserConfig(config ?? {}), enabled: true, pro: true }
@@ -314,19 +325,30 @@ export function useLeadershipMeetingWeek(meetingId: string, week: LocalDate) {
         })
         const task = await createTask.mutateAsync({ projectId: inbox, task: payload, extras })
         createdTaskId = task.id
+        const attachedIds = new Set<number>()
         if (!isTempTaskId(task.id)) {
           for (const lbl of explicitLabels) {
+            attachedIds.add(lbl.id)
             addLabel.mutate({ taskId: task.id, labelId: lbl.id })
           }
+          for (const name of parsed.labels) {
+            const existing = labels.find((l) => l.title.toLowerCase() === name.toLowerCase())
+            const label = existing ?? (await createLabel.mutateAsync({ title: name }).catch(() => null))
+            if (label && !attachedIds.has(label.id)) {
+              attachedIds.add(label.id)
+              addLabel.mutate({ taskId: task.id, labelId: label.id })
+            }
+          }
         }
+        const allLabelIds = [...explicitLabels.map((l) => l.id), ...attachedIds]
         await finishProCapture(queryClient, task, resolvedParsed, {
-          group: groupLabelOf(explicitLabels.map((l) => l.id), groups.labelIds),
+          group: groupLabelOf(allLabelIds, groups.labelIds),
         })
         if (parsed.person?.mine) ownerDisplay = null
       }
 
       const dueLocal = parsed.dueDate ? toLocalDate(parsed.dueDate) : null
-      return mutatePrep(monday, (prep) =>
+      const recorded = await mutatePrep(monday, (prep) =>
         withActionAdded(prep, {
           id: newLedgerId(),
           chapter_id: chapterId,
@@ -337,6 +359,8 @@ export function useLeadershipMeetingWeek(meetingId: string, week: LocalDate) {
           at: new Date().toISOString(),
         }),
       )
+      if (!recorded) return false
+      return inbox ? 'saved' : 'no-inbox'
     },
     [
       config,
