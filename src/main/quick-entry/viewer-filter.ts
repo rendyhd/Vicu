@@ -1,6 +1,6 @@
 import type { ViewerFilter } from '../config'
 import type { CustomList } from '../../shared/config-types'
-import { filterCustomList, type CustomListContext, type CustomListTask } from '../../shared/custom-list-filter'
+import { arrangeCustomList, filterCustomList, readsDoneStates, type CustomListContext, type CustomListTask } from '../../shared/custom-list-filter'
 import { sortCustomListTasks, type CustomListSortable } from '../../shared/custom-list-sort'
 import { isNoDueDate, isUpcoming, toLocalDate } from '../../shared/due-dates'
 import { withoutNestedSubtasks } from '../../shared/nested-subtasks'
@@ -131,12 +131,23 @@ export interface SelectQuickViewTasksOptions<T> extends SelectViewerTasksOptions
  * shown (cross-app semantics v1, 3.2). Plain filters and built-in views arrive already de-nested
  * by the fetch.
  */
-export function selectQuickViewTasks<T extends CustomListTask & CustomListSortable>(
+export function selectQuickViewTasks<T extends CustomListTask & CustomListSortable & { id?: number }>(
   tasks: T[],
   resolved: ResolvedViewerFilter,
   options: SelectQuickViewTasksOptions<T> = {},
 ): T[] {
-  const selected = selectViewerTasks(tasks, resolved.filter, options)
+  const needsDone = readsDoneStates(resolved.filter)
+  let fallbackDone = options.context?.taskDone
+  if (needsDone) {
+    const doneById = new Map<number, boolean>()
+    for (const task of tasks) if (typeof task.id === 'number') doneById.set(task.id, task.done === true)
+    const explicit = options.context?.taskDone
+    fallbackDone = (id: number): boolean | undefined => explicit?.(id) ?? doneById.get(id)
+  }
+  const selected = selectViewerTasks(tasks, resolved.filter, fallbackDone ? {
+    ...options,
+    context: { ...options.context, taskDone: fallbackDone },
+  } : options)
   const afterKeep = options.keep ? selected.filter(options.keep) : selected
   // Applied after the viewer's own rule and the hidden-task rule, before the sort and nested subtasks.
   const work = options.work
@@ -146,5 +157,7 @@ export function selectQuickViewTasks<T extends CustomListTask & CustomListSortab
   // date last in both directions and ties in the order they came in. Plain filters keep the
   // order the server (or the position fetch) gave.
   const sorted = sortCustomListTasks(kept, resolved.filter.sort_by, resolved.filter.order_by, resolved.filter.then_by ?? [])
-  return withoutNestedSubtasks(sorted, { hideChildrenOfCompletedParents: false })
+  const denested = withoutNestedSubtasks(sorted, { hideChildrenOfCompletedParents: false })
+  if (resolved.filter.blockers_first !== true) return denested
+  return arrangeCustomList(denested as Array<T & { id: number }>, resolved.filter, fallbackDone).tasks
 }

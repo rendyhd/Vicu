@@ -82,6 +82,7 @@ export async function startHost({ oidcSignedIn = false }: { oidcSignedIn?: boole
   })
   registerCollaborationIpc(handle, {
     taskWriteDeps,
+    notifyViewerSync: tellOtherTabsTasksChanged,
     currentUserId: () => {
       const config = loadConfig()
       return config?.vikunja_url ? knownUserIdFor(config.vikunja_url) : undefined

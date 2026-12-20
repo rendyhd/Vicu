@@ -91,7 +91,7 @@ const VIEWS: { value: PlanViewKind; label: TranslationKey }[] = [
 
 const STEP: Record<PlanViewKind, number> = { day: 1, '3days': 3, week: 7 }
 
-const SHOW_PROJECT = { showProject: true }
+const SHOW_PROJECT = { showProject: true, hideBlocked: true }
 
 /** The Plan screen (contract 16, design direction D2): tasks to plan on the left, the timeline on the right. */
 export function PlanView() {
@@ -501,7 +501,7 @@ function PlanScreen() {
 
   const rowView = useMemo(() => {
     const id = source.startsWith('project:') || source === 'inbox' ? sourceProjectId(source, inboxId) : null
-    return id ? { projectId: id, showProject: true } : SHOW_PROJECT
+    return id ? { projectId: id, showProject: true, hideBlocked: true } : SHOW_PROJECT
   }, [source, inboxId])
 
   return (

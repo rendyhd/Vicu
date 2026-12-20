@@ -141,22 +141,18 @@ export function CustomListView() {
   const gatheredBase = useGatheredOrder(matchingTasks, listSort)
   const { doneOf } = useTaskDone()
   // Subtasks are hidden after sorting, so the order holds. A matching subtask is shown even when its
-  // parent does not match (cross-app semantics v1, 3.2). Blockers first comes last (3.6): the rows it
-  // moved cannot be dragged.
-  const arranged = useMemo(() => {
-    const rows = withoutNestedSubtasks(gatheredBase.sort(matchingTasks), { hideChildrenOfCompletedParents: false })
-    return customList ? arrangeCustomList(rows, customList.filter, doneOf) : { tasks: rows, moved: new Set<number>() }
-  }, [gatheredBase, matchingTasks, customList, doneOf])
-  const filteredTasks = arranged.tasks
-  const gathered = useMemo(
-    () => (arranged.moved.size ? { ...gatheredBase, order: { ...gatheredBase.order, moved: arranged.moved } } : gatheredBase),
-    [gatheredBase, arranged.moved],
+  // parent does not match (cross-app semantics v1, 3.2).
+  const baseRows = useMemo(
+    () => withoutNestedSubtasks(gatheredBase.sort(matchingTasks), { hideChildrenOfCompletedParents: false }),
+    [gatheredBase, matchingTasks],
   )
 
   // The list's own availability condition wins; without one, Pro's switch applies (21.2).
+  // Blockers first runs after availability filtering and per group so hidden or cross-group rows
+  // never lift a blocker out of order or lock it from dragging.
   const switchOn = availability.on && !listHasView
-  const shownTasks = useMemo(() => (switchOn ? availability.filter(filteredTasks) : filteredTasks), [switchOn, availability, filteredTasks])
-  const hiddenCount = switchOn ? availability.hidden(filteredTasks) : 0
+  const visibleRows = useMemo(() => (switchOn ? availability.filter(baseRows) : baseRows), [switchOn, availability, baseRows])
+  const hiddenCount = switchOn ? availability.hidden(baseRows) : 0
 
   // Group by and what rows show (3.8): read on every version that knows them, Pro on or off.
   const groupBy = readGroupBy(customList?.filter.group_by)
@@ -190,9 +186,13 @@ export function CustomListView() {
     if (next === undefined) delete filter.table_columns
     upsertList.mutate({ ...customList, filter })
   }
-  const groups = useMemo(() => {
+  const { groups, shownTasks, movedIds } = useMemo(() => {
+    if (groupBy === 'none') {
+      const arranged = customList ? arrangeCustomList(visibleRows, customList.filter, doneOf) : { tasks: visibleRows, moved: new Set<number>() }
+      return { groups: null, shownTasks: arranged.tasks, movedIds: arranged.moved }
+    }
     const projectsById = new Map((projects?.flat ?? []).map((project) => [project.id, project]))
-    return groupListTasks(shownTasks, groupBy, {
+    const rawGroups = groupListTasks(visibleRows, groupBy, {
       today: toLocalDate(new Date()),
       projectTitle: (id) => projectsById.get(id)?.title ?? t('views.customList.project'),
       projectColor: (id) => projectsById.get(id)?.hex_color,
@@ -205,15 +205,34 @@ export function CustomListView() {
         return label ? { id: label.id, title: label.title } : null
       },
     })
-  }, [shownTasks, groupBy, projects?.flat, ledger.promises, personLabels, dayKey, t])
+    if (!rawGroups) {
+      const arranged = customList ? arrangeCustomList(visibleRows, customList.filter, doneOf) : { tasks: visibleRows, moved: new Set<number>() }
+      return { groups: null, shownTasks: arranged.tasks, movedIds: arranged.moved }
+    }
+    const moved = new Set<number>()
+    const arrangedGroups = rawGroups.map((group) => {
+      const arranged = customList ? arrangeCustomList(group.tasks, customList.filter, doneOf) : { tasks: group.tasks, moved: new Set<number>() }
+      for (const id of arranged.moved) moved.add(id)
+      return { ...group, tasks: arranged.tasks }
+    })
+    return {
+      groups: arrangedGroups,
+      shownTasks: arrangedGroups.flatMap((group) => group.tasks),
+      movedIds: moved,
+    }
+  }, [visibleRows, groupBy, customList, doneOf, projects?.flat, ledger.promises, personLabels, dayKey, t])
+  const gathered = useMemo(
+    () => (movedIds.size ? { ...gatheredBase, order: { ...gatheredBase.order, moved: movedIds } } : gatheredBase),
+    [gatheredBase, movedIds],
+  )
 
   usePrintable(
     useMemo(
       () => ({
         viewTitle: customList?.name ?? t('views.customList.list'),
-        sections: [{ groups: [{ tasks: filteredTasks }] }],
+        sections: [{ groups: [{ tasks: shownTasks }] }],
       }),
-      [customList?.name, filteredTasks, t]
+      [customList?.name, shownTasks, t]
     )
   )
 

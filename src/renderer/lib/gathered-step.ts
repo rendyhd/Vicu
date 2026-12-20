@@ -33,6 +33,10 @@ export function planGatheredStep({ tasks, order }: GatheredList, taskId: number,
   }
 
   const { title } = task
+  if (task.done) return refused(t('taskActions.listKeepsOrder'))
+  if (order.moved?.has(task.id) || (neighbour && order.moved?.has(neighbour.id))) {
+    return refused(t('taskActions.blockersFirstKeepsOrder'))
+  }
   if (!followsProjects(order)) return refused(t('taskActions.listKeepsOrder'))
   const projectOrder = dropOrderOf(order, task.project_id)
   if (!orderAllowsReorder(projectOrder)) {

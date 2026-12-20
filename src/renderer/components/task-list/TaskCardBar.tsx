@@ -38,6 +38,7 @@ import { ProjectPickerPopover } from './ProjectPickerPopover'
 import { InfoPopover } from './InfoPopover'
 import { SubtaskPickerPopover } from './SubtaskPickerPopover'
 import { RelationAddPopover, useRelationGroups } from './TaskRelations'
+import { RELATION_KINDS } from '../../../shared/relation-picking'
 import { parentIdOf, useSubtaskAttach } from '@/hooks/use-subtask-attach'
 import { AssignPopover } from './AssignPopover'
 import { AvatarStack } from '../shared/Avatar'
@@ -322,7 +323,14 @@ export function TaskCardBar({
       >
         <span>{relationCount}</span>
       </PropertyButton>
-      {is('relations') && <RelationAddPopover anchorRef={relationsRef} task={task} onClose={onClose} />}
+      {is('relations') && (
+        <RelationAddPopover
+          anchorRef={relationsRef}
+          task={task}
+          initialKind={availabilityOn ? RELATION_KINDS.BLOCKING : RELATION_KINDS.BLOCKED}
+          onClose={onClose}
+        />
+      )}
 
       <PropertyButton prop="reminders" name={t('task.card.reminders')} unsetName={t('task.card.addReminder')} value={reminderText} isSet={reminderCount > 0} open={is('reminder')} haspopup="dialog" buttonRef={reminderRef} onClick={() => onToggle('reminder')} unsetLabel={t('task.card.reminder')} icon={<Bell className="h-3.5 w-3.5" aria-hidden="true" />}>
         <span>{reminderText}</span>

@@ -3,7 +3,8 @@ import { useCallback } from 'react'
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { apiError } from '@/lib/mutation-errors'
-import { mapTaskInCaches } from '@/lib/pending-cache'
+import { mapTaskInCaches, restoreTaskCaches, snapshotTaskCaches, type TaskCacheSnapshot } from '@/lib/pending-cache'
+import { toast } from '@/stores/toast-store'
 import type { Task } from '@/lib/vikunja-types'
 import { INVERSE_KIND, RELATION_KINDS, relationRefusal, relationWrite } from '../../shared/relation-picking'
 
@@ -43,7 +44,7 @@ function showBoth(qc: QueryClient, { task, other, kind, add }: RelationVars) {
 
 export function useTaskRelations() {
   const qc = useQueryClient()
-  const mutation = useMutation({
+  const mutation = useMutation<void, Error, RelationVars, { snapshot: TaskCacheSnapshot }>({
     meta: { action: t('errors.actions.changeTaskRelations') },
     mutationFn: async ({ task, other, kind, add }: RelationVars) => {
       const write = relationWrite(task.id, kind, other.id)
@@ -55,6 +56,9 @@ export function useTaskRelations() {
         if (!result.success) throw apiError(result)
         return
       }
+      if (write.taskId < 0 || write.otherId < 0) {
+        throw new Error(t('task.relations.offlineNeedsSync'))
+      }
       const result = add
         ? await api.createTaskRelation(write.taskId, write.otherId, write.kind)
         : await api.deleteTaskRelation(write.taskId, write.kind, write.otherId)
@@ -62,10 +66,12 @@ export function useTaskRelations() {
     },
     onMutate: async (vars) => {
       for (const key of ['tasks', 'view-tasks', 'section-tasks', 'task-detail']) await qc.cancelQueries({ queryKey: [key] })
+      const snapshot = snapshotTaskCaches(qc)
       showBoth(qc, vars)
+      return { snapshot }
     },
-    onError: (_error, vars) => {
-      showBoth(qc, { ...vars, add: !vars.add })
+    onError: (_error, _vars, context) => {
+      if (context?.snapshot) restoreTaskCaches(qc, context.snapshot)
     },
   })
   const { mutate } = mutation
@@ -74,6 +80,11 @@ export function useTaskRelations() {
   const add = useCallback(
     (task: Task, other: Related, kind: string) => {
       if (relationRefusal(task, other.id, kind) !== null) return
+      const write = relationWrite(task.id, kind, other.id)
+      if (write.kind !== RELATION_KINDS.BLOCKED && (write.taskId < 0 || write.otherId < 0)) {
+        toast.error(t('task.relations.offlineNeedsSync'))
+        return
+      }
       mutate({ task, other, kind, add: true })
     },
     [mutate],

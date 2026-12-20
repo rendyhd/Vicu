@@ -97,11 +97,13 @@ export interface CollabDeps {
   taskWriteDeps(): TaskWriteDeps
   /** The signed-in user's id when it is known (the desktop reads it for the configured server). */
   currentUserId(): number | undefined
+  /** Tells Quick View (or other web tabs) when task relations changed. */
+  notifyViewerSync?: () => void
 }
 
 export function registerCollaborationIpc(handle: Handle, deps: CollabDeps): void {
   const writeDeps = (): TaskWriteDeps => deps.taskWriteDeps()
-  const { currentUserId } = deps
+  const { currentUserId, notifyViewerSync } = deps
 
   // --- People and sharing ---
 
@@ -178,9 +180,12 @@ export function registerCollaborationIpc(handle: Handle, deps: CollabDeps): void
     // A task that exists only offline cannot be related on the server yet: straight to the queue.
     if (self < 0 || other < 0) {
       await spec.enqueue()
+      notifyViewerSync?.()
       return { success: true as const, data: null, queued: true }
     }
-    return taskWriteReply(await writeTask(deps, spec, { queue })) as ApiResult<unknown> | QueuedWriteReply
+    const outcome = await writeTask(deps, spec, { queue })
+    if (outcome.kind === 'sent' || outcome.kind === 'queued') notifyViewerSync?.()
+    return taskWriteReply(outcome) as ApiResult<unknown> | QueuedWriteReply
   }
 
   handle('pro:add-after', (_event, taskId: unknown, otherTaskId: unknown, options?: unknown) =>

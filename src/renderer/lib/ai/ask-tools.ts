@@ -7,7 +7,8 @@
  */
 import { AI_LIMITS } from '../../../shared/ai/contract'
 import { compareLowercased, isRealDate, localDateTimeOf } from '../../../shared/ai/dictation'
-import { filterCustomList, buildCustomListServerFilter, customListRuleParams, type CustomListFilterInput } from '../../../shared/custom-list-filter'
+import { arrangeCustomList, filterCustomList, buildCustomListServerFilter, customListRuleParams, type CustomListFilterInput } from '../../../shared/custom-list-filter'
+import { withoutNestedSubtasks } from '../../../shared/nested-subtasks'
 import type { CustomListSortKey } from '../../../shared/custom-list-sort'
 import { DUE_DATE_SORT, sortGathered } from '../../../shared/gathered-order'
 import { addLocalDays, isNoDueDate, localDateOf, toLocalDate } from '../../../shared/due-dates'
@@ -285,8 +286,18 @@ export async function listView(args: Args, ctx: ToolContext): Promise<{ tasks: T
         ...customListRuleParams(list.filter),
         keep_nested_subtasks: true,
       }))
-      const matching = filterCustomList(inMode(tasks, ctx), list.filter, today, customListContext(ws, ctx.syncedValues), now).filter((task) => active.has(task.project_id))
-      ordered = inGatheredOrder(matching, [{ sort_by: list.filter.sort_by, order_by: list.filter.order_by }, ...(list.filter.then_by ?? [])], ctx)
+      const doneById = new Map(tasks.map((task) => [task.id, task.done === true]))
+      const doneOf = (taskId: number) => doneById.get(taskId)
+      const matching = filterCustomList(
+        inMode(tasks, ctx),
+        list.filter,
+        today,
+        { ...customListContext(ws, ctx.syncedValues), taskDone: doneOf },
+        now,
+      ).filter((task) => active.has(task.project_id))
+      const sorted = inGatheredOrder(matching, [{ sort_by: list.filter.sort_by, order_by: list.filter.order_by }, ...(list.filter.then_by ?? [])], ctx)
+      const rows = withoutNestedSubtasks(sorted, { hideChildrenOfCompletedParents: false })
+      ordered = arrangeCustomList(rows, list.filter, doneOf).tasks
       break
     }
     default:

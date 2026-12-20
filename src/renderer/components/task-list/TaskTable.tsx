@@ -222,8 +222,11 @@ function BlockedCell({ titles }: { titles: readonly string[] }) {
   const { t } = useTranslation()
   if (titles.length === 0) return null
   const more = titles.length - 1
+  const label = more > 0
+    ? t('task.table.blockedCellMore', { title: titles[0], count: more })
+    : t('task.table.blockedCellOne', { title: titles[0] })
   return (
-    <span role="img" aria-label={t('task.table.blockedCell', { count: titles.length, title: titles[0], more })} className="inline-flex max-w-[168px] items-center gap-1" data-blocked-cell={titles.length}>
+    <span role="img" aria-label={label} className="inline-flex max-w-[168px] items-center gap-1" data-blocked-cell={titles.length}>
       <Ban className="h-3 w-3 shrink-0" aria-hidden />
       <span aria-hidden className="min-w-0 truncate text-text">{titles[0]}</span>
       {more > 0 && <span aria-hidden className="shrink-0">+{more}</span>}

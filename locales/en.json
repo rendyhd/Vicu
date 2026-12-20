@@ -1212,7 +1212,8 @@
         "steps": "Current best method (steps)",
         "addStepPlaceholder": "Add a step…",
         "removeStep": "Remove step",
-        "save": "Save"
+        "save": "Save",
+        "confirmDelete": "Delete “{{title}}”? This cannot be undone."
       },
       "deviation": {
         "title": "Flag deviation",
@@ -1289,6 +1290,8 @@
         "decisionPlaceholder": "Capture decision agreed in this chapter…",
         "topicPlaceholder": "Add emerging topic to this chapter…",
         "actionSaved": "Action captured and added to tasks",
+        "actionSavedNoInbox": "Action captured in minutes (choose an Inbox in Settings to also create tasks)",
+        "failed": "Could not save — please try again",
         "decisionSaved": "Decision logged",
         "topicSaved": "Topic added"
       },
@@ -1316,7 +1319,8 @@
         "linkedGroup": "Linked Pro group (optional)",
         "noGroup": "None (standalone)",
         "linkedGroupHint": "Captured actions and decisions automatically tag this group.",
-        "save": "Save"
+        "save": "Save",
+        "confirmDelete": "Delete “{{name}}”? This cannot be undone."
       },
       "defaults": {
         "chapterPeople": "Safety & People",
@@ -1346,6 +1350,7 @@
         "copyMarkdown": "Copy Markdown",
         "copiedRich": "Formatted agenda copied",
         "copiedMarkdown": "Markdown copied",
+        "copyFailed": "Could not copy to the clipboard",
         "downloaded": "Markdown file downloaded"
       }
     },
@@ -4388,9 +4393,7 @@
       "promiseWords": "“{{words}}”",
       "someone": "Someone",
       "blockedBy_one": "Blocked by {{count}} open task",
-      "blockedBy_other": "Blocked by {{count}} open tasks",
-      "blockedByTitles_one": "Blocked by {{count}} open task: {{titles}}",
-      "blockedByTitles_other": "Blocked by {{count}} open tasks: {{titles}}"
+      "blockedBy_other": "Blocked by {{count}} open tasks"
     },
     "attachments": {
       "removeNamed": "Remove {{name}}",
@@ -4640,7 +4643,7 @@
       "title": "Relations",
       "relation": "Relation",
       "addRelation": "Add relation",
-      "addTitle": "Add relation",
+      "offlineNeedsSync": "Wait until this task syncs to add this relation.",
       "kindLabel": "Kind of relation",
       "search": "Search tasks",
       "tasks": "Tasks",
@@ -4692,8 +4695,9 @@
       "task": "Task",
       "project": "Project",
       "blocked": "Blocked by",
-      "blockedCell_one": "Blocked by {{title}}",
-      "blockedCell_other": "Blocked by {{title}} and {{more}} more",
+      "blockedCellOne": "Blocked by {{title}}",
+      "blockedCellMore_one": "Blocked by {{title}} and {{count}} more",
+      "blockedCellMore_other": "Blocked by {{title}} and {{count}} more",
       "due": "Due",
       "start": "Start",
       "reminder": "Reminder",
@@ -5478,6 +5482,7 @@
     "projectSortedBy": "{{project}} is sorted by {{order}}. Choose Manual in its Sort tasks to move its tasks.",
     "otherDueDateHere": "Tasks with different due dates stay in date order here.",
     "listKeepsOrder": "This list sorts these tasks itself. Only tasks it sorts the same can trade places.",
+    "blockersFirstKeepsOrder": "Blockers first keeps this task above the task it blocks.",
     "noListView": "This project has no list view in Vikunja, so the order of its tasks cannot be saved.",
     "alreadyFirstUndated": "“{{title}}” is already the first task without a due date",
     "alreadyFirst": "“{{title}}” is already first",

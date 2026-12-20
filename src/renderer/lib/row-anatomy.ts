@@ -35,6 +35,10 @@ export interface RowView {
    * without the strike (the filled check says it is done).
    */
   logbook?: boolean
+  /**
+   * The view never shows the Blocked mark (e.g. the Plan screen; cross-app semantics 3.10).
+   */
+  hideBlocked?: boolean
 }
 
 export const NO_ROW_VIEW: RowView = {}
@@ -44,6 +48,7 @@ export const NO_ROW_VIEW: RowView = {}
  * `estimate`) do not; with them, exactly the listed ones.
  */
 export function rowFieldShown(view: RowView, field: string): boolean {
+  if (field === 'blocked' && view.hideBlocked) return false
   if (!view.fields) return field !== 'start' && field !== 'estimate'
   return view.fields.includes(field)
 }

@@ -60,9 +60,10 @@ const SORT_NOTES: Partial<Record<string, TranslationKey>> = {
 }
 
 function SortNote({ sortBy }: { sortBy: string | undefined }) {
+  const { t: translate } = useTranslation()
   const key = sortBy ? SORT_NOTES[sortBy] : undefined
   if (!key) return null
-  return <p className="mt-1 text-xs text-[var(--text-secondary)]" data-sort-note={sortBy}>{t(key)}</p>
+  return <p className="mt-1 text-xs text-[var(--text-secondary)]" data-sort-note={sortBy}>{translate(key)}</p>
 }
 
 /** Blocked tasks (sections 3.2 and 3.10): Show is no condition, so it writes nothing. */
@@ -843,7 +844,8 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
             <span id={`${titleId}-blocked`} className="text-xs text-[var(--text-primary)]">{t('customLists.dialog.blocked')}</span>
             <div role="radiogroup" aria-labelledby={`${titleId}-blocked`} className="inline-flex gap-0.5 rounded-control bg-[var(--bg-hover)] p-0.5">
               {BLOCKED_OPTIONS.map((o) => {
-                const checked = (filter.blocked ?? '') === o.value
+                const current = filter.blocked === 'show' ? '' : (filter.blocked ?? '')
+                const checked = current === o.value
                 return (
                   <button
                     key={o.value || 'show'}

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check, Plus, Search, X } from 'lucide-react'
@@ -198,13 +198,17 @@ export function RelationAddPopover({ anchorRef, task, initialKind = K.BLOCKED, p
   const [kind, setKind] = useState(PICKABLE_KINDS.includes(initialKind) ? initialKind : K.BLOCKED)
   const [search, setSearch] = useState('')
   const [active, setActive] = useState(0)
+  const listRef = useRef<HTMLUListElement>(null)
+  const activeProjectIds = useMemo(() => new Set((projects?.flat ?? []).map((project) => project.id)), [projects?.flat])
   const projectTitle = (id: number) => projects?.flat.find((project) => project.id === id)?.title ?? ''
+  const queuedKind = kind === K.BLOCKED || kind === K.BLOCKING
 
   const candidates = useMemo(() => {
     const query = search.trim().toLowerCase()
     const byId = new Map<number, Task>()
     for (const candidate of [...open, ...(query ? cachedTasks(qc) : [])]) {
       if (candidate.id === task.id || byId.has(candidate.id) || hasVicuMetadataMarker(candidate.description)) continue
+      if (activeProjectIds.size > 0 && !activeProjectIds.has(candidate.project_id)) continue
       if (query ? !candidate.title.toLowerCase().includes(query) : candidate.project_id !== task.project_id || candidate.done) continue
       byId.set(candidate.id, candidate)
     }
@@ -212,10 +216,17 @@ export function RelationAddPopover({ anchorRef, task, initialKind = K.BLOCKED, p
     return [...byId.values()]
       .sort((a, b) => Number(a.project_id !== task.project_id) - Number(b.project_id !== task.project_id) || Number(!!a.done) - Number(!!b.done))
       .slice(0, LIMIT)
-  }, [open, qc, search, task.id, task.project_id])
+  }, [open, qc, search, task.id, task.project_id, activeProjectIds])
 
-  const pickable = candidates.filter((candidate) => relationRefusal(task, candidate.id, kind) === null)
+  const offlineRefused = (candidate: Task) => !queuedKind && (task.id < 0 || candidate.id < 0)
+  const pickable = candidates.filter((candidate) => relationRefusal(task, candidate.id, kind) === null && !offlineRefused(candidate))
   const activeTask = pickable[Math.min(active, pickable.length - 1)]
+
+  useEffect(() => {
+    if (!activeTask) return
+    const item = listRef.current?.querySelector<HTMLElement>(`[data-relation-candidate="${activeTask.id}"]`)
+    item?.scrollIntoView({ block: 'nearest' })
+  }, [activeTask?.id])
 
   const pick = (candidate: Task) => {
     relations.add(task, candidate, kind)
@@ -236,7 +247,7 @@ export function RelationAddPopover({ anchorRef, task, initialKind = K.BLOCKED, p
   const empty = search.trim() ? t('task.relations.noMatches') : t('task.relations.noTasks')
 
   return (
-    <Popover anchorRef={anchorRef} onClose={onClose} placement={placement} label={t('task.relations.addTitle')} role="dialog" className="w-[360px] p-3" initialFocus="input">
+    <Popover anchorRef={anchorRef} onClose={onClose} placement={placement} label={t('task.relations.addRelation')} role="dialog" className="w-[360px] p-3" initialFocus="input">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('task.relations.kindLabel')}>
         {PICKABLE_KINDS.map((option) => (
           <button
@@ -276,14 +287,18 @@ export function RelationAddPopover({ anchorRef, task, initialKind = K.BLOCKED, p
         <p className="mt-2 px-1 text-caption font-semibold text-text-secondary">{t('task.relations.openIn', { project: projectTitle(task.project_id) })}</p>
       )}
       {candidates.length > 0 ? (
-        <ul id={listId} role="listbox" aria-label={t('task.relations.tasks')} className="mt-1 max-h-64 overflow-y-auto">
+        <ul ref={listRef} id={listId} role="listbox" aria-label={t('task.relations.tasks')} className="mt-1 max-h-64 overflow-y-auto">
           {candidates.map((candidate) => {
             const refusal = relationRefusal(task, candidate.id, kind)
+            const needsSync = !refusal && offlineRefused(candidate)
+            const disabled = refusal !== null || needsSync
             const done = doneOf(candidate.id) ?? candidate.done === true
             const due = !done && !isNullDate(candidate.due_date) ? formatDueDate(candidate.due_date, new Date(), fmt, 'chip') : null
             const sub = refusal
               ? refusalText(t, refusal, kind, task.title)
-              : [projectTitle(candidate.project_id), due, done ? t('task.relations.done') : null].filter(Boolean).join(' · ')
+              : needsSync
+                ? t('task.relations.offlineNeedsSync')
+                : [projectTitle(candidate.project_id), due, done ? t('task.relations.done') : null].filter(Boolean).join(' · ')
             const isActive = activeTask?.id === candidate.id
             return (
               <li
@@ -291,18 +306,26 @@ export function RelationAddPopover({ anchorRef, task, initialKind = K.BLOCKED, p
                 id={`${listId}-${candidate.id}`}
                 role="option"
                 aria-selected={isActive}
-                aria-disabled={refusal !== null || undefined}
+                aria-disabled={disabled || undefined}
                 data-relation-candidate={candidate.id}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => { if (!refusal) pick(candidate) }}
-                onMouseEnter={() => { if (!refusal) setActive(pickable.indexOf(candidate)) }}
+                onClick={() => { if (!disabled) pick(candidate) }}
+                onMouseEnter={() => { if (!disabled) setActive(pickable.indexOf(candidate)) }}
                 className={cn(
                   'flex min-h-[42px] items-center gap-2.5 rounded-control px-2',
-                  refusal ? 'cursor-default opacity-60' : 'cursor-pointer',
+                  disabled ? 'cursor-default opacity-60' : 'cursor-pointer',
                   isActive && 'bg-bg-selected',
                 )}
               >
-                <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full border border-control-ring" />
+                <span aria-hidden className="grid shrink-0 place-items-center">
+                  {done ? (
+                    <span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-text-secondary">
+                      <Check className="h-2.5 w-2.5 text-on-accent dark:text-bg-page" strokeWidth={3} />
+                    </span>
+                  ) : (
+                    <span className="h-3.5 w-3.5 rounded-full border border-control-ring" />
+                  )}
+                </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className={cn('truncate text-task-title text-text', done && 'text-text-secondary line-through')}>{candidate.title}</span>
                   {sub && (
