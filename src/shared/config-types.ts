@@ -67,6 +67,10 @@ export interface CustomListWireFilter {
   changed_within_days?: number
   /** 'any' (has a reminder) or 'none' (section 3.2); another string is kept and is no condition. */
   reminder?: string
+  /** 'hide' or 'only' (sections 3.2 and 3.10); another string is kept and is no condition. Written only when not empty. */
+  blocked?: string
+  /** Blockers first (section 3.6). Written only when true. */
+  blockers_first?: boolean
   /** A condition in Vikunja's filter language (section 3.5). Written only when not empty. */
   rule?: string
   /** Whether the rule's terms also match a task without a value. Written only when true. */
@@ -143,6 +147,10 @@ export interface CustomListFilter {
   changed_within_days?: number
   /** 'any' (has a reminder) or 'none' (section 3.2); another string is kept and is no condition. */
   reminder?: string
+  /** 'hide' or 'only' (sections 3.2 and 3.10); another string is kept and is no condition. Absent: show. */
+  blocked?: string
+  /** Blockers first (section 3.6). Written only when true. */
+  blockers_first?: boolean
   /** A condition in Vikunja's filter language (section 3.5). */
   rule?: string
   /** Whether the rule's terms also match a task without a value. */
@@ -167,9 +175,9 @@ export interface CustomListFilter {
   project_status?: string
   /** 'project', 'label', 'person', 'due', 'start', 'flagged' or 'none'. */
   group_by?: string
-  /** What rows show, in order: 'project', 'labels', 'due', 'start', 'estimate', 'flag', 'notes'. */
+  /** What rows show, in order: 'project', 'labels', 'blocked', 'due', 'start', 'estimate', 'flag', 'notes'. */
   row_fields?: string[]
-  /** The table's columns after the title: 'project', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'. */
+  /** The table's columns after the title: 'project', 'blocked', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'. */
   table_columns?: string[]
   /** 'theirs', 'mine' or 'any'. */
   promise?: string
@@ -246,6 +254,8 @@ export interface ViewerFilter {
   shared_only?: boolean
   changed_within_days?: number
   reminder?: string
+  blocked?: string
+  blockers_first?: boolean
   rule?: string
   rule_include_nulls?: boolean
   then_by?: Array<{ sort_by: string; order_by: string }>

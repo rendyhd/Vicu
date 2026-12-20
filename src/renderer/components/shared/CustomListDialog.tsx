@@ -24,6 +24,7 @@ import {
 import type { CustomList, CustomListFilter } from '@/lib/vikunja-types'
 import { ListStarters, ProListSection, useShowsProSection } from '@/components/pro/ProListSection'
 import { ruleFromDisplay, ruleToDisplay, suggestRule, type Named } from '../../../shared/rule-editing'
+import { BLOCKED_VALUES } from '../../../shared/blocked-tasks'
 
 interface CustomListDialogProps {
   open: boolean
@@ -49,8 +50,26 @@ export const SORT_OPTIONS = [
   sortOption('title', 'customLists.sort.title'),
   sortOption('done', 'customLists.sort.done'),
   sortOption('id', 'customLists.sort.id'),
-  sortOption('position', 'customLists.sort.position'),
+  sortOption('position', 'customLists.sort.projectOrder'),
   sortOption('reminder', 'customLists.sort.reminder'),
+]
+
+/** What a sort key does, where its name alone does not say it (section 3.6). */
+const SORT_NOTES: Partial<Record<string, TranslationKey>> = {
+  position: 'customLists.sort.projectOrderNote',
+}
+
+function SortNote({ sortBy }: { sortBy: string | undefined }) {
+  const key = sortBy ? SORT_NOTES[sortBy] : undefined
+  if (!key) return null
+  return <p className="mt-1 text-xs text-[var(--text-secondary)]" data-sort-note={sortBy}>{t(key)}</p>
+}
+
+/** Blocked tasks (sections 3.2 and 3.10): Show is no condition, so it writes nothing. */
+const BLOCKED_OPTIONS: ReadonlyArray<{ value: (typeof BLOCKED_VALUES)[number] | ''; labelKey: TranslationKey }> = [
+  { value: '', labelKey: 'customLists.dialog.blockedShow' },
+  { value: 'hide', labelKey: 'customLists.dialog.blockedHide' },
+  { value: 'only', labelKey: 'customLists.dialog.blockedOnly' },
 ]
 
 /** The two orders of `sortBy`, named for the field ("Soonest first", "A to Z"); the same on Android. */
@@ -373,6 +392,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
               ))}
               {!isOffered(filter.sort_by, SORT_OPTIONS) && <option value={filter.sort_by}>{t('customLists.dialog.newerVersion')}</option>}
             </select>
+            <SortNote sortBy={filter.sort_by} />
           </div>
           <div className="flex-1">
             <label htmlFor={`${titleId}-order`} className="mb-1 block text-xs text-[var(--text-secondary)]">{t('customLists.dialog.order')}</label>
@@ -405,6 +425,7 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
                 <option value={thenBy.sort_by}>{t('customLists.dialog.newerVersion')}</option>
               )}
             </select>
+            <SortNote sortBy={thenBy?.sort_by} />
           </div>
           <div className="flex-1">
             {thenBy && (
@@ -424,6 +445,20 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
             )}
           </div>
         </div>
+
+        {/* Blockers first (section 3.6): after the sort, written only when on */}
+        <label className="flex cursor-pointer items-start gap-2 text-xs text-[var(--text-primary)]" data-blockers-first>
+          <input
+            type="checkbox"
+            checked={filter.blockers_first === true}
+            onChange={(e) => setFilter((f) => ({ ...f, blockers_first: e.target.checked || undefined }))}
+            className="mt-0.5 accent-accent-blue"
+          />
+          <span>
+            <span className="block">{t('customLists.dialog.blockersFirst')}</span>
+            <span className="block text-[var(--text-secondary)]">{t('customLists.dialog.blockersFirstNote')}</span>
+          </span>
+        </label>
 
         {/* Due Date Filter */}
         <div>
@@ -801,6 +836,35 @@ export function CustomListDialog({ open, list, onSave, onClose }: CustomListDial
           />
           {t('customLists.dialog.includeDone')}
         </label>
+
+        {/* Blocked tasks (sections 3.2 and 3.10) */}
+        <div data-blocked-condition>
+          <div className="flex items-center gap-3">
+            <span id={`${titleId}-blocked`} className="text-xs text-[var(--text-primary)]">{t('customLists.dialog.blocked')}</span>
+            <div role="radiogroup" aria-labelledby={`${titleId}-blocked`} className="inline-flex gap-0.5 rounded-control bg-[var(--bg-hover)] p-0.5">
+              {BLOCKED_OPTIONS.map((o) => {
+                const checked = (filter.blocked ?? '') === o.value
+                return (
+                  <button
+                    key={o.value || 'show'}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    data-blocked-option={o.value || 'show'}
+                    onClick={() => setFilter((f) => ({ ...f, blocked: o.value || undefined }))}
+                    className={cn(
+                      'rounded-control px-3 py-0.5 text-xs text-[var(--text-primary)]',
+                      checked ? 'bg-[var(--bg-primary)] font-medium shadow-sm' : 'hover:bg-[var(--bg-secondary)]',
+                    )}
+                  >
+                    {t(o.labelKey)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('customLists.dialog.blockedNote')}</p>
+        </div>
 
         {/* Exclude subtasks */}
         <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">

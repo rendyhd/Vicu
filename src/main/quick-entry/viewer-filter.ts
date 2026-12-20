@@ -51,6 +51,8 @@ export function resolveViewerFilter(
         shared_only: filter.shared_only,
         changed_within_days: filter.changed_within_days,
         reminder: filter.reminder,
+        blocked: filter.blocked,
+        blockers_first: filter.blockers_first,
         rule: filter.rule,
         rule_include_nulls: filter.rule_include_nulls,
         then_by: filter.then_by,

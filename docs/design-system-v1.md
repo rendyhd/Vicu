@@ -121,8 +121,8 @@ A task row, left to right:
   least 24 px on desktop and 48 dp on Android);
 - the body: the title (`taskTitle`) on line 1, level with the checkbox, and under it the meta line
   (`meta`, `text.secondary`) holding the project when the list or group does not imply it, label
-  chips, the subtask count ("1 of 3"), a notes icon, the repeat icon, the attachment icon and,
-  last, the comment count;
+  chips, the Blocked mark, the subtask count ("1 of 3"), a notes icon, the repeat icon, the
+  attachment icon and, last, the comment count;
 - the trailing cluster, always right aligned: the assignee avatars, the note link, the reminder bell
   and, last, the date phrases (a time or the overdue age, then the time block), so that dates end at
   one line down the whole list;
@@ -162,6 +162,12 @@ information: a task without assignees or comments looks the same in a shared pro
 private one. The comment count is on every task; assignee avatars and the unread mark only on tasks
 of shared projects.
 
+- **Blocked mark**: shown on an open task with open blockers (`cross-app-semantics-v1.md`
+  section 3.10), with or without Pro. A circle with a line through it (12 px desktop, 14 dp
+  Android) and the count, in the meta style (`text.secondary`, never a status colour), first of the
+  icons, so the labels give way before it does. Its name is "Blocked by 2 open tasks". On desktop
+  hovering it lists the blockers' titles. It is left out of a row whose Pro reason is After
+  (section 9), and in a Pro list whose `row_fields` leave out `blocked`.
 - **Comment count**: shown when `comment_count` > 0. A comment icon (12 px desktop, 14 dp Android)
   and the number, in the meta style. It is its own target (24 px desktop, 48 dp Android) that opens
   the task's comments; its name is "4 comments" or "2 comments, new". When the task is unread (on a

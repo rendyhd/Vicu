@@ -74,6 +74,7 @@ import { MakeTasksDialog } from '@/components/ai/MakeTasksDialog'
 import { AiHost } from '@/components/ai/AiHost'
 import { ProjectAccessProvider } from '@/hooks/use-project-access'
 import { AvailabilityProvider } from '@/hooks/use-availability'
+import { TaskDoneProvider } from '@/hooks/use-task-done'
 import { WorkModeProvider } from '@/hooks/use-work-mode'
 import { FocusPickerHost } from '@/components/pro/FocusBanner'
 import { ProDialogHost } from '@/components/pro/ProDialogHost'
@@ -978,6 +979,7 @@ export function AppShell() {
     <ProjectAccessProvider>
     <WorkModeProvider>
     <AvailabilityProvider>
+    <TaskDoneProvider>
     <DndContext
       sensors={sensors}
       collisionDetection={collisionDetection}
@@ -1098,6 +1100,7 @@ export function AppShell() {
         )}
       </DragOverlay>
     </DndContext>
+    </TaskDoneProvider>
     </AvailabilityProvider>
     </WorkModeProvider>
     </ProjectAccessProvider>

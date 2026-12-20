@@ -29,6 +29,7 @@ const GROUP_LABELS: Record<(typeof GROUP_BY_VALUES)[number], TranslationKey> = {
 const FIELD_LABELS: Record<RowField, TranslationKey> = {
   project: 'pro.listSection.project',
   labels: 'pro.listSection.labels',
+  blocked: 'pro.listSection.blocked',
   due: 'pro.listSection.due',
   start: 'pro.listSection.start',
   estimate: 'pro.listSection.estimate',
@@ -36,8 +37,8 @@ const FIELD_LABELS: Record<RowField, TranslationKey> = {
   notes: 'pro.listSection.notes',
 }
 
-/** What a list shows without `row_fields`: the usual fields. */
-const USUAL_FIELDS: RowField[] = ['project', 'labels', 'due', 'flag', 'notes']
+/** What a list shows without `row_fields`: the usual fields (section 3.8). */
+const USUAL_FIELDS: RowField[] = ['project', 'labels', 'blocked', 'due', 'flag', 'notes']
 
 export interface ListStarter {
   key: string

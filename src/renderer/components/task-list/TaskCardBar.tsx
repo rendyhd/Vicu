@@ -1,7 +1,7 @@
 import { assignChipWords, locationReminderWords, nameListText, priorityShortName } from '@/lib/rule-words'
 import { Fragment, useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Calendar, Bell, Repeat, Paperclip, ListChecks, FolderOpen, MoreHorizontal, Info, CopyPlus, CornerDownRight, CornerLeftUp, FileText, Trash2, Plus, MessageSquare } from 'lucide-react'
+import { Calendar, Bell, Repeat, Paperclip, ListChecks, FolderOpen, MoreHorizontal, Info, CopyPlus, CornerDownRight, CornerLeftUp, FileText, Trash2, Plus, MessageSquare, Link2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { isNullDate } from '@/lib/date-utils'
 import { labelChipSolidStyle } from '@/lib/label-style'
@@ -37,6 +37,7 @@ import { AttachmentPickerPopover } from './AttachmentPickerPopover'
 import { ProjectPickerPopover } from './ProjectPickerPopover'
 import { InfoPopover } from './InfoPopover'
 import { SubtaskPickerPopover } from './SubtaskPickerPopover'
+import { RelationAddPopover, useRelationGroups } from './TaskRelations'
 import { parentIdOf, useSubtaskAttach } from '@/hooks/use-subtask-attach'
 import { AssignPopover } from './AssignPopover'
 import { AvatarStack } from '../shared/Avatar'
@@ -50,6 +51,7 @@ export type CardPopover =
   | 'priority'
   | 'label'
   | 'subtasks'
+  | 'relations'
   | 'reminder'
   | 'repeat'
   | 'attachment'
@@ -187,6 +189,7 @@ export function TaskCardBar({
   const priorityRef = useRef<HTMLButtonElement>(null)
   const labelRef = useRef<HTMLButtonElement>(null)
   const subtasksRef = useRef<HTMLButtonElement>(null)
+  const relationsRef = useRef<HTMLButtonElement>(null)
   const reminderRef = useRef<HTMLButtonElement>(null)
   const repeatRef = useRef<HTMLButtonElement>(null)
   const projectRef = useRef<HTMLButtonElement>(null)
@@ -198,6 +201,8 @@ export function TaskCardBar({
   const hasDate = !isNullDate(task.due_date)
   const mark = priorityMark(task.priority)
   const progress = subtaskProgress(task)
+  // Relations (cross-app semantics 3.10): the tasks the card lists under its notes.
+  const relationCount = useRelationGroups(task).reduce((sum, group) => sum + group.tasks.length, 0)
   const placeReminder = reminderFor(task.id)
   const reminderCount = (task.reminders?.length ?? 0) + (placeReminder ? 1 : 0)
   const repeats = (task.repeat_after ?? 0) > 0 || (task.repeat_mode ?? 0) > 0
@@ -300,6 +305,24 @@ export function TaskCardBar({
       >
         <span>{checklistLabel(progress.completed, progress.total)}</span>
       </PropertyButton>
+
+      <PropertyButton
+        prop="relations"
+        name={t('task.relations.title')}
+        value={String(relationCount)}
+        unsetName={t('task.relations.addRelation')}
+        tip={relationCount > 0 ? t('task.relations.title') : t('task.relations.addRelation')}
+        isSet={relationCount > 0}
+        open={is('relations')}
+        haspopup="dialog"
+        buttonRef={relationsRef}
+        onClick={() => onToggle('relations')}
+        unsetLabel={t('task.relations.relation')}
+        icon={<Link2 className="h-3.5 w-3.5" aria-hidden="true" />}
+      >
+        <span>{relationCount}</span>
+      </PropertyButton>
+      {is('relations') && <RelationAddPopover anchorRef={relationsRef} task={task} onClose={onClose} />}
 
       <PropertyButton prop="reminders" name={t('task.card.reminders')} unsetName={t('task.card.addReminder')} value={reminderText} isSet={reminderCount > 0} open={is('reminder')} haspopup="dialog" buttonRef={reminderRef} onClick={() => onToggle('reminder')} unsetLabel={t('task.card.reminder')} icon={<Bell className="h-3.5 w-3.5" aria-hidden="true" />}>
         <span>{reminderText}</span>

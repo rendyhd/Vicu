@@ -20,6 +20,7 @@
  * This file only imports its sibling helpers, so any tsconfig can include it.
  */
 
+import { blockersFirst, doneLookup, matchesBlocked, readBlockedCondition, type BlockableTask, type DoneOf } from './blocked-tasks'
 import { matchesProConditions, type ProListContext, type ProListTask } from './pro/list-conditions'
 import { compileRule, ruleUsesLike, ruleUsesWeekRounding, validateRule, type RuleTask } from './custom-list-rule'
 import { customListAllowsStandalone, matchesProjectSelection, type StandaloneProject } from './standalone-projects'
@@ -75,6 +76,10 @@ export interface CustomListFilterInput {
   changed_within_days?: number
   /** 'any' (has a reminder) or 'none'; anything else (or absent) is no condition (section 3.2). */
   reminder?: string
+  /** 'hide' or 'only' (section 3.2, blocked tasks of section 3.10); anything else (or absent) is no condition. */
+  blocked?: string
+  /** Blockers first (section 3.6): applied after the sort by `arrangeCustomList`. */
+  blockers_first?: boolean
   /** A condition in Vikunja's filter language (section 3.5); absent or empty is none. */
   rule?: string
   /** Whether the rule's terms also match a task without a value for their field. */
@@ -101,8 +106,11 @@ export interface CustomListTask extends Omit<RuleTask, 'project_id' | 'assignees
   /** Only present when the list asked for it (`expand=is_unread`). */
   is_unread?: boolean | null
   updated?: string | null
-  /** Relations read by `exclude_subtasks` (section 3.2). */
-  related_tasks?: { parenttask?: ReadonlyArray<{ id?: number }> | null } | null
+  /** Relations read by `exclude_subtasks` and `blocked` (sections 3.2 and 3.10). */
+  related_tasks?: {
+    parenttask?: ReadonlyArray<{ id?: number }> | null
+    blocked?: ReadonlyArray<{ id: number; done?: boolean }> | null
+  } | null
 }
 
 /** What the subproject and category conditions read of a project (section 3.2). */
@@ -128,6 +136,11 @@ export interface CustomListContext {
   projectCategoryOf?: (topLevelProjectId: number) => string | null
   /** The Inbox project id (never in a category; its children are top-level; section 13.2). */
   inboxProjectId?: number | null
+  /**
+   * Whether the device's copy of a task is done (true), open (false) or not there (undefined), for
+   * the `blocked` condition (section 3.10). Absent: the tasks being filtered are the copies.
+   */
+  taskDone?: DoneOf
 }
 
 /** The assigned values this version knows. */
@@ -350,6 +363,10 @@ function matchesForm(
   if (filter.reminder === 'any' && !hasAnyReminder(task, context)) return false
   if (filter.reminder === 'none' && hasAnyReminder(task, context)) return false
 
+  if (readBlockedCondition(filter.blocked) && !matchesBlocked(task as BlockableTask, filter.blocked, context.taskDone ?? (() => undefined))) {
+    return false
+  }
+
   if (!matchesActivity(task, filter, day, context)) return false
   return matchesProConditions(task as ProListTask, filter, context.pro)
 }
@@ -364,7 +381,29 @@ export function filterCustomList<T extends CustomListTask>(
 ): T[] {
   const day = dayOf(today)
   const rule = ruleOf(filter, now, context.weekStart ?? getWeekStart())
-  return tasks.filter((task) => matchesForm(task, filter, day, context) && rule(task))
+  const withDone = readBlockedCondition(filter.blocked) && !context.taskDone
+    ? { ...context, taskDone: doneLookup(tasks as ReadonlyArray<{ id: number; done?: boolean }>) }
+    : context
+  return tasks.filter((task) => matchesForm(task, filter, day, withDone) && rule(task))
+}
+
+/** Whether the list reads whether other tasks are done: its `blocked` condition or Blockers first. */
+export function readsDoneStates(filter: CustomListFilterInput): boolean {
+  return readBlockedCondition(filter.blocked) !== null || filter.blockers_first === true
+}
+
+/**
+ * The rows of a list in their final order (section 3.6): `sorted`, the matching tasks after the sort
+ * and the project order, then Blockers first when the list has it. `moved` are the rows it placed
+ * before their own turn; they cannot be dragged.
+ */
+export function arrangeCustomList<T extends CustomListTask & { id: number }>(
+  sorted: readonly T[],
+  filter: CustomListFilterInput,
+  taskDone: DoneOf = doneLookup(sorted),
+): { tasks: T[]; moved: Set<number> } {
+  if (filter.blockers_first !== true) return { tasks: [...sorted], moved: new Set() }
+  return blockersFirst(sorted as ReadonlyArray<T & BlockableTask>, taskDone)
 }
 
 // --- Server filter ----------------------------------------------------------------------

@@ -453,3 +453,15 @@ describe('subprojects, categories and subtasks (cross-app semantics 3.2)', () =>
     expect('category_filter_mode' in emptyCategories.filter).toBe(false)
   })
 })
+
+describe('blocked and blockers_first (sections 3.2 and 3.6)', () => {
+  it('keeps a blocked value, a newer one too, and writes blockers_first only when on', () => {
+    const base = list('a')
+    expect(normalizeWireList({ ...base, filter: { ...base.filter, blocked: 'hide', blockers_first: true } }).filter)
+      .toMatchObject({ blocked: 'hide', blockers_first: true })
+    expect(normalizeWireList({ ...base, filter: { ...base.filter, blocked: 'sometimes' } }).filter.blocked).toBe('sometimes')
+    const off = normalizeWireList({ ...base, filter: { ...base.filter, blocked: '', blockers_first: false } }).filter
+    expect('blocked' in off).toBe(false)
+    expect('blockers_first' in off).toBe(false)
+  })
+})

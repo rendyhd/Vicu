@@ -12,13 +12,13 @@ import { readAvailabilityView, type AvailabilityContext, type AvailabilityTask }
 
 export const GROUP_BY_VALUES = ['project', 'label', 'person', 'due', 'start', 'flagged', 'none'] as const
 export type GroupBy = (typeof GROUP_BY_VALUES)[number]
-export const ROW_FIELDS = ['project', 'labels', 'due', 'start', 'estimate', 'flag', 'notes'] as const
+export const ROW_FIELDS = ['project', 'labels', 'blocked', 'due', 'start', 'estimate', 'flag', 'notes'] as const
 export type RowField = (typeof ROW_FIELDS)[number]
 /** The table's columns after the task's title (section 3.8), in the order the table shows them. */
-export const TABLE_COLUMN_KEYS = ['project', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'] as const
+export const TABLE_COLUMN_KEYS = ['project', 'blocked', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'] as const
 export type TableColumnKey = (typeof TABLE_COLUMN_KEYS)[number]
-/** What the table shows without `table_columns`: every column but the reminder. */
-export const USUAL_TABLE_COLUMNS: readonly TableColumnKey[] = TABLE_COLUMN_KEYS.filter((key) => key !== 'reminder')
+/** What the table shows without `table_columns`: every column but the reminder and Blocked by. */
+export const USUAL_TABLE_COLUMNS: readonly TableColumnKey[] = TABLE_COLUMN_KEYS.filter((key) => key !== 'reminder' && key !== 'blocked')
 
 export interface ProListFilter {
   availability?: string

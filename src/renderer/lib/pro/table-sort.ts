@@ -3,7 +3,7 @@
 // descending, the one after takes it out. Values that are missing go last in both directions, and
 // rows equal on every key keep the list's own order.
 
-export const TABLE_COLUMNS = ['title', 'project', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'] as const
+export const TABLE_COLUMNS = ['title', 'project', 'blocked', 'due', 'start', 'reminder', 'estimate', 'priority', 'flag'] as const
 export type TableColumn = (typeof TABLE_COLUMNS)[number]
 
 export interface TableSortKey {

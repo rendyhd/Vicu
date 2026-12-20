@@ -14,7 +14,8 @@ import { usePrintable } from '@/stores/print-store'
 import { useDayKey } from '@/stores/day-store'
 import { TaskList } from '@/components/task-list/TaskList'
 import { RowViewProvider } from '@/components/task-list/RowViewContext'
-import { buildCustomListServerFilter, customListRuleParams, matchesCustomList, type CustomListContext } from '@/lib/custom-list-filter'
+import { arrangeCustomList, buildCustomListServerFilter, customListRuleParams, matchesCustomList, type CustomListContext } from '@/lib/custom-list-filter'
+import { useTaskDone } from '@/hooks/use-task-done'
 import { serverSortParams } from '@/lib/custom-list-sort'
 import { toLocalDate } from '@/lib/due-dates'
 import { withoutNestedSubtasks } from '@/lib/nested-subtasks'
@@ -137,12 +138,19 @@ export function CustomListView() {
     () => (listFilter ? [{ sort_by: listFilter.sort_by, order_by: listFilter.order_by }, ...(listFilter.then_by ?? [])] : NO_SORT),
     [listFilter],
   )
-  const gathered = useGatheredOrder(matchingTasks, listSort)
-  const filteredTasks = useMemo(
-    // Subtasks are hidden after sorting, so the order holds. A matching subtask is shown even when its
-    // parent does not match (cross-app semantics v1, 3.2).
-    () => withoutNestedSubtasks(gathered.sort(matchingTasks), { hideChildrenOfCompletedParents: false }),
-    [gathered, matchingTasks],
+  const gatheredBase = useGatheredOrder(matchingTasks, listSort)
+  const { doneOf } = useTaskDone()
+  // Subtasks are hidden after sorting, so the order holds. A matching subtask is shown even when its
+  // parent does not match (cross-app semantics v1, 3.2). Blockers first comes last (3.6): the rows it
+  // moved cannot be dragged.
+  const arranged = useMemo(() => {
+    const rows = withoutNestedSubtasks(gatheredBase.sort(matchingTasks), { hideChildrenOfCompletedParents: false })
+    return customList ? arrangeCustomList(rows, customList.filter, doneOf) : { tasks: rows, moved: new Set<number>() }
+  }, [gatheredBase, matchingTasks, customList, doneOf])
+  const filteredTasks = arranged.tasks
+  const gathered = useMemo(
+    () => (arranged.moved.size ? { ...gatheredBase, order: { ...gatheredBase.order, moved: arranged.moved } } : gatheredBase),
+    [gatheredBase, arranged.moved],
   )
 
   // The list's own availability condition wins; without one, Pro's switch applies (21.2).

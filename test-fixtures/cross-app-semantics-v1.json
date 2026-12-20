@@ -568,6 +568,57 @@
       {"name": "open first, then reminder", "filter": {"sort_by": "done", "order_by": "asc", "then_by": [{"sort_by": "reminder", "order_by": "asc"}]}, "expect": [1, 4, 2, 5, 3]}
     ]
   },
+  "blockedTasks": {
+    "about": "Section 3.10. tasks are the device's copies, every one in project 20 and without a due date; blocked holds the relation entries as the server sends them (done may be missing). counts gives each task's count, 0 when it is not blocked. conditions run section 3.2's blocked condition with expect the matching ids. order gives rows, the list's order after its sort, and expect, the order with Blockers first (section 3.6); moved lists the moved rows by id.",
+    "tasks": [
+      {"id": 1, "title": "Build workbench", "done": false, "blocked": [{"id": 2, "done": false}, {"id": 5, "done": false}]},
+      {"id": 2, "title": "Pour concrete floor", "done": false, "blocked": [{"id": 6, "done": false}]},
+      {"id": 3, "title": "Send Q1 budget", "done": false},
+      {"id": 4, "title": "Install outlets", "done": false, "blocked": [{"id": 7, "done": false}]},
+      {"id": 5, "title": "Order lumber", "done": false},
+      {"id": 6, "title": "Get permit from the city", "done": false},
+      {"id": 7, "title": "Hire electrician", "done": false},
+      {"id": 8, "title": "Call Sam", "done": false, "blocked": [{"id": 9, "done": false}]},
+      {"id": 9, "title": "Book the hall", "done": true},
+      {"id": 10, "title": "Paint the walls", "done": false, "blocked": [{"id": 30, "done": true}, {"id": 31, "done": false}, {"id": 32}]},
+      {"id": 11, "title": "Lay the tiles", "done": true, "blocked": [{"id": 1, "done": false}]},
+      {"id": 12, "title": "Plan A", "done": false, "blocked": [{"id": 13, "done": false}]},
+      {"id": 13, "title": "Plan B", "done": false, "blocked": [{"id": 12, "done": false}]},
+      {"id": 14, "title": "Pick a plan", "done": false, "blocked": [{"id": 13, "done": false}]},
+      {"id": 15, "title": "Hang pegboard", "done": false, "blocked": [{"id": 1, "done": true}]},
+      {"id": 16, "title": "Measure the garage", "done": false, "blocked": [{"id": 6, "done": false}]}
+    ],
+    "counts": [
+      {"name": "two open blockers on the device", "id": 1, "expect": 2},
+      {"name": "one open blocker", "id": 2, "expect": 1},
+      {"name": "no relation", "id": 3, "expect": 0},
+      {"name": "the device's done copy wins over the relation", "id": 8, "expect": 0},
+      {"name": "no copy: the relation's done decides, missing is open", "id": 10, "expect": 2},
+      {"name": "a done task is never blocked", "id": 11, "expect": 0},
+      {"name": "both tasks of a loop are blocked", "id": 12, "expect": 1},
+      {"name": "the other task of the loop", "id": 13, "expect": 1},
+      {"name": "blocked by a task in a loop", "id": 14, "expect": 1},
+      {"name": "the device's open copy wins over the relation", "id": 15, "expect": 1},
+      {"name": "a blocker of two tasks counts for each", "id": 16, "expect": 1}
+    ],
+    "conditions": [
+      {"name": "hide", "filter": {"due_date_filter": "all", "blocked": "hide"}, "expect": [3, 5, 6, 7, 8]},
+      {"name": "only", "filter": {"due_date_filter": "all", "blocked": "only"}, "expect": [1, 2, 4, 10, 12, 13, 14, 15, 16]},
+      {"name": "only, with done tasks: a done task is never blocked", "filter": {"due_date_filter": "all", "blocked": "only", "include_done": true}, "expect": [1, 2, 4, 10, 12, 13, 14, 15, 16]},
+      {"name": "hide, with done tasks", "filter": {"due_date_filter": "all", "blocked": "hide", "include_done": true}, "expect": [3, 5, 6, 7, 8, 9, 11]},
+      {"name": "show is no condition", "filter": {"due_date_filter": "all", "blocked": "show"}, "expect": [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16]},
+      {"name": "an unknown value is no condition", "filter": {"due_date_filter": "all", "blocked": "sometimes"}, "expect": [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16]}
+    ],
+    "order": [
+      {"name": "the issue's list: every blocker above the row it blocks, chains kept", "rows": [1, 2, 3, 4, 5, 6, 7, 8], "expect": [6, 2, 5, 1, 3, 7, 4, 8], "moved": [2, 5, 6, 7]},
+      {"name": "blockers the list does not show change nothing", "rows": [1, 3, 4], "expect": [1, 3, 4], "moved": []},
+      {"name": "done blockers and done rows change nothing", "rows": [8, 11, 9, 1], "expect": [8, 11, 9, 1], "moved": []},
+      {"name": "a loop keeps the list's order", "rows": [13, 12], "expect": [13, 12], "moved": []},
+      {"name": "a blocker in a loop still moves above a row outside it", "rows": [14, 12, 13], "expect": [13, 14, 12], "moved": [13]},
+      {"name": "a blocker of two rows goes above the first", "rows": [16, 2, 6], "expect": [6, 16, 2], "moved": [6]},
+      {"name": "a chain through a blocker the device has open", "rows": [15, 1, 2, 6], "expect": [6, 2, 1, 15], "moved": [1, 2, 6]}
+    ]
+  },
   "savedFilterImport": {
     "about": "Sections 3.7 and 3.9. list.filter lists only the fields that differ from a new list's defaults; list is null when nothing is imported. importBase, and the lists of compare and answers, use the wire keys of section 3 (import_base, saved_filter_id, project_view); compare and answers lists hold only what the vector reads, the rest is a new list's defaults. A view's project gives id, title and archived.",
     "filters": [
@@ -6842,7 +6893,7 @@
     }
   },
   "customListPro": {
-    "about": "Contract section 3.8. Every filter also has due_date_filter all. A case with noContext runs without what Pro's conditions read (a device without the data): they are no condition.",
+    "about": "Contract section 3.8. Every filter also has due_date_filter all. A case with noContext runs without what Pro's conditions read (a device without the data): they are no condition. tableColumns gives the columns a table shows, in the table's order (desktop only).",
     "now": "2026-11-12T10:00:00",
     "projects": [{ "id": 1 }, { "id": 2 }],
     "prefs": { "project_status.2": "on_hold" },
@@ -6892,7 +6943,13 @@
     ],
     "rowFields": [
       { "value": ["due", "x", "estimate"], "expect": ["due", "estimate"] },
-      { "value": "due", "expect": null }
+      { "value": "due", "expect": null },
+      { "value": ["blocked", "due"], "expect": ["blocked", "due"] }
+    ],
+    "tableColumns": [
+      { "value": ["due", "blocked", "x", "project"], "expect": ["project", "blocked", "due"] },
+      { "value": null, "expect": ["project", "due", "start", "estimate", "priority", "flag"] },
+      { "value": [], "expect": [] }
     ],
     "groupBy": [
       { "value": "person", "expect": "person" },

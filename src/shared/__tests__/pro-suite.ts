@@ -25,7 +25,7 @@ import {
   type LedgerCollection,
   type ProLedger,
 } from '../pro/ledger'
-import { hasProCondition, readGroupBy, readRowFields } from '../pro/list-conditions'
+import { hasProCondition, readGroupBy, readRowFields, shownTableColumns } from '../pro/list-conditions'
 import { endRound, markAbsent, nextPerson, pickPerson, skipPerson, startRound, type RoundState } from '../pro/meeting'
 import { matchPerson, patternText, personCounts, withAlias, type PersonCounts } from '../pro/people'
 import { capState, draftEscalation, escalationDue, moveRank, overCap, parkedValue, rankedInitiatives, readiness, unparkedValue } from '../pro/portfolio'
@@ -775,6 +775,7 @@ export function runProSuite(options: { zone: string; expectedOffsetMinutesInNove
       it('reading the keys', () => {
         for (const entry of c.hasCondition) expect(hasProCondition(entry.filter)).toBe(entry.expect)
         for (const entry of c.rowFields) expect(readRowFields(entry.value)).toEqual(entry.expect)
+        for (const entry of c.tableColumns) expect(shownTableColumns(entry.value)).toEqual(entry.expect)
         for (const entry of c.groupBy) expect(readGroupBy(entry.value)).toBe(entry.expect)
       })
     })

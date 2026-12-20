@@ -2,6 +2,7 @@ import { assignedWords, commentCountWords } from '@/lib/rule-words'
 import { forwardRef, memo, useState, useRef, useEffect, useCallback, useImperativeHandle, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListChecks, Bell, Repeat, Paperclip, AlignLeft, ChevronRight, MessageSquare, Flag } from 'lucide-react'
+import { BlockedMark } from './BlockedMark'
 import type { Editor } from '@tiptap/react'
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core'
 import { useSortable, defaultAnimateLayoutChanges } from '@dnd-kit/sortable'
@@ -35,6 +36,7 @@ import { useClusterPlace } from '@/hooks/use-cluster-place'
 import { useRowView } from './RowViewContext'
 import { PriorityMark } from '@/components/shared/PriorityMark'
 import { SubtaskList } from './SubtaskList'
+import { TaskRelationsSection } from './TaskRelations'
 import { useOpenTaskRefresh } from '@/hooks/use-open-task-refresh'
 import { TaskDescription, type TaskDescriptionImages } from './TaskDescription'
 import { getTitlePasteImages, type ClipboardImage } from '@/lib/clipboard-images'
@@ -56,6 +58,7 @@ import { useSubtasks } from '@/hooks/use-subtasks'
 import { useHasLocationReminder } from '@/hooks/use-location-reminders'
 import { WorkMark, useWorkMark } from './WorkMark'
 import { useAvailability, useReasonText } from '@/hooks/use-availability'
+import { useOpenBlockers } from '@/hooks/use-task-done'
 import { usePromiseOf } from '@/hooks/use-promises'
 import { PromiseLine } from '@/components/pro/PromiseLine'
 import { usePeople, usePersonLabels } from '@/hooks/use-people'
@@ -810,6 +813,9 @@ function TaskRowInner({
   const projectSource = rowFieldShown(rowView, 'project') ? rowProjectSource(task.project_id, rowView, projectMeta !== undefined) : 'none'
   const showStart = rowFieldShown(rowView, 'start') && startDateOf(task) !== null
   const showEstimate = rowFieldShown(rowView, 'estimate')
+  // The Blocked mark (design system 4): left out where Pro's After reason already says it.
+  const showsBlocked = rowFieldShown(rowView, 'blocked') && !task.done && availability?.reasons[0] !== 'after'
+  const blockers = useOpenBlockers(task, showsBlocked)
   const isRepeating = (task.repeat_after ?? 0) > 0 || (task.repeat_mode ?? 0) > 0
   // Comfortable, the notes show as a line of text, which takes the place of their icon (design system section 4).
   const comfortable = appConfig?.row_density === 'comfortable'
@@ -882,6 +888,7 @@ function TaskRowInner({
     workMark ||
     showStart ||
     showEstimate ||
+    blockers.length > 0 ||
     !!promise
 
   // Collapsed row — entire row is draggable (PointerSensor distance:8 distinguishes click vs drag)
@@ -1048,6 +1055,7 @@ function TaskRowInner({
                 {nestedDepth > 0 && parentProjectId !== undefined && parentProjectId !== task.project_id && (
                   <span className="shrink-0">{t('task.row.differentProject')}</span>
                 )}
+                {blockers.length > 0 && <BlockedMark blockers={blockers} />}
                 {subtaskCount > 0 && (
                   <button
                     type="button"
@@ -1251,6 +1259,9 @@ function TaskRowInner({
       <div className="col-start-2">
         <SubtaskList parentTask={task} showInput={activePopover === 'subtasks'} busyRef={subtaskBusyRef} />
       </div>
+
+      {/* Relations by kind (cross-app semantics 3.10); Add relation is the chip below and each kind's +. */}
+      <TaskRelationsSection task={task} />
 
       {/* Properties: chips for what is set, quiet "+" buttons for what is not; Info and Delete under More. */}
       <TaskCardBar

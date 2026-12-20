@@ -5,6 +5,7 @@
  *
  * Only imports its siblings, so every tsconfig can include it.
  */
+import { loopEdges as findLoopEdges } from '../blocked-tasks'
 import { isHiddenTask } from '../hidden-tasks'
 import { resolveTaskOrder, sortTasksByOrder, type OrderableTask } from '../task-order'
 import { finalVerdictOf, recordValue, type ProLedger } from './ledger'
@@ -71,65 +72,6 @@ function parentOf(task: AvailabilityTask): number | null {
   return typeof parent === 'number' && parent > 0 ? parent : null
 }
 
-/** Strongly connected components of size > 1 (and self loops) in the blocked-by graph. */
-function loops(edges: Map<number, number[]>): Set<string> {
-  // Iterative Tarjan; an edge inside one component is a loop edge, kept as "from>to".
-  let index = 0
-  const indices = new Map<number, number>()
-  const lowlinks = new Map<number, number>()
-  const onStack = new Set<number>()
-  const stack: number[] = []
-  const component = new Map<number, number>()
-  let componentId = 0
-  for (const root of edges.keys()) {
-    if (indices.has(root)) continue
-    const work: Array<{ node: number; next: number }> = [{ node: root, next: 0 }]
-    indices.set(root, index)
-    lowlinks.set(root, index++)
-    stack.push(root)
-    onStack.add(root)
-    while (work.length) {
-      const frame = work[work.length - 1]
-      const targets = edges.get(frame.node) ?? []
-      if (frame.next < targets.length) {
-        const target = targets[frame.next++]
-        if (!edges.has(target)) continue
-        if (!indices.has(target)) {
-          indices.set(target, index)
-          lowlinks.set(target, index++)
-          stack.push(target)
-          onStack.add(target)
-          work.push({ node: target, next: 0 })
-        } else if (onStack.has(target)) {
-          lowlinks.set(frame.node, Math.min(lowlinks.get(frame.node)!, indices.get(target)!))
-        }
-        continue
-      }
-      work.pop()
-      if (work.length) {
-        const parent = work[work.length - 1].node
-        lowlinks.set(parent, Math.min(lowlinks.get(parent)!, lowlinks.get(frame.node)!))
-      }
-      if (lowlinks.get(frame.node) === indices.get(frame.node)) {
-        let member: number
-        do {
-          member = stack.pop()!
-          onStack.delete(member)
-          component.set(member, componentId)
-        } while (member !== frame.node)
-        componentId++
-      }
-    }
-  }
-  const loopEdges = new Set<string>()
-  for (const [from, targets] of edges) {
-    for (const to of targets) {
-      if (edges.has(to) && component.get(from) === component.get(to)) loopEdges.add(`${from}>${to}`)
-    }
-  }
-  return loopEdges
-}
-
 /** Builds the context once; `of(task)` then answers in constant time per task (plus its blockers). */
 export function availabilityContext(input: AvailabilityInput): AvailabilityContext {
   const { now, prefs } = input
@@ -167,7 +109,7 @@ export function availabilityContext(input: AvailabilityInput): AvailabilityConte
     const blockers = (task.related_tasks?.blocked ?? []).filter(isOpenBlocker).map((entry) => entry.id)
     edges.set(task.id, blockers)
   }
-  const loopEdges = loops(edges)
+  const loopEdges = findLoopEdges(edges)
   const cycles = new Set<number>()
   for (const edge of loopEdges) for (const id of edge.split('>')) cycles.add(Number(id))
 

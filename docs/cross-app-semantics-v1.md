@@ -223,6 +223,10 @@ server clause and the device keeps the tasks without a date; `has_due_date` may 
   applied on the device only. Vectors: the `customListReminders` block of the fixture (its tasks
   with `reminders` in Vikunja's shape, and `located`, the ids of the tasks with a location
   reminder; a vector's own `located` replaces the block's).
+- `blocked: hide` removes the blocked tasks (section 3.10) and `blocked: only` keeps only them;
+  absent, `show` or another string is no condition. A done task is never blocked, so `only` keeps
+  no done task. Vikunja cannot filter on it, so it adds no server clause. Vectors: the
+  `blockedTasks.conditions` block of the fixture.
 - Evaluate all conditions on the full task set **before** hiding nested subtasks. A subtask
   that matches is shown even when its parent doesn't. The same applies to Tag views.
 
@@ -381,6 +385,28 @@ only, as the server cannot sort by it.
 Vectors: `customListSort` gives tasks (`reminders` in Vikunja's shape), a filter's `sort_by`,
 `order_by` and `then_by`, and the order of ids.
 
+The editors name `position` **Project order**, with the line "Projects by name, then each project's
+own order" (it was "Position", which did not say that it orders by project first).
+
+**Blockers first.** `blockers_first: true` moves each open blocker (section 3.10) that is a row of
+the list to just above the first row it blocks, after every sort key and the project order.
+Absent or `false` is off, and a version that does not know it sorts as before. It is written only
+when true.
+
+- The rows are taken in the list's sorted order. Before a row is placed, its blockers that are rows
+  of the list and not placed yet are placed, in the list's order, each with its own blockers first;
+  then the row. A chain keeps its order and a blocker that blocks two rows goes above the first.
+- Relations that form a loop among the list's rows (section 21.2: an edge inside a strongly
+  connected component of the blocked-by graph, or a task blocked by itself) are left out, so the
+  rows of a loop keep the list's order.
+- Only rows move. A subtask drawn under its parent row is not a row; a blocker the list does not
+  show, or a done one, changes nothing.
+- A row placed before its own turn is **moved**: it is not offered a drag or a Move up or Move
+  down step (section 12.7), because the list puts it back above the row it blocks.
+
+Vectors: `blockedTasks.order` gives the rows in the list's sorted order, the order with Blockers
+first and the moved rows.
+
 ### 3.7 Saved filters
 
 Vikunja returns each saved filter in `GET projects` as a pseudo-project with a **negative id**:
@@ -498,8 +524,11 @@ not (section 10.8), and never sent to the server: the server filter stays a supe
 | `promise` | `theirs`, `mine`, `any` | an open promise of that direction (`any`: either) |
 | `person` | label ids | the open promise's person, or one of the task's labels, is one of them |
 | `group_by` | `project`, `label`, `person`, `due`, `start`, `flagged`, `none` | how the list groups its rows; another value is `none` |
-| `row_fields` | an array of `project`, `labels`, `due`, `start`, `estimate`, `flag`, `notes` | what rows show, in that order; unknown entries are left out |
-| `table_columns` | an array of `project`, `due`, `start`, `reminder`, `estimate`, `priority`, `flag` | the columns a task table shows after the title, always in that order; unknown entries are left out. Absent: all but `reminder`. `reminder` is the earliest reminder time (section 3.6); a task with only a location reminder shows its place. Only desktop has the table; Android keeps the key |
+| `row_fields` | an array of `project`, `labels`, `blocked`, `due`, `start`, `estimate`, `flag`, `notes` | what rows show, in that order; unknown entries are left out. Absent: `project`, `labels`, `blocked`, `due`, `flag`, `notes`. `blocked` is the Blocked mark (design system section 4) |
+| `table_columns` | an array of `project`, `blocked`, `due`, `start`, `reminder`, `estimate`, `priority`, `flag` | the columns a task table shows after the title, always in that order; unknown entries are left out. Absent: all but `blocked` and `reminder`. `reminder` is the earliest reminder time (section 3.6); a task with only a location reminder shows its place. `blocked` names the first open blocker (section 3.10) and "+N" for the others, and sorts by how many there are, a task without one last. Only desktop has the table; Android keeps the key |
+
+An editor writes `row_fields` and `table_columns` from the keys it knows, so a version without
+`blocked` that changes them leaves it out; ticking it again brings it back.
 
 A device that does not have what a condition reads yet (the ledger, the synced preferences) treats
 it as no condition, like a version that does not know it (O5). The list editor shows the Pro section
@@ -534,6 +563,34 @@ imported while a list holds its `project_view.view_id`.
 
 Vectors: `savedFilterImport.views` gives a project, a view as the server returns it, whether it is
 offered, and the list it becomes with its status and reasons.
+
+### 3.10 Blocked tasks
+
+A task is **blocked by** the tasks of its Vikunja `related_tasks.blocked` (the server adds the
+inverse `blocking` to the other task). It needs no Pro: every version reads it, and the rules here
+are the same with Pro on or off.
+
+- **Open blockers.** A blocker is open when the device's own copy of that task is open; without a
+  copy, when the relation's `done` is not true (the rule of section 21.2). A done copy, or a
+  relation entry with `done: true` and no copy, is not open.
+- **Blocked.** An open task with at least one open blocker is blocked; its **count** is the number
+  of its open blockers. A done task is never blocked and has no count. A loop is not left out of
+  the count: each task of the loop is blocked, which is how the person sees it.
+- **The mark.** Every list row of a blocked task shows the Blocked mark with the count (design
+  system section 4): smart lists, projects, labels, custom lists and Search. Widgets and the Plan
+  screen do not. While Pro's row says After (section 21.2), the row has no mark.
+- **Editing.** Both apps add and remove relations of the kinds `blocked`, `blocking`, `related`,
+  `duplicateof`, `duplicates`, `precedes` and `follows` from the task's editor. The editor lists a
+  task's relations by kind in that order (Blocked by, Blocking, Related, then the others). It
+  does not offer a `blocked` relation to a task the task is blocking, nor a `blocking` one to a
+  task it is blocked by: they would wait on each other. While Pro's availability layer is on, its
+  After field holds the Blocked by tasks, so the list leaves that kind out.
+- **The condition** `blocked` (section 3.2) and **Blockers first** (section 3.6) read the same
+  rule. Neither is sent to the server.
+
+Vectors: `blockedTasks` gives the device's copies of the tasks (`blocked`: the relation entries,
+with `done` as the server sends it), `counts` (the count of each task, 0 when not blocked),
+`conditions` and `order`.
 
 ---
 

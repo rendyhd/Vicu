@@ -1,12 +1,13 @@
 import { locationReminderWords } from '@/lib/rule-words'
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { ArrowDown, ArrowUp, Flag, RotateCcw } from 'lucide-react'
+import { ArrowDown, ArrowUp, Ban, Flag, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/components/overlay/Tooltip'
 import { useProjects } from '@/hooks/use-projects'
 import { useProLedger } from '@/hooks/use-pro-ledger'
 import { useDateFormat } from '@/hooks/use-date-format'
 import { useLocationReminders } from '@/hooks/use-location-reminders'
+import { useTaskDone } from '@/hooks/use-task-done'
 import { useSelectionStore } from '@/stores/selection-store'
 import { formatLength } from '@/lib/planner-timeline'
 import { nextSortKeys, sortTable, type TableColumn, type TableSortKey, type TableValue } from '@/lib/pro/table-sort'
@@ -17,12 +18,14 @@ import { startDayOf } from '../../../shared/pro/start-dates'
 import { formatDateDisplay, formatWeekdayDate } from '../../../shared/date-display'
 import { earliestReminderMs } from '../../../shared/custom-list-sort'
 import { USUAL_TABLE_COLUMNS, type TableColumnKey } from '../../../shared/pro/list-conditions'
+import { openBlockers } from '../../../shared/blocked-tasks'
 import { useTranslation } from 'react-i18next'
 import type { TranslationKey } from '../../../shared/i18n'
 
 export const TABLE_HEADERS: Record<TableColumn, TranslationKey> = {
   title: 'task.table.task',
   project: 'task.table.project',
+  blocked: 'task.table.blocked',
   due: 'task.table.due',
   start: 'task.table.start',
   reminder: 'task.table.reminder',
@@ -58,11 +61,17 @@ export function TaskTable({ tasks, onOpen, columns = USUAL_TABLE_COLUMNS }: {
   const [focused, setFocused] = useState<number | null>(null)
   const body = useRef<HTMLTableSectionElement>(null)
   const projectTitle = useMemo(() => new Map((projects?.flat ?? []).map((project) => [project.id, project.title])), [projects?.flat])
+  const { doneOf, titleOf } = useTaskDone()
+  // Blocked by (section 3.8): the open blockers' titles, the window's own copy first.
+  const blockersOf = (task: Task): string[] =>
+    openBlockers(task, doneOf).map((entry) => titleOf(entry.id) ?? entry.title ?? `#${entry.id}`)
 
   const valueOf = (task: Task, column: TableColumn): TableValue => {
     switch (column) {
       case 'title': return task.title
       case 'project': return projectTitle.get(task.project_id) ?? null
+      // Sorts by how many open tasks it waits on; none last.
+      case 'blocked': { const count = blockersOf(task).length; return count > 0 ? count : null }
       case 'due': return isNoDueDate(task.due_date) ? null : localDateOf(task.due_date)
       case 'start': return startDayOf(task)
       case 'reminder': return earliestReminderMs(task)
@@ -71,7 +80,7 @@ export function TaskTable({ tasks, onOpen, columns = USUAL_TABLE_COLUMNS }: {
       case 'flag': return task.is_favorite ? 1 : null
     }
   }
-  const rows = useMemo(() => sortTable(tasks, keys, valueOf), [tasks, keys, ledger, projectTitle])
+  const rows = useMemo(() => sortTable(tasks, keys, valueOf), [tasks, keys, ledger, projectTitle, doneOf, titleOf])
 
   const show = (task: Task, column: TableColumn): string => {
     const value = valueOf(task, column)
@@ -194,7 +203,9 @@ export function TaskTable({ tasks, onOpen, columns = USUAL_TABLE_COLUMNS }: {
                   <td key={column} className={cn('py-1.5 pr-3', column === 'title' ? 'max-w-0 truncate' : 'whitespace-nowrap text-text-secondary')}>
                     {column === 'flag'
                       ? task.is_favorite && <Flag role="img" aria-label={t('task.row.flagged')} className="h-3 w-3 fill-accent-orange text-accent-orange" />
-                      : show(task, column)}
+                      : column === 'blocked'
+                        ? <BlockedCell titles={task.done ? [] : blockersOf(task)} />
+                        : show(task, column)}
                   </td>
                 ))}
               </tr>
@@ -203,5 +214,19 @@ export function TaskTable({ tasks, onOpen, columns = USUAL_TABLE_COLUMNS }: {
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** The first open blocker and "+N" for the rest (section 3.8); the name says them all. */
+function BlockedCell({ titles }: { titles: readonly string[] }) {
+  const { t } = useTranslation()
+  if (titles.length === 0) return null
+  const more = titles.length - 1
+  return (
+    <span role="img" aria-label={t('task.table.blockedCell', { count: titles.length, title: titles[0], more })} className="inline-flex max-w-[168px] items-center gap-1" data-blocked-cell={titles.length}>
+      <Ban className="h-3 w-3 shrink-0" aria-hidden />
+      <span aria-hidden className="min-w-0 truncate text-text">{titles[0]}</span>
+      {more > 0 && <span aria-hidden className="shrink-0">+{more}</span>}
+    </span>
   )
 }

@@ -16,6 +16,8 @@ export interface GatheredOrder {
   orderOf: (projectId: number) => TaskOrderKey
   /** The title a project is listed by. */
   titleOf: (projectId: number) => string
+  /** Rows Blockers first placed before their own turn (section 3.6): they cannot be dragged. */
+  moved?: ReadonlySet<number>
 }
 
 export interface GatheredTask extends CustomListSortable {
@@ -96,6 +98,8 @@ function placedTask(task: GatheredTask, position: number | undefined): Orderable
 /** Whether two rows can trade places by hand. A done task has no place in its project's list. */
 export function canTradeInGathered(order: GatheredOrder, a: GatheredTask, b: GatheredTask): boolean {
   return followsProjects(order)
+    && !order.moved?.has(a.id)
+    && !order.moved?.has(b.id)
     && a.project_id === b.project_id
     && !a.done
     && !b.done

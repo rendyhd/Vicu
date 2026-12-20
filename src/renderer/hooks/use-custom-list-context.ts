@@ -7,6 +7,7 @@ import { useProjects } from './use-projects'
 import { useAppConfig } from './use-app-config'
 import { useSyncedPrefs } from './use-synced-prefs'
 import { useStandaloneProjects } from './use-standalone-projects'
+import { useTaskDone } from './use-task-done'
 import type { CustomListContext } from '@/lib/custom-list-filter'
 import { projectOnHold } from '../../shared/pro/prefs'
 import { topLevelCategoryLookup } from '../../shared/project-categories'
@@ -29,6 +30,7 @@ export function useCustomListContext(): CustomListContext {
   const { data: config } = useAppConfig()
   const { snapshot: prefsSnapshot } = useSyncedPrefs()
   const { standaloneIds } = useStandaloneProjects()
+  const { doneOf } = useTaskDone()
   const projects = projectData?.all
   const inboxProjectId = config?.inbox_project_id ?? null
   return useMemo<CustomListContext>(
@@ -53,7 +55,9 @@ export function useCustomListContext(): CustomListContext {
       projects,
       inboxProjectId,
       projectCategoryOf: topLevelCategoryLookup(prefsSnapshot.values),
+      // Blocked tasks (section 3.10): whether a blocker is still open, by the window's own copy.
+      taskDone: doneOf,
     }),
-    [me, sharedProjectIds, availabilityState, ledger, proOn, prefsSnapshot.values, standaloneIds, projects, inboxProjectId],
+    [me, sharedProjectIds, availabilityState, ledger, proOn, prefsSnapshot.values, standaloneIds, projects, inboxProjectId, doneOf],
   )
 }
