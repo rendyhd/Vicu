@@ -81,3 +81,48 @@ export function findLegacyOwnToken(
   })
   return matches.length === 1 ? matches[0] : null
 }
+
+/**
+ * Vikunja route groups and permissions Vicu actually calls (S-18). Intersecting `/api/v2/routes`
+ * against this allowlist keeps the backup API token narrow — excluding admin, webhooks, teams,
+ * public link shares (`projects_shares`), CalDAV, feeds, MCP, notifications, reactions, time
+ * entries, buckets, backgrounds, plugins, and unrelated `other` routes.
+ */
+const BACKUP_TOKEN_ALLOWLIST: Record<string, ReadonlySet<string>> = {
+  tasks: new Set([
+    'read_all', 'read_one', 'create', 'update', 'delete',
+    'position', 'position_update', 'position_create',
+    'read', 'read_update', 'read_create',
+  ]),
+  projects: new Set(['read_all', 'read_one', 'create', 'update', 'delete', 'users_search']),
+  projects_views: new Set(['read_all', 'read_one']),
+  projects_views_tasks: new Set(['read_all']),
+  projects_users: new Set(['read_all', 'create', 'update', 'delete']),
+  projects_teams: new Set(['read_all']),
+  labels: new Set(['read_all', 'read_one', 'create', 'update', 'delete']),
+  tasks_labels: new Set(['read_all', 'create', 'delete']),
+  tasks_relations: new Set(['read_all', 'create', 'delete']),
+  tasks_attachments: new Set(['read_all', 'read_one', 'create', 'delete']),
+  tasks_comments: new Set(['read_all', 'read_one', 'create', 'update', 'delete']),
+  tasks_assignees: new Set(['read_all', 'create', 'delete']),
+  filters: new Set(['read_all', 'read_one']),
+  other: new Set(['user', 'users', 'avatar']),
+}
+
+/**
+ * Filter Vikunja's `/api/v2/routes` map down to only the route groups and actions Vicu uses.
+ * Only keys the server actually advertised are kept, so older or newer servers never reject
+ * unknown permission names.
+ */
+export function selectBackupTokenPermissions(
+  routes: Record<string, Record<string, unknown>>,
+): Record<string, string[]> {
+  const permissions: Record<string, string[]> = {}
+  for (const [group, methods] of Object.entries(routes)) {
+    const allowed = BACKUP_TOKEN_ALLOWLIST[group]
+    if (!allowed || !methods || typeof methods !== 'object') continue
+    const keys = Object.keys(methods).filter((key) => allowed.has(key))
+    if (keys.length > 0) permissions[group] = keys
+  }
+  return permissions
+}

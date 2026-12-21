@@ -49,7 +49,8 @@ function guardContents(contents: WebContents): void {
   })
 
   // OIDC sign-in windows have to follow the identity provider's redirects and
-  // popups. They run sandboxed without a preload, so they expose nothing.
+  // popups. They run sandboxed and expose no IPC or Node APIs (on macOS and
+  // Linux the minimal passkey-guard preload only wraps navigator.credentials).
   if (isAuthWindow(contents)) return
 
   const onNavigate = (event: { preventDefault: () => void }, url: string): void => {

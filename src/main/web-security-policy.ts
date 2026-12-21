@@ -6,9 +6,9 @@ import { isAllowedNoteLink } from '../shared/note-links'
 
 /**
  * Session partition used by the OIDC sign-in and silent-reauth windows. Those
- * windows load third-party identity-provider pages, have no preload and are
- * sandboxed, so they are exempt from the app-origin navigation guards (the
- * guards would otherwise block the whole sign-in flow).
+ * windows load third-party identity-provider pages, run sandboxed and expose
+ * no IPC or Node APIs, so they are exempt from the app-origin navigation guards
+ * (the guards would otherwise block the whole sign-in flow).
  */
 export const AUTH_WINDOW_PARTITION = 'persist:oidc-auth'
 

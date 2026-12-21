@@ -17,7 +17,7 @@ lead: Vicu web is for the laptop you are not allowed to install anything on. It 
 
 Open the address and sign in the way your server allows: with your username and password, with your organization's sign-in, or with an API token.
 
-- **Username and password, or your organization's sign-in.** You stay signed in on that browser until you choose **Settings, General, Sign Out** or the server ends the session. With your organization's sign-in the browser goes to its page and comes back. Passkeys and security keys work.
+- **Username and password, or your organization's sign-in.** You stay signed in on that browser until you choose **Settings, General, Sign Out** or the server ends the session. With your organization's sign-in the browser goes to its page and comes back. Passkeys and security keys work. On iPhone and iPad, open Vicu web in Safari rather than from a Home Screen icon if you use single sign-on: iOS separates a Home Screen web app's storage from the sign-in window, so the return expires.
 - **An API token.** Vicu keeps the token for that browser tab and forgets it when you close the browser. Tick **Remember on this browser** only on a computer that is yours.
 
 After the first sign-in Vicu asks which project is your Inbox. If one of your other devices already chose it, it is selected for you.

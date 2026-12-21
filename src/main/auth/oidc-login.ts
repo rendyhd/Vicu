@@ -1,4 +1,5 @@
 import { BrowserWindow, net, screen } from 'electron'
+import { join } from 'path'
 import { t } from '../../shared/i18n'
 import { getMainWindow } from '../quick-entry-state'
 import { randomUUID } from 'crypto'
@@ -29,6 +30,7 @@ import type { OidcSignInMode } from '../../shared/oidc-browser'
 import {
   buildBackupTokenTitle,
   findLegacyOwnToken,
+  selectBackupTokenPermissions,
   selectSiblingTokenIds,
   type ListedToken,
 } from './backup-token'
@@ -182,6 +184,7 @@ export async function loginWithOIDC(
   const winWidth = 800
   const winHeight = 600
   const { x: wx, y: wy, width: dw, height: dh } = display.workArea
+  const guardPasskeys = !passkeysWorkInSignInWindow(process.platform)
   let win: BrowserWindow | null = new BrowserWindow({
     width: winWidth,
     height: winHeight,
@@ -192,6 +195,7 @@ export async function loginWithOIDC(
     title: t('system.auth.signInWindow'),
     webPreferences: {
       partition: AUTH_WINDOW_PARTITION,
+      ...(guardPasskeys ? { preload: join(__dirname, '../preload/oidc-passkey-guard.js') } : {}),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -222,9 +226,9 @@ export async function loginWithOIDC(
       win!.webContents.on('will-redirect', checkForCode)
       win!.webContents.on('will-navigate', checkForCode)
 
-      // Where the window cannot complete a passkey, a provider asking for one gets an answer at
-      // once and the sign-in moves to the browser (passkey-guard.ts). Injected on every page.
-      if (!passkeysWorkInSignInWindow(process.platform)) {
+      // Where the window cannot complete a passkey, the preload injects the guard at
+      // document-start; keep the idempotent dom-ready injection as a fallback as well.
+      if (guardPasskeys) {
         win!.webContents.on('dom-ready', () => {
           win?.webContents.executeJavaScript(PASSKEY_GUARD_SCRIPT).catch(() => {})
         })
@@ -296,22 +300,6 @@ async function fetchAvailableRoutes(baseUrl: string, jwt: string): Promise<Avail
   return (await response.json()) as AvailableRoutes
 }
 
-/**
- * Expand the routes map into a concrete full-access permissions object,
- * mirroring the Vikunja frontend's "Full access" preset (`{"*": "*"}`).
- * The wire format is always the expanded form — `*` is UI shorthand only.
- */
-function buildFullAccessPermissions(routes: AvailableRoutes): Record<string, string[]> {
-  const permissions: Record<string, string[]> = {}
-  for (const [group, methods] of Object.entries(routes)) {
-    const keys = Object.keys(methods)
-    if (keys.length > 0) {
-      permissions[group] = keys
-    }
-  }
-  return permissions
-}
-
 export async function createBackupAPIToken(
   baseUrl: string,
   jwt: string
@@ -321,7 +309,7 @@ export async function createBackupAPIToken(
 
   const doCreate = async (): Promise<void> => {
     const routes = await fetchAvailableRoutes(baseUrl, jwt)
-    const permissions = buildFullAccessPermissions(routes)
+    const permissions = selectBackupTokenPermissions(routes)
     if (Object.keys(permissions).length === 0) {
       throw new Error('No API permission groups returned from /api/v2/routes') // i18n-ignore: backup token creation, logged only
     }

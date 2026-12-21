@@ -10,6 +10,7 @@ import {
   hasAPIToken,
   hasRefreshToken,
   getAPITokenExpiry,
+  getOidcSignInMode,
   clear,
   extractJWTExp,
   storeAPIToken,
@@ -393,11 +394,13 @@ class AuthManager {
    * Strategy:
    * 1. If terminal failure or active backoff: reject without any network call.
    * 2. Otherwise call `renewJWT` (Vikunja 2.0+ refresh-token endpoint).
-   * 3. On `no-refresh-token` (pre-2.0 servers): for OIDC, fall through to
-   *    silent reauth.
-   * 4. On `unauthorized` (refresh token rejected): for OIDC, attempt silent
-   *    reauth — the IdP session may still be alive. If silent reauth also
-   *    fails → terminal.
+   * 3. On `no-refresh-token` (pre-2.0 servers): for in-window OIDC, fall through
+   *    to silent reauth.
+   * 4. On `unauthorized` (refresh token rejected): for in-window OIDC, attempt
+   *    silent reauth — the IdP session may still be alive. Browser-mode (passkey)
+   *    logins keep their IdP session in the system browser rather than Electron's
+   *    `persist:oidc-auth` partition, so silent reauth is skipped for them. If
+   *    silent reauth is skipped or also fails → terminal.
    * 5. On `rate-limited` / `server-error` / `network-error`: do NOT call silent
    *    reauth (won't help and creates a hidden BrowserWindow on every attempt);
    *    schedule transient backoff and let the timer retry later.
@@ -439,9 +442,12 @@ class AuthManager {
               )
       }
 
-      // Decide whether silent reauth is worth attempting.
+      // Decide whether silent reauth is worth attempting. Browser-mode (passkey)
+      // logins keep their IdP cookies in the system browser, not Electron's
+      // AUTH_WINDOW_PARTITION, so a hidden window can never recover them.
       const tryingSilentReauth =
         authMethod === 'oidc' &&
+        getOidcSignInMode() !== 'browser' &&
         (renewError.kind === 'no-refresh-token' || renewError.kind === 'unauthorized')
 
       if (!tryingSilentReauth) {

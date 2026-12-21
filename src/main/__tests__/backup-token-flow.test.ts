@@ -49,7 +49,12 @@ function installFakeServer(server: FakeServer): void {
     server.calls.push({ method, url, auth: headers.Authorization ?? null, body })
 
     if (method === 'GET' && url === `${BASE}/api/v2/routes`) {
-      return json({ tasks: { read_all: {}, update: {} }, projects: { read_all: {} } })
+      return json({
+        tasks: { read_all: {}, update: {} },
+        projects: { read_all: {}, backgrounds_upload: {} },
+        admin: { users: {} },
+        projects_shares: { create: {} },
+      })
     }
     if (method === 'POST' && url === `${BASE}/api/v2/tokens`) {
       const id = server.nextTokenId++
@@ -108,6 +113,10 @@ describe('backup API token lifecycle', () => {
 
       const create = server.calls.find((c) => c.method === 'POST' && c.url.endsWith('/tokens'))!
       expect((create.body as { title: string }).title).toBe(`Vicu — MY-LAPTOP [${installId}]`)
+      expect((create.body as { permissions: Record<string, string[]> }).permissions).toEqual({
+        tasks: ['read_all', 'update'],
+        projects: ['read_all'],
+      })
       expect(store.getAPIToken()).toBe('tk_50')
       expect(store.getAPITokenMeta()).toEqual({ id: 50, baseUrl: BASE })
     })

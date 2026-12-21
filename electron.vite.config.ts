@@ -26,6 +26,7 @@ export default defineConfig({
           index: resolve(__dirname, 'src/preload/index.ts'),
           'quick-entry': resolve(__dirname, 'src/preload/quick-entry.ts'),
           'quick-view': resolve(__dirname, 'src/preload/quick-view.ts'),
+          'oidc-passkey-guard': resolve(__dirname, 'src/preload/oidc-passkey-guard.ts'),
         }
       }
     }

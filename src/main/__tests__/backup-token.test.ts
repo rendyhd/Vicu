@@ -6,6 +6,7 @@ import {
   isOwnedByInstall,
   isValidInstallId,
   legacyBackupTokenTitle,
+  selectBackupTokenPermissions,
   selectSiblingTokenIds,
   type ListedToken,
 } from '../auth/backup-token'
@@ -132,5 +133,57 @@ describe('findLegacyOwnToken', () => {
     expect(findLegacyOwnToken(dup, 'MY-LAPTOP', null)).toBeNull()
     expect(findLegacyOwnToken([{ id: 3, title: 'Vicu — MY-LAPTOP' }], 'MY-LAPTOP', expiry)).toBeNull()
     expect(findLegacyOwnToken([{ id: 3, title: 'Vicu — MY-LAPTOP', expires_at: 'soon' }], 'MY-LAPTOP', expiry)).toBeNull()
+  })
+})
+
+describe('selectBackupTokenPermissions', () => {
+  it('keeps only the Vikunja route groups and actions Vicu uses', () => {
+    const routes = {
+      tasks: { read_all: {}, read_one: {}, create: {}, update: {}, delete: {}, position: {}, read: {}, create_bulk: {} },
+      projects: { read_all: {}, read_one: {}, create: {}, update: {}, delete: {}, users_search: {}, backgrounds_upload: {}, duplicate: {} },
+      projects_views: { read_all: {}, create: {}, update: {}, delete: {} },
+      projects_views_tasks: { read_all: {} },
+      projects_users: { read_all: {}, create: {}, update: {}, delete: {} },
+      projects_teams: { read_all: {}, create: {}, delete: {} },
+      labels: { read_all: {}, read_one: {}, create: {}, update: {}, delete: {} },
+      tasks_labels: { read_all: {}, create: {}, delete: {} },
+      tasks_relations: { create: {}, delete: {} },
+      tasks_attachments: { read_all: {}, read_one: {}, create: {}, delete: {} },
+      tasks_comments: { read_all: {}, read_one: {}, create: {}, update: {}, delete: {} },
+      tasks_assignees: { read_all: {}, create: {}, delete: {} },
+      filters: { read_all: {}, read_one: {}, create: {}, delete: {} },
+      other: { user: {}, users: {}, avatar: {}, export: {}, import: {} },
+      // Unused or high-privilege groups must stay out.
+      admin: { users: {}, teams: {}, invite_links: {} },
+      webhooks: { read_all: {}, create: {}, delete: {} },
+      projects_webhooks: { read_all: {}, create: {}, delete: {} },
+      projects_shares: { read_all: {}, create: {}, delete: {} },
+      teams: { read_all: {}, create: {}, delete: {} },
+      teams_members: { create: {}, delete: {} },
+      caldav: { access: {} },
+      feeds: { access: {} },
+      mcp: { access: {} },
+      notifications: { read_all: {}, mark_all_as_read: {} },
+      reactions: { read_all: {}, create: {} },
+      time_entries: { read_all: {}, create: {} },
+      plugins: { read_all: {} },
+    }
+
+    expect(selectBackupTokenPermissions(routes)).toEqual({
+      tasks: ['read_all', 'read_one', 'create', 'update', 'delete', 'position', 'read'],
+      projects: ['read_all', 'read_one', 'create', 'update', 'delete', 'users_search'],
+      projects_views: ['read_all'],
+      projects_views_tasks: ['read_all'],
+      projects_users: ['read_all', 'create', 'update', 'delete'],
+      projects_teams: ['read_all'],
+      labels: ['read_all', 'read_one', 'create', 'update', 'delete'],
+      tasks_labels: ['read_all', 'create', 'delete'],
+      tasks_relations: ['create', 'delete'],
+      tasks_attachments: ['read_all', 'read_one', 'create', 'delete'],
+      tasks_comments: ['read_all', 'read_one', 'create', 'update', 'delete'],
+      tasks_assignees: ['read_all', 'create', 'delete'],
+      filters: ['read_all', 'read_one'],
+      other: ['user', 'users', 'avatar'],
+    })
   })
 })
