@@ -22,7 +22,9 @@
     "hide": "隐藏侧边栏",
     "showShortcut": "显示侧边栏（{{shortcut}}）",
     "hideShortcut": "隐藏侧边栏（{{shortcut}}）",
-    "palette": "显示或隐藏侧边栏"
+    "palette": "显示或隐藏侧边栏",
+    "sharedWith": "已与 {{names}} 共享",
+    "shared": "已共享"
   },
   "completion": {
     "toast_other": "已完成 {{count}} 项",
@@ -485,13 +487,21 @@
         "resume": "继续",
         "download": "下载",
         "language": "语言",
-        "parakeet": "Parakeet 模型会自动识别语言。"
+        "parakeet": "Parakeet 模型会自动识别语言。",
+        "higherPrecision": "{{model}}（更高精度）"
       },
       "privacy": {
         "deleted": "对话已删除",
         "title": "隐私",
         "text": "对话记录（最近五条）和听写请求失败后留下的文字记录都保存在这台电脑上，退出登录时会一并删除。AI 助手的设置和密钥则始终留在这台电脑上。",
         "delete": "删除对话"
+      },
+      "providerOther": "其他（OpenAI 风格的接口）",
+      "addressHelp": "请包含版本路径（通常是 /v1），例如 http://192.168.1.10:1234/v1。",
+      "needs": {
+        "dictationStructured": "“智能听写”需要使用能够给出结构化回答的模型。请选择其他模型。",
+        "askStructured": "“提问”需要使用能够给出结构化回答的模型。请选择其他模型。",
+        "askTools": "“提问”需要使用能够调用工具的模型。请选择其他模型。"
       }
     },
     "shortcuts": {
@@ -999,7 +1009,6 @@
       "allChanges_other": "查看 {{version}} 中的全部 {{count}} 项更新内容",
       "allReleaseNotes": "在 GitHub 上查看全部已发布版本的说明",
       "noNotes": "此版本没有更新说明。",
-      "close": "关闭",
       "help": "帮助与详细信息",
       "server": "服务器",
       "vikunjaVersion": "Vikunja 版本",
@@ -1116,7 +1125,8 @@
       "adding": "正在添加…",
       "done": "完成"
     },
-    "notImage": "该页不是图片。"
+    "notImage": "该页不是图片。",
+    "mergedElsewhere": "另一台设备也修改了备注。两个版本均已保留。"
   },
   "pro": {
     "standardWork": {
@@ -1348,7 +1358,7 @@
       "earlierPlan": "更早的计划",
       "followOn": "后续在 {{name}} 中",
       "laterPlan": "更晚的计划",
-      "milestoneOffline": "{{title}} 已在离线状态下保存，因此目前只是计划的条目。同步后即可将其设为里程碑。",
+      "milestoneOffline": "{{title}} 尚未同步到服务器，因此目前只是计划中的条目。同步后即可将其设为里程碑。",
       "milestoneLinkFailed": "{{title}} 已添加为计划的条目，但无法设为里程碑：{{error}}",
       "link": {
         "week": "90 天计划，第 {{week}} 周，共 {{weeks}} 周",
@@ -1617,7 +1627,9 @@
       "undo": "撤销"
     },
     "common": {
-      "save": "保存"
+      "save": "保存",
+      "someone": "某人",
+      "noOne": "无特定人员"
     },
     "copilot": {
       "copied": "提示词已复制。将回答粘贴到“导入”中。",
@@ -1695,7 +1707,20 @@
       "addAsPerson": "将 {{name}} 添加为人员",
       "notMentioned": "未提及",
       "taskFallback": "任务 {{id}}",
-      "addCount_other": "添加 {{count}} 项"
+      "addCount_other": "添加 {{count}} 项",
+      "problems": {
+        "notDocument": "这段文本不是 vicu-import/1 文档。",
+        "noFormat": "未给出格式，已按 vicu-import/1 读取。",
+        "noItems": "未找到任何条目。",
+        "otherFormat": "文档标明的格式为 {{format}}，按 vicu-import/1 读取。",
+        "sourceDate": "无法解析来源日期“{{date}}”，日期将从今天起计算。",
+        "notObject": "第 {{index}} 项不是对象，已跳过。",
+        "noWhat": "第 {{index}} 项：缺少“what”，已跳过。",
+        "unknownType": "第 {{index}} 项：未知类型“{{type}}”，已跳过。",
+        "ignored": "第 {{index}} 项：已忽略 {{fields}}。",
+        "dateNotRead": "第 {{index}} 项：无法读取 {{field}}“{{words}}”。",
+        "statusNotRead": "第 {{index}} 项：无法读取状态“{{status}}”。"
+      }
     },
     "initiative": {
       "nobody": "暂无负责人",
@@ -1718,7 +1743,16 @@
       "logEntry": "记录条目",
       "decided": "已决定",
       "open": "待定问题",
-      "answered": "已回答"
+      "answered": "已回答",
+      "readiness": {
+        "why": "为什么是现在",
+        "doneLooksLike": "怎样算完成",
+        "smallest": "先做哪一小步就能派上用场？",
+        "notDoing": "不做什么",
+        "decisionRights": "谁来决定什么",
+        "capacity": "已约定的产能",
+        "stopIf": "停止条件"
+      }
     },
     "meeting": {
       "label": "会议",
@@ -1997,7 +2031,23 @@
       "done": "已完成",
       "notDone": "未完成",
       "open": "打开",
-      "markDone": "标为完成"
+      "markDone": "标为完成",
+      "titles": {
+        "verdicts": "给出结论",
+        "unsent": "发送已商定的内容",
+        "note": "发送周报",
+        "escalations": "上报事项与决定",
+        "portfolio": "检查项目组合",
+        "value": "记录交付的价值"
+      },
+      "mirror": {
+        "tookOverNone": "最近 7 天：你没有接手任何承诺，并在 {{workdays}} 个工作日中的 {{focusDays}} 天安排了专注时间段。",
+        "tookOver_other": "最近 7 天：你接手了 {{count}} 项承诺，并在 {{workdays}} 个工作日中的 {{focusDays}} 天安排了专注时间段。",
+        "holds": "{{you}}；{{others}}。",
+        "youHold_other": "你手上有 {{count}} 项未完成任务",
+        "othersHold_other": "他人对你有 {{count}} 项承诺",
+        "toConfirm_other": "还有 {{count}} 项待确认。"
+      }
     },
     "triage": {
       "replyAccept": "谢谢。“{{title}}”将纳入{{initiative}}。",
@@ -2063,7 +2113,22 @@
       "copyForCopilot": "为 Copilot 复制",
       "nextOneOnOne": "下次 1:1",
       "youOwe": "你答应 {{name}} 的事",
-      "toConfirm": "待确认"
+      "toConfirm": "待确认",
+      "pattern": {
+        "none": "最近 90 天没有已了结的承诺。",
+        "kept": "最近 90 天按时兑现了 {{kept}}/{{closed}} 项。",
+        "keptWith": "最近 90 天按时兑现了 {{kept}}/{{closed}} 项，{{rest}}。",
+        "late_other": "{{count}} 项逾期",
+        "dropped_other": "{{count}} 项已放弃",
+        "doneByYou_other": "{{count}} 项由你完成",
+        "askedAndMissed": "曾提出改期 {{asked}}，也有 {{missed}}未按约定日期兑现。",
+        "times_other": "{{count}} 次",
+        "timesTwice": "2 次",
+        "askedOnly_other": "曾提出改期 {{count}} 次。",
+        "askedOnlyTwice": "曾提出改期 2 次。",
+        "missedOnly_other": "曾有 {{count}} 次未按约定日期兑现。",
+        "missedOnlyTwice": "曾有 2 次未按约定日期兑现。"
+      }
     },
     "portfolioView": {
       "title": "项目组合",
@@ -2133,6 +2198,17 @@
       "mine": "我的",
       "keys": "Enter：下一步。S：跳过。A：缺席。在承诺上按 1 到 6 给出结论。",
       "everyone": "所有人都已轮到。结束会议即可生成沟通纪要。"
+    },
+    "reason": {
+      "theirs": "对方的承诺",
+      "starts": "开始于 {{date}}",
+      "after": "前置：{{title}}",
+      "onHold": "搁置",
+      "startsLater": "稍后开始",
+      "waiting": "等待中",
+      "afterMore_other": "前置：{{title}}，另有 {{count}} 项",
+      "afterAnother": "前置：另一项任务",
+      "sequence": "需先完成前面的任务"
     }
   },
   "proText": {
@@ -2263,7 +2339,16 @@
     "customTime": "自定义时间",
     "schedule": "安排",
     "repeat": "重复",
-    "clearDate": "清除日期"
+    "clearDate": "清除日期",
+    "nextMonth": "下个月",
+    "thisEvening": "今晚",
+    "tomorrowMorning": "明早",
+    "move": {
+      "days_other": "+{{count}} 天",
+      "weeks_other": "+{{count}} 周",
+      "months_other": "+{{count}} 个月"
+    },
+    "inDays_other": "{{count}} 天后"
   },
   "system": {
     "notifications": {
@@ -2279,19 +2364,105 @@
       "summaryTitle_other": "Vicu — {{count}} 项任务需要处理",
       "summaryDueToday_other": "{{count}} 项今日到期",
       "summaryOverdue_other": "{{count}} 项已逾期",
-      "summaryDueTomorrow_other": "{{count}} 项明日到期"
+      "summaryDueTomorrow_other": "{{count}} 项明日到期",
+      "dueToday": "今天到期",
+      "dueTomorrow": "明天到期",
+      "overdueBy_other": "已逾期 {{count}} 天"
     },
     "ai": {
       "proAssistantOff": "请先在“设置 > Pro”中开启“在 Pro 中使用 AI 助手”。",
-      "requestFailed": "请求失败。"
+      "requestFailed": "请求失败。",
+      "answerTimeout": "模型未及时响应。",
+      "chooseModel": "请先选择模型。",
+      "answerUnreadable": "无法解析回答内容。",
+      "declined": "模型拒绝回答。",
+      "providerRefused": "服务商拒绝了该请求。",
+      "setUpFirst": "请先在“设置 > AI 助手”中设置服务商。",
+      "agreeFirst": "请先在“设置 > AI 助手”中同意助手会发送的内容。",
+      "answerWas": "回答为 {{answer}}。",
+      "toolWrongNumbers": "模型调用工具时传入了其他数字。",
+      "toolNotCalled": "模型没有调用工具。",
+      "noStructuredAnswer": "模型没有给出结构化回答。",
+      "chooseAskModel": "请在“设置 > AI 助手”中选择提问所用的模型。",
+      "chooseDictationModel": "请在“设置 > AI 助手”中选择听写所用的模型。",
+      "agreeImages": "请先同意发送页面图片。",
+      "noVisionModel": "尚未设置能读取图片的模型。请在“设置 > AI 助手”中选择一个。",
+      "addressInvalid": "连接地址无效。",
+      "connectTimeout": "无法及时连接到服务商。",
+      "brokeOff": "与服务商的连接中断了。",
+      "providerAnswered": "服务商返回了 {{status}}。",
+      "modelListUnreadable": "无法读取模型列表。",
+      "answerMismatchWhy": "回答不一致：{{problem}}。",
+      "answerMismatch": "回答不一致。",
+      "addressScheme": "地址必须以 http:// 或 https:// 开头。",
+      "unreachable": "无法连接到服务商（{{reason}}）。"
     },
     "api": {
       "tokenInvalid": "API 令牌无效或已过期。请在 Vikunja（设置 > API 令牌）中生成新令牌。",
-      "tokenPermissions": "API 令牌权限不足。请创建一个可读写任务和项目的新令牌。"
+      "tokenPermissions": "API 令牌权限不足。请创建一个可读写任务和项目的新令牌。",
+      "tokenLacksCollabPermission": "你的 API 令牌没有此权限。请在 Vikunja 中为令牌授予任务评论、任务分配和项目共享权限，或者改用密码登录。",
+      "tokenCannotFollow": "Vikunja 不允许 API 令牌订阅任务，因此用 API 令牌无法开启“有新评论时通知我”。请改用密码登录后再试。",
+      "notAdmin": "只有此项目的管理员才能更改共享对象。",
+      "noWriteAccess": "你只能读取此项目，因此未作更改。",
+      "onlyTheAuthor": "只有评论的作者才能修改或删除评论。",
+      "notFound": "未找到——任务或项目可能已被删除。",
+      "serverError": "服务器出错——Vikunja 可能存在问题。",
+      "onlyHttpUrls": "仅支持 HTTP(S) 连接",
+      "invalidUrl": "无效的连接",
+      "tooManyPages": "服务器持续返回了太多内容，读取 {{count}} 页后已停止。"
     },
     "auth": {
       "signInWindow": "登录",
-      "stateMismatch": "登录响应与本次登录尝试的状态不匹配。请重试。"
+      "stateMismatch": "登录响应与本次登录尝试的状态不匹配。请重试。",
+      "callback": {
+        "signedInTitle": "已登录",
+        "notFoundTitle": "未找到",
+        "notFoundBody": "此地址仅用于完成 Vicu 登录。",
+        "usedTitle": "已使用",
+        "usedBody": "此登录已完成。请返回 Vicu。",
+        "expiredTitle": "登录已过期",
+        "expiredBody": "此页面属于更早的一次登录。请使用最新的登录标签页，或在 Vicu 中重新开始。",
+        "signedInBody": "你可以关闭此标签页并返回 Vicu。",
+        "failedTitle": "登录失败",
+        "nothingTitle": "无需操作",
+        "nothingBody": "此页面并非来自登录流程。"
+      },
+      "unknownError": "未知错误",
+      "wrongPassword": "用户名或密码错误",
+      "web": {
+        "signInFailed": "登录失败：{{reason}}",
+        "signInStale": "登录已过期，或在另一个标签页中开始。请重试。",
+        "noSession": "登录失败：服务器没有返回会话",
+        "unreachable": "登录失败：无法连接到服务器"
+      },
+      "browserCancelled": "浏览器登录已取消",
+      "portInUse": "浏览器登录需要本机的 {{port}} 端口，但该端口正被其他进程占用。请关闭该进程后重试。",
+      "browserCouldNotStart": "无法启动浏览器登录：{{reason}}",
+      "browserTimedOut_other": "浏览器登录未在 {{count}} 分钟内完成",
+      "invalidAuthorizationUrl": "服务器为此服务商返回了无效的授权链接",
+      "oidcFailed": "OIDC 登录失败：{{error}} — {{description}}",
+      "signInFailedWith": "登录失败：{{error}} — {{description}}",
+      "passkeyUnavailable": "登录页面要求使用通行密钥，但登录窗口不支持通行密钥。请改用浏览器登录。",
+      "noOidcProviders": "此 Vikunja 实例没有可用的 OIDC 提供商",
+      "oidcProviderNotFound": "未找到 OIDC 提供商“{{provider}}”",
+      "tokenExchangeFailed": "令牌交换失败（{{status}}）：{{body}}",
+      "tokenExchangeNoToken": "令牌交换响应中缺少“token”字段",
+      "loginWindowClosed": "登录窗口在身份验证完成前被关闭",
+      "oidcTimedOut_other": "OIDC 登录在 {{count}} 分钟后超时",
+      "discovery": {
+        "status": "/api/v2/info 返回 HTTP {{status}}",
+        "notJson": "/api/v2/info 的响应无效（应为 JSON）",
+        "unexpected": "/api/v2/info 的响应不符合预期",
+        "timedOut": "等待 /api/v2/info 超时",
+        "unreachable": "无法访问 /api/v2/info"
+      },
+      "loginNoToken": "登录响应中缺少令牌",
+      "loginTimedOut": "登录超时",
+      "loginFailed": "登录失败",
+      "requestFailedStatus": "请求失败（{{status}}）",
+      "serverUnreachable": "无法连接到服务器",
+      "providerGone": "服务器已不再提供此登录方式",
+      "signOutUnreachable": "无法连接到服务器，因此未能退出登录。"
     },
     "dialogs": {
       "importCalendarTitle": "导入日历文件",
@@ -2306,10 +2477,304 @@
     "voice": {
       "stopped": "语音输入已停止。",
       "couldNotStart": "语音输入无法启动：{{reason}}",
-      "stoppedBecause": "语音输入已停止：{{reason}}"
+      "stoppedBecause": "语音输入已停止：{{reason}}",
+      "unsupported": "此系统不支持语音输入。",
+      "missingHelper": "此版本的 Vicu 不包含语音输入功能。",
+      "micDenied": "Vicu 无法使用麦克风。请在“系统设置 > 隐私与安全性 > 麦克风”中允许访问。",
+      "noLanguage": "此电脑上没有适合你的语言的语音识别功能。",
+      "speechDenied": "Vicu 无法使用语音识别。请在“系统设置 > 隐私与安全性 > 语音识别”中允许访问。",
+      "busy": "另一个窗口正在使用语音输入。",
+      "cancelled": "语音输入已取消。"
     },
     "sync": {
-      "configNotLoaded": "配置未加载"
+      "configNotLoaded": "配置未加载",
+      "pro": {
+        "updateRequired": "更新 Vicu 以同步 Pro 数据",
+        "chooseInbox": "同步 Pro 数据前，请先指定用作“待整理”的项目",
+        "failed": "Pro 数据同步失败",
+        "connect": "连接到 Vikunja 以同步 Pro 数据",
+        "accountChanged": "同步 Pro 数据时切换了登录账户",
+        "retrying": "同步过程中 Pro 数据发生了变化，正在重试",
+        "malformed": "有一份 Pro 的同步数据格式有误，已忽略；有效数据已保留",
+        "verifyFailed": "无法验证 Pro 相关的同步数据"
+      },
+      "customLists": {
+        "malformed": "有一份自定义列表同步数据损坏，已忽略，其他数据已保留",
+        "updateRequired": "更新 Vicu 以同步自定义列表",
+        "chooseInbox": "同步自定义列表前，请先指定作为“待整理”的项目",
+        "failed": "自定义列表同步失败",
+        "connect": "连接到 Vikunja 以同步自定义列表",
+        "accountChanged": "同步自定义列表时切换了登录账户",
+        "retrying": "同步过程中自定义列表发生了变化，正在重试",
+        "verifyFailed": "无法验证自定义列表的同步数据"
+      },
+      "prefs": {
+        "connect": "连接到 Vikunja 以同步设置",
+        "accountChanged": "同步设置时账户发生了变化",
+        "retrying": "同步过程中设置发生了变化，正在重试",
+        "malformed": "有一份设置同步数据格式有误，已忽略，有效数据已保留",
+        "updateRequired": "请更新 Vicu 以同步设置",
+        "verifyFailed": "无法验证设置的同步数据",
+        "chooseInbox": "同步设置前，请先指定作为“待整理”的项目",
+        "failed": "设置同步失败"
+      },
+      "carrierLookupFailed": "读取同步数据时，服务器返回了意外的响应"
+    },
+    "offline": {
+      "summary": {
+        "delete": "删除 {{name}}",
+        "complete": "完成 {{name}}",
+        "newTask": "新任务",
+        "taskNumber": "任务 #{{id}}",
+        "userNumber": "用户 #{{id}}",
+        "aFile": "文件",
+        "create": "创建 {{name}}",
+        "createCompleted": "创建 {{name}}（已完成）",
+        "addLabel": "为 {{name}} 添加标签 {{label}}",
+        "removeLabel": "从 {{name}} 移除标签 #{{label}}",
+        "attach": "将 {{file}} 附加到 {{name}}",
+        "assign": "将 {{name}} 分配给 {{user}}",
+        "unassign": "取消将 {{name}} 分配给 {{user}}",
+        "addSubtask": "为 {{name}} 添加子任务",
+        "setBlockedBy": "为 {{name}} 设置前置任务",
+        "removeSubtask": "移除 {{name}} 的一个子任务",
+        "removeBlockedBy": "移除 {{name}} 的前置任务",
+        "comment": "评论 {{name}}",
+        "editComment": "编辑对 {{name}} 的评论",
+        "deleteComment": "删除对 {{name}} 的评论",
+        "reopen": "重新打开 {{name}}",
+        "removeDue": "移除 {{name}} 的截止日期",
+        "setDue": "设置 {{name}} 的截止日期",
+        "update": "更新 {{name}}",
+        "updateFields": "更新 {{name}}（{{fields}}）"
+      },
+      "fields": {
+        "title": "标题",
+        "dueDate": "截止日期",
+        "startDate": "开始日期",
+        "endDate": "结束日期",
+        "priority": "优先级",
+        "project": "项目",
+        "repeat": "重复",
+        "description": "描述",
+        "reminders": "提醒",
+        "color": "颜色",
+        "progress": "进度",
+        "favorite": "标记"
+      },
+      "signInToSync": "重新登录以同步你的变更",
+      "taskNoLongerPending": "该任务已不在待创建队列中",
+      "commentNoLongerPending": "该评论已不在待创建队列中",
+      "tooManyImages": "离线保存的图片过多（上限 {{limit}}）",
+      "imageTooLarge": "“{{name}}”太大，无法离线保存（上限 {{limit}} MB）",
+      "imagesTooLarge": "这些图片合计太大了，无法离线保存（上限 {{limit}} MB）",
+      "otherAccount": "该变更是另一个账户创建的任务的后续操作，无法同步",
+      "dependencyFailed": "未同步，因为无法创建“{{title}}”",
+      "dependencyFailedUntitled": "未同步，因为无法创建该任务",
+      "replay": {
+        "taskInvalid": "任务无效",
+        "taskNeverCreated": "这条变更对应的任务没有创建成功",
+        "otherTaskNeverCreated": "另一个任务没有创建成功",
+        "commentNeverCreated": "这条变更对应的评论没有创建成功",
+        "noNewLabel": "服务器未返回新标签",
+        "imageUnreadable": "无法读取已保存的图片“{{name}}”"
+      },
+      "waitingToSync": "此任务有等待同步的变更，因此未在服务器上修改。请等待同步完成后再试。",
+      "couldNotSave": "无法离线保存：{{reason}}",
+      "staleQueuedTask": "此任务已不再等待同步。请刷新列表。",
+      "unknownError": "未知错误",
+      "commentNotSaved": "该评论无法离线保存",
+      "otherAccountServer": "该变更是在登录 {{server}} 时加入队列的，不属于当前账号，因此没有同步。请丢弃它，或重新登录原账号后重试。",
+      "otherAccountUnknown": "该变更是在登录另一台服务器时加入队列的，不属于当前账号，因此没有同步。请丢弃它，或重新登录原账号后重试。"
+    },
+    "http": {
+      "uploadFailed": "上传失败",
+      "requestFailed": "请求失败",
+      "downloadFailed": "下载失败"
+    },
+    "calendar": {
+      "outlook": {
+        "alreadyAdded": "已添加经典 Outlook。请选择要在列表中显示它的哪些日历。",
+        "notInBuild": "此版本的 Vicu 不支持读取经典 Outlook。",
+        "timeout": "经典 Outlook 响应超时。请稍后再试。",
+        "noAnswer": "经典 Outlook 没有响应。请确认它已打开，然后重试。",
+        "unreadable": "无法读取经典 Outlook。请确认它已打开且没有弹出对话框，然后重试。",
+        "calendarGone": "经典 Outlook 中已经没有这个日历。",
+        "onlyWindows": "经典 Outlook 只能在 Windows 上读取。",
+        "describeAccounts": "这台电脑上的经典 Outlook：{{accounts}}",
+        "describe": "这台电脑上的经典 Outlook",
+        "noCalendars": "经典 Outlook 中没有可显示的日历。"
+      },
+      "names": {
+        "file": "日历文件",
+        "mac": "Mac 日历",
+        "link": "日历链接",
+        "outlook": "经典 Outlook",
+        "google": "Google 账户",
+        "microsoft": "Microsoft 账户",
+        "calendar": "日历"
+      },
+      "file": {
+        "unreadable": "无法读取 {{name}}。",
+        "gone": "找不到文件 {{name}}。请把它放回原处，或移除此日历。",
+        "forbidden": "Vicu 无权读取 {{name}}。",
+        "notFile": "{{name}} 不是文件。",
+        "tooLarge": "{{name}} 太大，无法读取（超过 15 MB）。",
+        "notCalendar": "{{name}} 不是日历文件（缺少 BEGIN:VCALENDAR）。",
+        "describe": "这台电脑上的文件：{{file}}",
+        "choose": "请选择日历文件。"
+      },
+      "import": {
+        "tooLarge": "该文件太大，无法导入（超过 5 MB）。",
+        "openFailed": "无法打开该文件。",
+        "notCalendar": "该文件不是日历文件（缺少 BEGIN:VCALENDAR）。",
+        "unreadable": "无法按日历格式读取该文件。",
+        "tooMany": "该文件会生成 {{count}} 个日程，超过 Vicu 一次最多可导入的 {{limit}} 个。请导出时间范围更短的文件后重试。"
+      },
+      "couldNotRead": "无法读取日历。",
+      "sealedUnreadable": "无法在这台电脑上读取已保存的地址或登录信息。请移除此日历后重新添加。",
+      "notValidFile": "无法读取日历：它不是有效的日历文件。",
+      "firstEventsOnly": "仅显示这些日期中最早的 {{count}} 个日程。",
+      "macAlreadyAddedChoose": "这台 Mac 的日历已经被添加。请选择要在列表中显示哪些日历。",
+      "macAlreadyAdded": "这台 Mac 的日历已经被添加。",
+      "fileAlreadyAdded": "{{file}} 已作为 {{name}} 添加。",
+      "draftExpired": "登录已过期。请重新登录。",
+      "tooManyEvents": "此日历在这些周内包含超过 {{count}} 个日程，数量过多，无法读取。",
+      "http": {
+        "offline": "没有网络连接。",
+        "notFound": "找不到服务器。请检查地址。",
+        "certificate": "服务器证书无效，因此 Vicu 未连接。",
+        "timeout": "服务器响应时间过长。",
+        "unreachable": "无法连接到服务器。请检查网络连接。",
+        "tooManyRedirects": "服务器进行了太多次重定向。",
+        "badRedirect": "服务器将 Vicu 重定向到了一个无法访问的地址。",
+        "redirectNotWeb": "服务器将 Vicu 重定向到了一个不是网页的地址。",
+        "tooLarge": "日历太大，无法读取。",
+        "wrongPassword": "用户名或应用专用密码错误。",
+        "linkNeedsSignIn": "此日历要求登录。请使用无需登录的私密链接。",
+        "accountForbidden": "服务器拒绝访问（403）。请检查该应用专用密码是否有读取日历的权限。",
+        "linkForbidden": "日历拒绝了该链接（403）。链接可能已被重置：请生成新链接并重新添加。",
+        "accountGone": "服务器上已不存在该日历（404）。",
+        "linkGone": "此日历链接已失效（404）。请生成新链接并重新添加。",
+        "rateLimited": "服务器要求 Vicu 再等一会儿（429），稍后会重试。",
+        "serverProblem": "服务器出现问题（{{status}}）。Vicu 稍后会重试。",
+        "otherStatus": "日历返回了 {{status}}。",
+        "notCalDav": "服务器未以 CalDAV 服务器的方式响应。"
+      },
+      "oauth": {
+        "accessDenied": "未获准让 Vicu 读取你的日历，请重新登录并允许访问。",
+        "clientRejected": "{{provider}} 不接受此 OAuth 客户端。请检查客户端 ID。",
+        "clientRejectedWithSecret": "{{provider}} 不接受此 OAuth 客户端。请检查客户端 ID 和密钥。",
+        "noAccessToken": "登录未返回访问令牌。",
+        "timeout": "登录服务器响应时间过长。",
+        "status": "登录服务器返回了 {{status}}。",
+        "noRefreshToken": "{{provider}} 未提供刷新令牌，因此 Vicu 无法保持登录状态。请重试。",
+        "couldNotStart": "Vicu 无法在这台电脑上发起登录。",
+        "browserTimeout": "浏览器登录未能及时完成。请重试。",
+        "noOfficialClient": "此版本的 Vicu 尚未注册 {{provider}} 登录。请使用你自己的 OAuth 客户端。",
+        "clientNotSaved": "无法保存该客户端。",
+        "accountGone": "此账户已不再关联。",
+        "differentAccount": "这是另一个账户。请以 {{email}} 登录。",
+        "notPublicClient": "此 OAuth 客户端不是公共客户端。请在其“身份验证”设置中开启“允许公共客户端流”。",
+        "redirectMicrosoft": "此 OAuth 客户端不允许 Vicu 的登录地址。请在“移动和桌面应用程序”平台中添加 http://localhost 作为重定向 URI。",
+        "redirectGoogle": "此 OAuth 客户端不接受 Vicu 的登录地址。请使用“桌面应用”类型的客户端。",
+        "refused": "{{provider}} 拒绝了此次登录（{{code}}）。",
+        "serverProblem": "登录服务器出现问题（{{status}}），Vicu 稍后会重试。"
+      },
+      "mac": {
+        "helperMissing": "此版本的 Vicu 不包含读取这台 Mac 的日历的功能：缺少日历辅助程序。",
+        "onlyOnMac": "只有 Mac 才能读取这台电脑的日历。",
+        "couldNotRead": "无法读取这台 Mac 的日历。",
+        "helperStopped": "无法读取这台 Mac 的日历：日历辅助程序已停止。",
+        "timeout": "这台 Mac 的日历未能及时响应。",
+        "notAsked": "尚未允许 Vicu 读取这台 Mac 的日历。请重新添加日历以触发权限询问。",
+        "describeAccounts": "这台 Mac 上：{{accounts}}",
+        "describe": "这台 Mac 上",
+        "calendarGone": "这台 Mac 上已不存在此日历。",
+        "noCalendars": "这台 Mac 上没有包含日程的日历。请在“系统设置 > 互联网账户”中添加账户。",
+        "notAskedPackaged": "macOS 没有询问是否允许 Vicu 读取你的日历。请在“系统设置 > 隐私与安全性 > 日历”中允许 Vicu。"
+      },
+      "account": {
+        "forbidden": "{{provider}} 拒绝访问此日历（403）。",
+        "gone": "该日历已不在 {{provider}} 账户中。",
+        "notCalendar": "{{provider}} 返回的内容不是日历。",
+        "ownClient": "{{email}}，你自己的 OAuth 客户端",
+        "signInFirst": "请先登录 {{provider}}。",
+        "noCalendars": "此账户没有日历。",
+        "calendarGone": "该日历已不在 {{provider}} 账户中。",
+        "apiDisabled": "OAuth 客户端所在的 Cloud 项目未启用 Google Calendar API。",
+        "rateLimited": "{{provider}} 要求 Vicu 等一会儿，稍后会重试。"
+      },
+      "caldav": {
+        "enterPassword": "请输入用户名和应用专用密码。",
+        "noneFound": "此账户中没有找到日历。",
+        "noEventCalendars": "此账户没有包含日程的日历。",
+        "calendarGone": "此账户中已不存在该日历。",
+        "enterServer": "请输入服务器地址，例如 https://cloud.example.com。"
+      },
+      "link": {
+        "notCalendar": "该链接未返回日历（没有 BEGIN:VCALENDAR）。",
+        "pasteLink": "请粘贴以 https:// 或 webcal:// 开头的日历链接。"
+      }
+    },
+    "speech": {
+      "downloadFailed": "下载失败。",
+      "shutDown": "语音功能已停止。",
+      "vadNotLoaded": "无法加载语音检测器。",
+      "vadNotOpen": "语音检测器尚未启动。",
+      "modelNotLoaded": "无法加载语音模型。",
+      "vadFailed": "语音检测器发生错误。",
+      "needsModel": "本地语音功能需要先下载语音模型（设置 > AI 助手）。",
+      "busy": "另一个窗口正在使用语音功能。",
+      "couldNotStart": "语音功能无法启动。",
+      "downloadStatus": "下载失败（HTTP {{status}}）。",
+      "downloadTooLarge": "文件大小超出预期。",
+      "checksum": "下载的文件校验不通过，已删除。请重试。"
+    },
+    "clipboard": {
+      "imageCannotBeCopied": "无法复制此图片",
+      "browserRefusedImage": "浏览器不允许复制该图片"
+    },
+    "quickView": {
+      "noFilter": "没有筛选条件配置",
+      "positionNeedsProjects": "只有在筛选条件中指定了具体项目，才能按位置排序"
+    },
+    "tasks": {
+      "notFound": "未找到任务"
+    },
+    "files": {
+      "openFailed": "无法打开文件",
+      "readFailed": "无法读取该文件",
+      "pickedFileGone": "所选文件已不可用，请重新选择。",
+      "attachmentEmpty": "附件为空",
+      "attachmentPreviewEmpty": "附件预览内容为空",
+      "notAFile": "只能附加文件，不能附加文件夹",
+      "readFailedWhy": "无法读取文件：{{reason}}",
+      "downloadTooLarge": "文件太大，无法下载（上限 {{limit}} MB）",
+      "saveFailed": "无法保存文件",
+      "bytes_other": "{{count}} 字节",
+      "uploadTooLarge": "文件太大，无法上传（{{size}}，此服务器最多接受 {{limit}}）"
+    },
+    "obsidian": {
+      "unreachable": "无法连接到 Obsidian。是否已启用 Local REST API 插件？",
+      "noApiKey": "未配置 API 密钥"
+    },
+    "print": {
+      "inProgress": "已有打印任务正在进行",
+      "windowClosed": "打印窗口已关闭",
+      "crashed": "打印渲染进程崩溃了",
+      "failed": "打印失败"
+    },
+    "sound": {
+      "unsupportedFormat": "不支持的音频格式",
+      "tooLarge": "文件过大（最大 {{size}} MB）",
+      "copyFailed": "复制文件失败"
+    },
+    "web": {
+      "noQueue": "网页版不会保留变更供稍后处理"
+    },
+    "pro": {
+      "invalidPersonName": "无效的人员姓名"
     }
   },
   "quickView": {
@@ -2331,7 +2796,7 @@
     },
     "list": {
       "empty": "没有未完成任务",
-      "loading": "正在加载任务…"
+      "loading": "正在加载任务..."
     },
     "edit": {
       "titlePlaceholder": "任务标题",
@@ -2361,11 +2826,11 @@
   },
   "quickEntry": {
     "projectHint": "保存到 {{project}}",
-    "placeholder": "添加任务…",
+    "placeholder": "添加任务...",
     "descriptionHint": "按 TAB 添加描述",
     "todayHint": "安排到今天",
-    "descriptionPlaceholder": "描述…",
-    "linkHint": "按 {{key}} 链接到“{{name}}”",
+    "descriptionPlaceholder": "描述...",
+    "linkHint": "按 {{key}} 将任务关联到“{{name}}”",
     "removeLink": "移除链接",
     "removeImage": "移除图片",
     "savedOffline": "已离线保存 — 连接云端后将同步",
@@ -2379,7 +2844,8 @@
   "ai": {
     "askAgenda": {
       "needsDecision": "需要你决定",
-      "ask": "向 AI 提问"
+      "ask": "向 AI 提问",
+      "waitingOverWeek_other": "{{count}} 项已滞留超过一周"
     },
     "makeTasks": {
       "title": "基于此生成任务",
@@ -2396,23 +2862,24 @@
       "badAnswer": "无法使用模型的回答。",
       "failed": "请求失败。",
       "stopped": "已停止。",
-      "couldNotStart": "请求无法启动。",
+      "couldNotStart": "请求无法发起。",
       "lookupFailed": "查询失败。"
     },
     "counts": {
       "tasks_other": "{{count}} 项任务",
-      "newProjects_other": "{{count}} 个新项目"
+      "newProjects_other": "{{count}} 个新项目",
+      "projects_other": "{{count}} 个项目"
     },
     "dictation": {
-      "micAtLimit": "已达到最大时长，麦克风已关闭。",
-      "dumpFailedKept": "思绪倾泻无法整理。已保留。",
-      "tasksFailedKept": "无法生成任务。文字记录已保留。",
+      "micAtLimit": "已达到最大时长啦，麦克风已关闭。",
+      "dumpFailedKept": "思绪倾泻无法整理，已保留。",
+      "tasksFailedKept": "无法生成任务，文字记录已保留。",
       "nothingToAdd": "无可添加内容",
       "planSummary": "{{projects}} 和 {{tasks}}",
       "planToCheck": "{{summary}}待确认",
       "tasksToCheck_other": "{{count}} 项任务待确认",
-      "listeningDump": "正在聆听。想聊多久都行；点击“整理”前不会发送任何内容。",
-      "listeningCards": "正在聆听。说出你的任务；停顿后它们会以卡片形式出现。",
+      "listeningDump": "正在聆听，想聊多久都行。点击“整理”前不会发送任何内容。",
+      "listeningCards": "正在聆听，说出你的任务，停顿后它们会以卡片形式出现。",
       "dumpOn": "思绪倾泻已开启。点击“整理”前不会发送任何内容。",
       "dumpOff": "思绪倾泻已关闭。每停顿一次，你说的话就会变成任务卡片。",
       "projectsLimit": "新项目超过 {{max}} 个，多出的已忽略",
@@ -2421,9 +2888,9 @@
       "parentMissing": "未找到父项目，因此新项目放在顶层"
     },
     "ask": {
-      "lookingUp": "正在查询任务…",
-      "readingLists": "正在读取你的列表…",
-      "thinking": "思考中…",
+      "lookingUp": "正在查询任务...",
+      "readingLists": "正在读取你的列表...",
+      "thinking": "思考中...",
       "proposed": "已提出一项变更。请应用或拒绝。",
       "declined": "已拒绝",
       "confirmApply_other": "要对 {{count}} 项任务应用此变更吗？",
@@ -2434,13 +2901,13 @@
     },
     "brainDump": {
       "title": "思绪倾泻",
-      "noteOn": "畅所欲言。点击“整理”前不会发送任何内容；随后一切将被整理为项目、子项目、任务、子任务和备注。",
+      "noteOn": "畅所欲言。点击“整理”前不会发送任何内容，随后一切将被整理为项目、子项目、任务、子任务和备注。",
       "noteOff": "每停顿一次，你说的话就会变成任务卡片。开启“思绪倾泻”就能一直说下去，最后再统一整理。",
       "full": "已达到最大长度（{{max}} 个字符），麦克风已关闭。",
       "dumpLabel": "你的思绪倾泻",
       "dumpPlaceholder": "把脑子里的事情按任意顺序说出来或写下来。",
       "updateLabel": "说出或输入要改的内容，或要补充的内容，然后点击“更新”",
-      "updatePlaceholder": "把“储物棚”里的任务移到“家”，再添加：预约牙医",
+      "updatePlaceholder": "例如把“储物棚”里的任务移到“家”，再添加：预约牙医",
       "update": "更新",
       "inProject": "在{{project}}中",
       "inAProject": "某个项目",
@@ -2460,8 +2927,8 @@
       "newChat": "新对话",
       "talkOn": "对话已开启",
       "talkOff": "对话已关闭",
-      "emptyHint": "也可以问关于任务的问题，例如“把看牙医改到周五”。",
-      "emptyHintTalk": "也可以问关于任务的问题，例如“把看牙医改到周五”。或者打开麦克风直接说话。",
+      "emptyHint": "也可以让 AI 帮你处理任务，例如“把看牙医改到周五”。",
+      "emptyHintTalk": "也可以让 AI 帮你处理任务，例如“把看牙医改到周五”。或者打开麦克风直接说话。",
       "message": "消息",
       "placeholder": "询问关于任务的问题",
       "stop": "停止",
@@ -2475,9 +2942,9 @@
       "micStopReading": "停止朗读并聆听",
       "micOff": "关闭麦克风",
       "micOn": "打开麦克风并说话",
-      "heardStarting": "正在启动…",
-      "heardReading": "正在朗读回答…",
-      "heardListening": "正在聆听…"
+      "heardStarting": "正在启动...",
+      "heardReading": "正在朗读回答...",
+      "heardListening": "正在聆听..."
     },
     "proposal": {
       "addTasks_other": "添加 {{count}} 项任务",
@@ -2528,12 +2995,12 @@
       "nothing": "无",
       "needsConnection": "新建项目需要联网，请联网后再试一次。",
       "projectNotCreated": "无法创建项目“{{title}}”，因此没有添加任何内容。{{message}}",
-      "stepsFor": "“{{title}}”的步骤",
-      "listening": "正在聆听…",
+      "stepsFor": "为“{{title}}”拆分步骤",
+      "listening": "正在聆听...",
       "brainDump": "思绪倾泻",
       "dictateTasks": "听写任务",
-      "organizing": "正在整理…",
-      "makingTasks": "正在生成任务…",
+      "organizing": "正在整理...",
+      "makingTasks": "正在生成任务...",
       "dumpFailed": "无法整理思绪倾泻",
       "tasksFailed": "无法生成任务",
       "nothingToAdd": "没有可以添加的内容",
@@ -2541,7 +3008,7 @@
       "addTask_other": "添加 {{count}} 项任务",
       "dialogBrainDump": "思绪倾泻",
       "dialogDictated": "听写的任务",
-      "pauseHint": "停顿后任务会以卡片形式出现；继续说话可添加更多或进行修改。",
+      "pauseHint": "停顿后任务会以卡片形式出现，继续说话可添加更多或进行修改。",
       "micHint": "打开麦克风，说出你的任务。",
       "noTasksFound": "模型在你的话中未找到任务。",
       "updating": "正在更新：{{words}}",
@@ -2553,12 +3020,12 @@
       "backToDump": "返回思绪倾泻",
       "organize": "整理",
       "done": "完成",
-      "adding": "正在添加…",
-      "notPlaced": "这些笔记没能归入任务：",
+      "adding": "正在添加...",
+      "notPlaced": "未归入任务的内容：",
       "microphone": "麦克风",
       "micTurnOff": "关闭麦克风（完成）",
       "micTurnOn": "打开麦克风，用语音添加或修改任务",
-      "heardStarting": "正在启动…",
+      "heardStarting": "正在启动...",
       "heardDumpCards": "继续说：你说的话会先留在下方，点击“更新”后再一起处理。",
       "heardDump": "继续说：每停顿一次，你说的话就会加入思绪倾泻",
       "heardCards": "继续说以添加或修改任务，例如“把第一项改到周五”",
@@ -2594,7 +3061,33 @@
       "subtaskN": "子任务 {{n}}",
       "removeSubtask": "移除子任务 {{title}}",
       "notUnderstood": "没听懂：{{field}} {{value}}",
-      "dashedCheck": "带虚线的字段为推测值，请确认：{{fields}}"
+      "dashedCheck": "带虚线的字段为推测值，请确认：{{fields}}",
+      "addedProjects_other": "已添加 {{count}} 个项目",
+      "addedProjectsAndTasks": "已添加 {{projects}}和 {{tasks}}",
+      "addProjects_other": "添加 {{count}} 个项目",
+      "addProjectsAndTasks": "添加 {{projects}} 和 {{tasks}}"
+    },
+    "addDrafts": {
+      "subtaskNotAdded": "无法添加“{{title}}”的某个子任务。",
+      "labelNotCreated": "无法创建标签“{{title}}”。",
+      "notSubtask": "无法将“{{title}}”设为子任务。",
+      "stepsNotKept": "无法保留“{{title}}”的步骤。",
+      "placeNotSet": "“{{title}}”尚未同步到服务器，因此地点提醒未能设置。"
+    },
+    "starters": {
+      "today1": "今天我应该先做点什么？",
+      "today2": "今天的安排太满了，哪些可以缓一缓？",
+      "upcoming1": "这周接下来有什么任务？",
+      "upcoming2": "有哪天安排得太满了吗？",
+      "inbox1": "“待整理”（Inbox）里有哪些任务几分钟内就能做完？",
+      "inbox2": "“待整理”（Inbox）里哪些任务应该归到一起？",
+      "project1": "这个项目中下一步该做什么？",
+      "project2": "这个项目里有什么卡住了？",
+      "other1": "有哪些任务逾期了？",
+      "other2": "这周我完成了哪些任务？",
+      "pro1": "这个月谁两次错过了约定日期？",
+      "pro2": "哪些重点项目还没有约定产能？",
+      "pro3": "明天我的专注时间段应该安排什么？"
     }
   },
   "voice": {
@@ -2627,6 +3120,36 @@
       "addedTo": "已将“{{title}}”添加到 {{project}}",
       "addedWhen": "已添加“{{title}}”，{{when}}",
       "addedToWhen": "已将“{{title}}”添加到 {{project}}，{{when}}"
+    },
+    "conflict": {
+      "names": {
+        "newTask": "新建任务",
+        "print": "打印",
+        "refresh": "刷新",
+        "comments": "评论",
+        "newTaskFromClipboard": "从剪贴板新建任务",
+        "saveAndClose": "保存并关闭任务",
+        "dueToday": "将截止日期设为今天",
+        "newEvent": "新建日程",
+        "settings": "设置",
+        "duplicateTask": "复制任务",
+        "completeTask": "完成任务",
+        "reload": "重新加载",
+        "focusPro": "聚焦（Pro）",
+        "flagPro": "标记（Pro）",
+        "importPro": "导入会议笔记（Pro）",
+        "inspectorPro": "批量编辑（Pro）"
+      },
+      "quickEntry": "快速录入",
+      "quickView": "快速查看",
+      "hotkey": "这同时也是 {{name}} 的快捷键，会先由它响应。请换一个。",
+      "shortcut": "这已经是 {{name}} 的快捷键。请换一个。"
+    },
+    "errors": {
+      "noSpeechModel": "尚未下载语音模型。",
+      "micDenied": "Vicu 无法使用麦克风。",
+      "micOpen": "无法打开麦克风。",
+      "couldNotStart": "语音输入无法启动。"
     }
   },
   "events": {
@@ -2809,7 +3332,10 @@
       "next": "下一步",
       "arrange": "安排",
       "accept": "采纳计划",
-      "timelineNote": "草稿，尚未保存"
+      "timelineNote": "草稿，尚未保存",
+      "handledToday": "已移至今天",
+      "handledTomorrow": "已移至明天",
+      "handledNoDate": "已移除日期"
     },
     "timeline": {
       "allDay": "{{title}}（全天）",
@@ -2825,7 +3351,9 @@
       "schedule": "安排",
       "scheduledTasks": "已安排的任务",
       "due": "{{title}}，截止于 {{time}}",
-      "dueMuted": "{{title}}，截止于 {{time}}，{{muted}}"
+      "dueMuted": "{{title}}，截止于 {{time}}，{{muted}}",
+      "freeTitle": "空闲",
+      "busyTitle": "忙碌"
     },
     "options": {
       "defaultLength": "默认时长",
@@ -2838,6 +3366,15 @@
       "nudge": "提醒我计划明天",
       "askAt": "提醒时间",
       "showRoutines": "在时间轴上显示例行任务"
+    },
+    "eventRepeat": {
+      "weekdays": "每个工作日",
+      "none": "不重复",
+      "days_other": "每 {{count}} 天",
+      "weeksOn_other": "每 {{count}} 周的{{days}}",
+      "monthsOn_other": "每 {{count}} 个月的{{day}}",
+      "years_other": "每 {{count}} 年",
+      "yearOn": "每年{{date}}"
     }
   },
   "calendars": {
@@ -2910,7 +3447,9 @@
       "signingIn": "正在登录…",
       "signIn": "登录",
       "title": "添加日历",
-      "kindOfCalendar": "日历类型"
+      "kindOfCalendar": "日历类型",
+      "summaryMicrosoft": "Outlook.com 以及工作或学校账户。可选择要显示哪些日历。",
+      "summaryGoogle": "Google 日历（个人版或 Workspace）。可选择要显示哪些日历。"
     },
     "oauth": {
       "adminNote": "你的 Microsoft 365 组织管理员可以为所有人启用它。",
@@ -2929,8 +3468,16 @@
       "advancedUse": "高级：使用我自己的客户端",
       "finish": "请在浏览器中完成登录，然后回到这里。",
       "signInWith": "使用 {{provider}} 登录",
-      "signInNoteMicrosoft": "Vicu 会打开浏览器进行登录。它只会请求read your calendars (Calendars.ReadBasic): times, titles and places, never descriptions or attachments。登录信息会加密保存在这台电脑上，绝不会发送到你的 Vikunja 服务器。",
-      "signInNoteGoogle": "Vicu 会打开浏览器进行登录。它只会请求see your calendar list and view your events, read-only。登录信息会加密保存在这台电脑上，绝不会发送到你的 Vikunja 服务器。"
+      "signInNoteMicrosoft": "Vicu 会打开浏览器进行登录。它只会请求读取你的日历（Calendars.ReadBasic）的权限：时间、标题和地点，绝不会读取描述或附件。登录信息会加密保存在这台电脑上，绝不会发送到你的 Vikunja 服务器。",
+      "signInNoteGoogle": "Vicu 会打开浏览器进行登录。它只会请求查看你的日历列表和其中的日程，权限为只读。登录信息会加密保存在这台电脑上，绝不会发送到你的 Vikunja 服务器。",
+      "ownClient": {
+        "noId": "请输入客户端 ID。",
+        "badId": "这不是有效的客户端 ID。",
+        "microsoftId": "Microsoft 客户端 ID 指的是“Application (client) ID”，例如 1b2c3d4e-0000-0000-0000-123456789abc。",
+        "googleId": "Google 客户端 ID 以 .apps.googleusercontent.com 结尾。",
+        "noSecret": "请输入桌面应用客户端的客户端密钥。",
+        "badSecret": "这不是有效的客户端密钥。"
+      }
     },
     "local": {
       "fileName": "文件名",
@@ -2970,6 +3517,32 @@
       "note": "它们会成为普通日程：显示在“计划”中，可以修改，并通过你的 Vikunja 服务器同步到你的设备。这些日程不会和原文件保持关联，再次导入会重新创建一遍。",
       "confirm_other": "导入 {{count}} 条日程",
       "button": "导入日历文件…"
+    },
+    "colors": {
+      "purple": "紫色",
+      "blue": "蓝色",
+      "red": "红色",
+      "orange": "橙色",
+      "teal": "青绿色",
+      "green": "绿色"
+    },
+    "caldav": {
+      "presetOther": "其他",
+      "userName": "用户名",
+      "userICloud": "Apple 账户邮箱",
+      "userFastmail": "Fastmail 邮箱",
+      "passwordICloud": "请到 appleid.apple.com 的“登录与安全”>“App 专用密码”中创建 App 专用密码。",
+      "passwordFastmail": "请在 Fastmail 的“设置 > 隐私与安全 > 应用密码”中创建应用密码，并授予日历访问权限。",
+      "passwordNextcloud": "请在 Nextcloud 的“个人设置 > 安全 > 设备与会话”中创建应用密码。",
+      "passwordOther": "如果你的服务商支持，请使用应用密码，这样可以避免使用你的主密码。"
+    },
+    "problems": {
+      "orgApproval": "需要你的组织批准 Vicu，它才能读取此日历。",
+      "outlookMissing": "此电脑上没有安装经典 Outlook。新版 Outlook 无法被其他应用读取：请改用 Microsoft 365 账户或日历链接添加此日历。",
+      "outlookClosed": "请打开经典 Outlook 以读取其中的日历。Vicu 只在 Outlook 打开时读取，不会擅自启动它。",
+      "eventkitDenied": "Vicu 无权读取你的日历。请在“系统设置 > 隐私与安全性 > 日历”中允许访问。",
+      "signInAgain": "请重新登录：{{provider}} 已不再允许 Vicu 登录。",
+      "signInAgainGoogleTesting": "请重新登录：Google 已不再允许 Vicu 登录。OAuth 客户端处于测试状态时，登录会在 7 天后失效；访问权限被撤销时也会失效。"
     }
   },
   "setup": {
@@ -3122,7 +3695,15 @@
       "canViewOnly": "{{name}}（仅可查看）",
       "keepIn": "保存在",
       "yours": "你的",
-      "keptIn": "保存在 {{title}}"
+      "keptIn": "保存在 {{title}}",
+      "explanation": "共享的例行任务保存在你和对方共享的项目里，因此这个项目的所有成员都能看到它、也可以勾选完成。这里只列出已经和你共享过项目的人；如果想与更多人共享，需要先在 Vicu 或 Vikunja 中和他们共享一个项目。删除这个项目的话，所有人都会失去这个例行任务及其历史；如果你失去了对该项目的访问权限，也会失去这个例行任务。",
+      "sharedWith": "已与 {{names}} 共享",
+      "sharedBy": "由 {{name}} 共享",
+      "doneByYou": "由你完成",
+      "skippedByYou": "由你跳过",
+      "doneBy": "由 {{name}} 完成",
+      "skippedBy": "由 {{name}} 跳过",
+      "offline": "连接到你的服务器后才能共享此例行任务。"
     },
     "today": {
       "undoName": "撤销 {{name}}",
@@ -3137,6 +3718,45 @@
       "collapse": "折叠例行任务",
       "nothingScheduled": "今天没有例行任务安排。",
       "showLess": "收起"
+    },
+    "schedule": {
+      "everyDay": "每天",
+      "everyDayLower": "每天",
+      "afterCompletion_other": "完成后 {{count}} 天",
+      "mon": "周一",
+      "tue": "周二",
+      "wed": "周三",
+      "thu": "周四",
+      "fri": "周五",
+      "sat": "周六",
+      "sun": "周日",
+      "everyNWeeks_other": "{{days}}，每 {{count}} 周"
+    },
+    "trend": {
+      "noHistory": "暂无历史记录",
+      "notDone": "最近 {{days}} 天没有完成",
+      "done_other": "最近 {{days}} 天完成 {{count}} 次",
+      "inARow_other": "连续完成 {{count}} 天",
+      "ofExpected": "最近 {{days}} 天完成 {{done}}/{{expected}} 次"
+    },
+    "todayLine": {
+      "showMore_other": "再显示 {{count}} 项",
+      "laterToday_other": "今天稍后还有 {{count}} 项"
+    },
+    "errors": {
+      "needTime": "请至少添加一个时间",
+      "tooManyTimes_other": "例行任务最多可以有 {{count}} 个时间",
+      "keptChanging": "保存期间，服务器上的此例行任务一直在发生变化。请重试。",
+      "historyNewerVersion": "此例行任务的历史由更新版本的 Vicu 写入，请更新 Vicu 后再修改",
+      "archiveUnreadable": "无法读取此例行任务的历史归档",
+      "archiveFull": "此例行任务的归档空间已满",
+      "archiveIncomplete": "此例行任务的历史归档未能完整保存",
+      "newerVersion": "更新版本的 Vicu 更改了此例行任务。请更新 Vicu 后再在这里修改。",
+      "unreadableWithReason": "无法读取此例行任务的记录（{{reason}}），未作修改。",
+      "unreadable": "无法读取此例行任务的记录，未作修改。",
+      "needName": "请给此例行任务起一个名字",
+      "needInbox": "创建例行任务前，请先选择用作“待整理”的项目",
+      "needInboxToStopSharing": "停止共享例行任务前，请先选择用作“待整理”的项目"
     }
   },
   "reauth": {
@@ -3175,7 +3795,13 @@
     "addedToInbox": "已添加到“待整理”",
     "addToInbox": "添加到“待整理”",
     "nothingFinished": "最近 7 天没有完成任何任务。",
-    "nothingDue": "未来两周内没有到期的任务。"
+    "nothingDue": "未来两周内没有到期的任务。",
+    "stepTitles": {
+      "overdue": "已逾期",
+      "mind": "有什么事挂在心上？",
+      "done": "回顾",
+      "upcoming": "展望"
+    }
   },
   "review": {
     "markedReviewed": "已将“{{title}}”标为已回顾",
@@ -3206,13 +3832,25 @@
       "noOpenTasks": "没有未完成任务。",
       "addTask": "添加任务",
       "addPlaceholder": "任务标题，按 Enter 添加"
+    },
+    "pill": {
+      "never": "尚未回顾",
+      "daysAgo_other": "{{count}} 天前",
+      "due": "该回顾了"
+    },
+    "errors": {
+      "markReviewed": "无法将项目标为已回顾",
+      "cadence": "无法保存回顾周期",
+      "settings": "无法更新回顾设置",
+      "undo": "无法撤销回顾"
     }
   },
   "views": {
     "anytime": {
       "title": "全部待办",
       "emptyTitle": "这里没有内容",
-      "emptySubtitle": "所有项目中的未完成任务"
+      "emptySubtitle": "所有项目中的未完成任务",
+      "projectFallback": "项目 {{id}}"
     },
     "customList": {
       "project": "项目",
@@ -3228,7 +3866,9 @@
       "importedTitle": "导入自服务器",
       "importedFromView": "此列表是项目视图“{{name}}”的副本。你在此处所做的更改仅留在 Vicu 中，不会更新到服务器。",
       "importedFromFilter": "此列表是已保存筛选器“{{name}}”的副本。你在此处所做的更改仅留在 Vicu 中，不会更新到服务器。",
-      "gotIt": "知道了"
+      "gotIt": "知道了",
+      "emptyTitle": "无匹配任务",
+      "emptySubtitle": "请尝试调整列表筛选条件"
     },
     "inbox": {
       "sortTasks": "调整“待整理”任务的顺序",
@@ -3375,7 +4015,35 @@
       "useSuggestion": "采用 AI 建议",
       "movedTo": "已移至 {{path}}"
     },
-    "backToWeekly": "返回每周回顾"
+    "backToWeekly": "返回每周回顾",
+    "health": {
+      "noOpen": "没有未完成任务",
+      "open_other": "{{count}} 项未完成",
+      "untouched_other": "{{count}} 项已搁置 {{days}}+ 天",
+      "overdue_other": "{{count}} 项已逾期",
+      "nothingScheduled": "没有安排",
+      "lastDone": "上次完成：{{ago}}"
+    },
+    "ago": {
+      "today": "今天",
+      "yesterday": "昨天",
+      "days_other": "{{count}} 天前",
+      "weeks_other": "{{count}} 周前",
+      "months_other": "{{count}} 个月前",
+      "years_other": "{{count}} 年前"
+    },
+    "addedAgo": "{{ago}}添加",
+    "sessionSummary": {
+      "nothing": "没有更改",
+      "scheduled": "{{count}} 项已安排",
+      "unscheduled": "{{count}} 项去掉了日期",
+      "moved": "{{count}} 项已移动",
+      "renamed": "{{count}} 项已重命名",
+      "deleted": "{{count}} 项已删除",
+      "sorted": "已整理 {{count}} 项：{{parts}}",
+      "completed": "{{count}} 项已完成"
+    },
+    "noSuggestions": "无 AI 建议：{{reason}}"
   },
   "task": {
     "priority": {
@@ -3431,7 +4099,16 @@
       "loading": "正在加载图片",
       "loadingFull": "正在加载完整图片",
       "fit": "适应窗口",
-      "actualSize": "实际大小"
+      "actualSize": "实际大小",
+      "saved": "已保存",
+      "couldNotOpen": "无法打开 {{name}}：{{error}}",
+      "couldNotSave": "无法保存 {{name}}：{{error}}",
+      "savedTo": "已保存到 {{folder}}",
+      "imageCopied": "图片已复制",
+      "couldNotCopy": "无法复制 {{name}}：{{error}}",
+      "imageNumber": "图片 {{id}}",
+      "previewEmpty": "附件预览内容为空",
+      "cannotCopy": "无法复制此图片"
     },
     "reminder": {
       "title": "提醒",
@@ -3465,7 +4142,9 @@
       "hourBefore": "{{target}}前 {{amount}} 小时",
       "hourAfter": "{{target}}后 {{amount}} 小时",
       "dayBefore": "{{target}}前 {{amount}} 天",
-      "dayAfter": "{{target}}后 {{amount}} 天"
+      "dayAfter": "{{target}}后 {{amount}} 天",
+      "arriveAt": "到达：{{place}}",
+      "leaveAt": "离开：{{place}}"
     },
     "subtask": {
       "loading": "正在加载子任务…",
@@ -3553,7 +4232,15 @@
       "none": "无附件",
       "browse": "浏览文件",
       "uploadFailed": "上传失败",
-      "deleteFailed": "删除失败"
+      "deleteFailed": "删除失败",
+      "queuedOne": "{{name}} 将在恢复网络连接后上传",
+      "notUploaded": "未上传：{{reason}}",
+      "serverRefused": "服务器拒绝了该文件",
+      "waitingInline": "等待上传 · 将放入备注",
+      "queuedMany_other": "恢复网络连接后将上传 {{count}} 个文件",
+      "waiting": "等待上传中",
+      "tooLarge": "超过服务器允许的大小",
+      "notFoundAfterUpload": "上传成功，但刷新后未找到新增的附件"
     },
     "recurrence": {
       "title": "重复",
@@ -3646,7 +4333,13 @@
       "notWithSetDays": "指定重复日时不可用",
       "next": "接下来：{{dates}}",
       "dueMoves": "截止日期将移到 {{date}}。",
-      "dueBecomes": "截止日期将设为 {{date}}。"
+      "dueBecomes": "截止日期将设为 {{date}}。",
+      "everyYears_other": "每 {{count}} 年",
+      "everyWeeks_other": "每 {{count}} 周",
+      "everyDays_other": "每 {{count}} 天",
+      "everyHours_other": "每 {{count}} 小时",
+      "monthlyCustom": "每月（自定义）",
+      "fromCompletion": "{{interval}}（完成后）"
     },
     "selection": {
       "toolbar": "已选任务",
@@ -3799,14 +4492,27 @@
     },
     "openCard": {
       "failed": "无法打开任务：{{error}}"
-    }
+    },
+    "print": {
+      "starts": "开始于 {{date}}",
+      "due": "截止于 {{date}}",
+      "completed": "完成于 {{date}}"
+    },
+    "priorityNames": {
+      "low": "低优先级",
+      "medium": "中优先级",
+      "high": "高优先级",
+      "urgent": "紧急优先级",
+      "doNow": "需立即处理"
+    },
+    "noteLinkDefault": "Obsidian 笔记"
   },
   "composer": {
     "date": "日期",
     "project": "项目",
     "templateReminders": "模板只保留从截止日期算起的提醒。",
     "personNotMade": "无法把 {{name}} 设为人员（{{error}}），名字会原样保留在标题里。",
-    "savedOfflineNoReminder": "已离线保存，因此没有在 {{place}} 设置提醒：任务同步后再添加。",
+    "savedOfflineNoReminder": "尚未同步到服务器，因此没有在 {{place}} 设置提醒：任务同步后再添加。",
     "templateNoImages": "模板不能包含图片。",
     "newTask": "新建任务",
     "saveTemplate": "保存模板",
@@ -3860,7 +4566,10 @@
     },
     "enterTitle": "输入任务标题",
     "initiativeNotReady": "此重点项目尚未准备就绪（{{done}}/{{total}}）。仍要记录这项任务吗？",
-    "logAnyway": "仍要记录"
+    "logAnyway": "仍要记录",
+    "pasteConfirm_other": "要从剪贴板创建 {{count}} 项任务吗？每行一项。",
+    "pasteCreate_other": "创建 {{count}} 项任务",
+    "pasteLabelsFailed": "部分标签无法添加"
   },
   "editor": {
     "bold": "粗体（Ctrl+B）",
@@ -4032,6 +4741,35 @@
       "build": "工具",
       "palette": "调色板",
       "none": "无"
+    },
+    "rule": {
+      "missingClose": "有一组缺少右括号。",
+      "endsAfterJoin": "规则以 && 或 || 结尾。",
+      "closeWithoutOpen": "右括号缺少对应的左括号。",
+      "emptyGroup": "有一组是空的。",
+      "groupEndsAfterJoin": "有一组以 && 或 || 结尾。",
+      "expectedJoin": "此处应为 && 或 ||。",
+      "startsWithJoin": "规则以 && 或 || 开头。",
+      "twoJoins": "&& 或 || 连续出现了。",
+      "expectedField": "此处应为字段名。",
+      "missingQuote": "带引号的值缺少右引号。",
+      "tooManyGroups": "规则中嵌套的组过多。",
+      "tooLong": "规则太长了。",
+      "tooManyBusinessDays": "规则中按工作日加减的天数合计过多。",
+      "likeFields": "“like”只能用于文本、assignees 和 created_by。",
+      "creatorOperators": "created_by 可使用 =、!=、in、not in 或 like。",
+      "expectedOperator": "“{{field}}”后面应为一个运算符。",
+      "unsupportedField": "Vicu 无法校验“{{field}}”。",
+      "needsValue": "“{{term}}”需要一个值。",
+      "unknownField": "“{{field}}”不是有效的字段名。",
+      "unknownFieldNear": "“{{field}}”不是有效的字段名。你是指 {{near}} 吗？",
+      "notBool": "“{{value}}”不是 true 或 false。",
+      "notWhole": "“{{value}}”不是整数。",
+      "notNumber": "“{{value}}”不是数字。",
+      "notDate": "“{{value}}”不是日期，例如 2026-10-06 或 now+7d。",
+      "notValue": "“{{value}}”不是有效的值。",
+      "noLabel": "没有名为“{{name}}”的标签。",
+      "noProject": "没有名为“{{name}}”的项目。"
     }
   },
   "comments": {
@@ -4072,7 +4810,10 @@
       "attach": "附加文件",
       "inThisComment": "此评论中的文件",
       "uploading": "正在上传 {{name}}",
-      "remove": "移除 {{name}}"
+      "remove": "移除 {{name}}",
+      "notSynced": "此任务尚未同步至服务器，同步完成后才能附加文件。",
+      "noAnswer": "服务器没有返回已存储的附件信息",
+      "someFailed": "部分文件无法附加：{{error}}"
     }
   },
   "projects": {
@@ -4202,13 +4943,26 @@
       "uncheckAllQuestionSections_other": "取消勾选“{{title}}”及其分组中的 {{count}} 项已完成任务？",
       "uncheckAllDone_other": "已在“{{title}}”中取消勾选 {{count}} 项任务",
       "uncheckAllFailed": "无法在“{{title}}”中取消勾选 {{count}} 项任务",
-      "uncheckAllNone": "没有可取消勾选的已完成任务"
+      "uncheckAllNone": "没有可取消勾选的已完成任务",
+      "withNote": "{{question}}{{note}}",
+      "archiveQuestion": "要归档“{{title}}”吗？其中的任务会保留。你可以在项目下方的“已归档”中恢复它。",
+      "deleteQuestion": "要删除“{{title}}”吗？其中的所有任务都会被删除，且无法撤销。",
+      "moved": "已移动“{{title}}”",
+      "movedToTop": "已将“{{title}}”移至顶层",
+      "movedInto": "已将“{{title}}”移到“{{parent}}”中",
+      "archiveSharedRoutinesNote": "其中的共享例行任务在项目恢复前无法勾选。",
+      "deleteSharedRoutine": "它还包含共享例行任务“{{name}}”。删除此项目会为所有人删除该例行任务及其历史记录。",
+      "deleteSharedRoutines": "它还包含共享例行任务 {{names}}。删除此项目会为所有人删除这些例行任务及其历史记录。",
+      "quotedName": "“{{name}}”"
     },
     "categoryActions": {
       "created": "已创建分类“{{name}}”",
       "movedUp": "已将“{{name}}”上移",
       "movedDown": "已将“{{name}}”下移",
-      "deleted": "已删除分类“{{name}}”"
+      "deleted": "已删除分类“{{name}}”",
+      "movedTo": "已将“{{title}}”移至 {{category}}",
+      "movedOut": "已将“{{title}}”移出 {{category}}",
+      "itsCategory": "其所在分类"
     }
   },
   "sync": {
@@ -4219,9 +4973,9 @@
         "conflict": "任务已在别处被修改，和这个变更冲突。",
         "taskGone": "任务已经不存在了。",
         "notFound": "这个变更引用的内容已经不存在了。",
-        "dependencyFailed": "没有发送，因为它所属的任务没能创建成功。",
+        "dependencyFailed": "此变更未同步，因为它所属的任务没有创建成功。",
         "gaveUp": "连续出错太多次，已停止。",
-        "otherAccount": "做这个变更时登录的是另一个账号，所以没有发送。",
+        "otherAccount": "创建此变更时登录的是另一个账号，因此未同步。",
         "forbidden": "你已经没有权限在这个项目里做这个变更。",
         "tokenPermission": "你的 API 令牌没有权限做这个变更。",
         "noWriteAccess": "你已经没有这个项目的写入权限，所以服务器拒绝了这个变更。"
@@ -4233,12 +4987,12 @@
       "couldNotRetry": "无法重试",
       "couldNotDiscard": "无法丢弃",
       "couldNotSync": "无法同步",
-      "confirmDiscardFailed_other": "要丢弃 {{count}} 项失败的变更吗？它们将不会被发送。",
-      "confirmDiscardWaiting_other": "要丢弃 {{count}} 项等待中的变更吗？它们将不会被发送。",
+      "confirmDiscardFailed_other": "要丢弃 {{count}} 项失败的变更吗？它们将不会被同步。",
+      "confirmDiscardWaiting_other": "要丢弃 {{count}} 项等待中的变更吗？它们将不会被同步。",
       "title": "同步状态",
       "signInAgainTitle": "重新登录以同步你的变更",
       "sessionExpired": "你的会话已过期。",
-      "signInAgainNote": "{{reason}} 等待中的变更会保留，并在登录后发送。",
+      "signInAgainNote": "{{reason}} 等待中的变更会保留，并在登录后同步。",
       "signIn": "登录",
       "waiting": "等待同步（{{count}}）",
       "syncing": "正在同步",
@@ -4259,13 +5013,35 @@
     },
     "queue": {
       "corrupt": "无法读取已保存的离线变更，因此此前离线时所做的变更已丢失。",
-      "savedLocally": "已保存在此电脑上。服务器可连接时，变更会自动同步。"
+      "savedLocally": "已保存在此电脑上。服务器可连接时，变更会自动同步。",
+      "couldNotSaveOffline": "无法离线保存：{{error}}",
+      "couldNotSaveOfflineShort": "无法离线保存"
     },
     "prefs": {
       "saveFailedReason": "无法保存此变更：{{reason}}",
       "saveFailed": "无法保存此变更",
       "inboxSyncsUsing": "“待整理”现已同步：使用 {{name}}",
       "inboxSyncs": "“待整理”现可在你的设备间同步"
+    },
+    "unsynced": {
+      "customLists": "自定义列表变更",
+      "preferences": "设置变更（待整理、任务顺序、地点提醒）",
+      "proLedger": "Pro 相关变更（承诺、结论、重点项目、会议）",
+      "sentWhenReachable": "服务器恢复连接后将同步。",
+      "sendingNow": "正在同步。",
+      "sendingSoon": "即将同步。",
+      "stalledBoth": "等待中的列表和设置",
+      "stalledLists": "等待中的自定义列表",
+      "stalledSettings": "等待中的设置",
+      "discardBoth": "要丢弃尚未送达服务器的自定义列表和设置变更吗？你的自定义列表和设置将恢复为服务器上的版本。",
+      "discardLists": "要丢弃尚未送达服务器的自定义列表变更吗？你的自定义列表将恢复为服务器上的版本。",
+      "discardSettings": "要丢弃尚未送达服务器的设置变更吗？你的设置将恢复为服务器上的版本。"
+    },
+    "signOut": {
+      "listsUnsynced": "你的自定义列表变更尚未送达服务器。退出登录会删除这些变更。",
+      "settingsUnsynced": "你的同步设置变更（待整理、任务顺序、地点提醒）尚未送达服务器。退出登录会删除这些变更。",
+      "queued_other": "还有 {{count}} 项任务变更正在等待同步。它们会保留在此设备上，并在你下次登录此账户时同步。",
+      "confirm": "仍然要退出登录吗？"
     }
   },
   "palette": {
@@ -4348,7 +5124,7 @@
     "undo": "撤销",
     "open": "打开",
     "refreshing": "正在刷新",
-    "refreshingDeferred": "正在发送待同步的变更，然后刷新"
+    "refreshingDeferred": "正在同步待处理的变更，随后会刷新"
   },
   "sidebarNav": {
     "lists": {
@@ -4424,7 +5200,28 @@
     "notSyncedSubtasks": "这项任务还没同步，等保存好之后再添加子任务。",
     "notSyncedReorder": "这项任务还没同步，等保存好之后再调整顺序。",
     "uploadFailed": "上传失败",
-    "attached": "已附加 {{name}}"
+    "attached": "已附加 {{name}}",
+    "deleteOneQuestion": "要删除此任务吗？此操作无法撤销。",
+    "deleteAll": "全部删除",
+    "keepSubtasks": "保留子任务",
+    "completeAllManyMany": "要完成 {{tasks}} 项任务及 {{subtasks}} 项未完成的子任务吗？",
+    "completeAll": "全部完成",
+    "selectionHasParent": "所选内容包含父任务。请打开该父任务，选择删除还是保留其子任务。",
+    "duplicateLabelFailed": "无法为“{{title}}”添加某个标签。",
+    "duplicatedOne": "已复制“{{title}}”",
+    "duplicatedMany_other": "已复制 {{count}} 项任务",
+    "duplicateAndMore_other": "{{problem}}（另有 {{count}} 项）",
+    "duplicateAssignFailed": "无法将“{{title}}”分配给 {{name}}。",
+    "duplicateOfflineSubtasks": "“{{title}}”尚未同步到服务器，因此未复制其子任务。",
+    "duplicateSubtaskOffline": "“{{title}}”的一个子任务副本尚未同步到服务器，因此无法建立关联。",
+    "duplicateSubtaskFailed": "无法复制“{{title}}”的一个子任务。",
+    "completeAllOneOne": "要完成 1 项任务和 1 项未完成的子任务吗？",
+    "completeAllOneMany": "要完成 1 项任务和 {{subtasks}} 项未完成的子任务吗？",
+    "completeAllManyOne": "要完成 {{tasks}} 项任务和 1 项未完成的子任务吗？",
+    "deleteWithSubtasks_other": "要删除此任务及其 {{count}} 项子任务吗？",
+    "keepSubtasksQuestion_other": "要保留子任务并将其变为独立任务，只删除父任务吗？",
+    "deleteManyQuestion_other": "要删除 {{count}} 项任务吗？此操作无法撤销。",
+    "completeWithSubtasks_other": "要完成此任务及其 {{count}} 项未完成的子任务吗？"
   },
   "errors": {
     "couldNot": "无法{{action}}：{{message}}",
@@ -4435,7 +5232,46 @@
     "serverProblem": "服务器出错（HTTP {{status}}）。请稍后重试。",
     "offline": "无法连接到服务器。请检查网络连接后重试。",
     "refused": "服务器拒绝了此变更（HTTP {{status}}）。",
-    "unknown": "出了点问题，请重试。"
+    "unknown": "出了点问题，请重试。",
+    "known": {
+      "notApiError": "返回的内容并非来自你的 Vikunja 服务器（HTTP {{status}}）。可能是网络、防火墙或代理的登录页面拦截了请求。",
+      "notConfigured": "尚未配置 Vikunja。请打开设置进行连接。",
+      "sessionExpired": "登录已过期。请重新登录。",
+      "sessionEnded": "你的登录已失效，请重新登录以继续同步。",
+      "tokenInvalidCheck": "API 令牌无效或已过期。请检查设置，或在 Vikunja 中生成新令牌。",
+      "tokenLacksPermission": "API 令牌缺少权限。请确保该令牌对任务和项目具有读写权限。",
+      "notApiResponse": "服务器返回的是网页，而非 Vikunja API 响应。可能是登录页、防火墙或代理在拦截请求。请检查网络或代理设置后重试。",
+      "answerCutOff": "服务器正在回答时连接中断。",
+      "answerCutOffWith": "服务器正在回答时连接中断（{{detail}}）。",
+      "requestTimedOut": "请求超时（{{seconds}} 秒内没有响应）",
+      "uploadTimedOut": "上传超时（{{seconds}} 秒）",
+      "downloadTimedOut": "下载超时（{{seconds}} 秒内没有收到数据）",
+      "notSent": "网络错误：无法连接到服务器，因此未同步此变更（ENETUNREACH）",
+      "notConnected": "未连接（net::ERR_INTERNET_DISCONNECTED）",
+      "unreachable": "网络错误：无法连接到服务器",
+      "commentWaiting": "网络错误：评论仍在等待同步（ENETUNREACH）",
+      "createTimedOut": "服务器未能及时响应。任务可能已经创建，请先检查再重试。",
+      "createServerError": "服务器返回了错误。任务可能已经创建，请先检查再重试。",
+      "createConnectionLost": "连接已断开。任务可能已经创建，请先检查再重试。",
+      "waitingForAccount": "正在确认登录的是哪个账号",
+      "fileRefused": "服务器拒绝了该文件"
+    },
+    "actions": {
+      "changeAssignees": "更改任务的被分配人",
+      "attachFile": "附加文件",
+      "moveTask": "移动任务",
+      "saveReview": "保存回顾",
+      "changeShares": "更改项目共享对象",
+      "changeRelations": "更改任务的前置依赖",
+      "undoSubtaskMove": "撤销“将任务移到其他任务下”",
+      "moveUnderTask": "将任务移到其他任务下",
+      "removeFromParent": "将任务移出父任务",
+      "moveSubtask": "移动子任务",
+      "postComment": "发布评论",
+      "saveComment": "保存评论",
+      "deleteComment": "删除评论",
+      "changeNotifications": "更改任务通知"
+    }
   },
   "templates": {
     "templateTooLong": "此模板内容过长，无法保存",
@@ -4444,7 +5280,7 @@
     "edit": "编辑",
     "removed": "已移除“{{title}}”",
     "labelFailed": "无法为“{{title}}”添加某个标签。",
-    "offlineNoSubtasks": "“{{title}}”已离线保存，子任务没有一并添加；等这项任务同步后再添加即可。",
+    "offlineNoSubtasks": "“{{title}}”尚未同步到服务器，因此没有一并添加它的子任务。等它同步后再添加即可。",
     "subtaskFailed": "无法添加“{{title}}”的某个子任务。",
     "couldNotMake": "无法创建任务",
     "andMore": "{{first}}（另有 {{count}} 项）"
@@ -4477,5 +5313,21 @@
     "signIn": "登录",
     "verifying": "验证中…",
     "verify": "验证"
+  },
+  "collab": {
+    "you": "你",
+    "youInSentence": "你",
+    "visibleTo": "对 {{names}} 可见",
+    "assignedTo": "已分配给 {{names}}",
+    "assignedChip": "已分配：{{names}}",
+    "comments_other": "{{count}} 条评论",
+    "commentsNew_other": "{{count}} 条评论，有新的",
+    "couldNotReadUser": "无法获取当前登录用户的信息"
+  },
+  "dates": {
+    "tomorrow": "明天",
+    "yesterday": "昨天",
+    "daysAgo_other": "{{count}} 天前",
+    "today": "今天"
   }
 }
