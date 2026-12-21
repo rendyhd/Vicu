@@ -1193,7 +1193,8 @@
         "steps": "当前最佳方法（步骤）",
         "addStepPlaceholder": "添加步骤…",
         "removeStep": "移除步骤",
-        "save": "保存"
+        "save": "保存",
+        "confirmDelete": "要删除“{{title}}”吗？此操作无法撤销。"
       },
       "deviation": {
         "title": "标记偏差",
@@ -1268,6 +1269,8 @@
         "decisionPlaceholder": "记录本环节达成一致的决议…",
         "topicPlaceholder": "将临时议题添加到本环节…",
         "actionSaved": "行动已记录并添加到任务",
+        "actionSavedNoInbox": "行动已记入会议纪要。在设置中指定“待整理”项目后，记录行动时也会同时创建任务。",
+        "failed": "无法保存，请重试。",
         "decisionSaved": "决议已记录",
         "topicSaved": "议题已添加"
       },
@@ -1295,7 +1298,8 @@
         "linkedGroup": "关联的 Pro 小组（可选）",
         "noGroup": "无（独立）",
         "linkedGroupHint": "记录的行动和决议会自动加上该小组的标签。",
-        "save": "保存"
+        "save": "保存",
+        "confirmDelete": "要删除“{{name}}”吗？此操作无法撤销。"
       },
       "defaults": {
         "chapterPeople": "安全与人员",
@@ -1325,6 +1329,7 @@
         "copyMarkdown": "复制 Markdown",
         "copiedRich": "已复制格式化议程",
         "copiedMarkdown": "已复制 Markdown",
+        "copyFailed": "无法复制到剪贴板",
         "downloaded": "Markdown 文件已下载"
       }
     },
@@ -1843,6 +1848,7 @@
       "start": "开始日期",
       "flagged": "已标记",
       "labels": "标签",
+      "blocked": "被阻塞",
       "estimate": "预估",
       "flag": "标记",
       "notes": "备注",
@@ -4220,7 +4226,8 @@
       "notes": "备注",
       "uploadFailed": "上传失败",
       "promiseWords": "“{{words}}”",
-      "someone": "某人"
+      "someone": "某人",
+      "blockedBy_other": "被 {{count}} 项未完成的任务阻塞"
     },
     "attachments": {
       "removeNamed": "移除 {{name}}",
@@ -4453,9 +4460,64 @@
       "moveToProject": "移动到项目",
       "noProjects": "暂无项目"
     },
+    "relations": {
+      "title": "关联",
+      "relation": "关联",
+      "addRelation": "添加关联",
+      "offlineNeedsSync": "等这项任务同步后再添加关联。",
+      "kindLabel": "关联类型",
+      "search": "搜索任务",
+      "tasks": "任务",
+      "openIn": "{{project}} 中的未完成任务",
+      "done": "已完成",
+      "noMatches": "没有匹配的任务。",
+      "noTasks": "此项目中没有其他未完成任务。",
+      "keys": "Enter 添加 · 方向键移动 · Esc 关闭",
+      "openOpen": "打开未完成任务 {{title}}",
+      "openDone": "打开已完成任务 {{title}}",
+      "remove": "移除与 {{title}} 的关联",
+      "alreadyBlocks": "已经阻塞了 {{title}}",
+      "alreadyWaits": "已经在等待 {{title}}",
+      "alreadyAdded": "已添加",
+      "loopBlocked": "它已经在等待此任务，因此不能再阻塞此任务。",
+      "loopBlocking": "它已经在阻塞此任务，因此不能再等待此任务。",
+      "kind": {
+        "blocked": "被阻塞",
+        "blocking": "阻塞",
+        "related": "相关",
+        "precedes": "先于",
+        "follows": "后于",
+        "duplicateof": "是副本",
+        "duplicates": "有副本",
+        "parenttask": "父任务",
+        "copiedfrom": "复制自",
+        "copiedto": "复制到"
+      },
+      "add": {
+        "blocked": "添加此任务要等待的任务",
+        "blocking": "添加需等待此任务的任务",
+        "related": "添加相关任务",
+        "precedes": "添加排在此任务之后的任务",
+        "follows": "添加排在此任务之前的任务",
+        "duplicateof": "添加此任务副本所复制的原任务",
+        "duplicates": "添加此任务的副本"
+      },
+      "says": {
+        "blocked": "{{title}} 会等待你选择的任务完成。",
+        "blocking": "你选择的任务会等待 {{title}} 完成。",
+        "related": "{{title}} 和你选择的任务相关。",
+        "precedes": "{{title}} 排在你选择的任务之前。",
+        "follows": "{{title}} 排在你选择的任务之后。",
+        "duplicateof": "{{title}} 是你选择的任务的副本。",
+        "duplicates": "你选择的任务是 {{title}} 的副本。"
+      }
+    },
     "table": {
       "task": "任务",
       "project": "项目",
+      "blocked": "被阻塞",
+      "blockedCellOne": "被 {{title}} 阻塞",
+      "blockedCellMore_other": "被 {{title}} 和另外 {{count}} 项任务阻塞",
       "due": "到期",
       "start": "开始日期",
       "reminder": "提醒",
@@ -4631,6 +4693,8 @@
       "title": "标题",
       "done": "完成状态",
       "id": "创建先后",
+      "projectOrder": "项目排列顺序",
+      "projectOrderNote": "先按项目名称排列，再按各项目自身的顺序排列。",
       "reminder": "提醒时间"
     },
     "order": {
@@ -4717,6 +4781,13 @@
       "ruleHelp": "任务还要同时满足这里的条件，写法和 Vikunja 的已保存筛选器一样。",
       "ruleIncludeNulls": "包含该字段为空的任务",
       "includeDone": "包含已完成任务",
+      "blocked": "被阻塞的任务",
+      "blockedShow": "显示",
+      "blockedHide": "隐藏",
+      "blockedOnly": "仅显示被阻塞任务",
+      "blockedNote": "当一项任务等待的另一项任务尚未完成时，该任务就是被阻塞的。",
+      "blockersFirst": "阻塞项优先",
+      "blockersFirstNote": "如果列表中的一项任务阻塞了另一项任务，它会排到被它阻塞的任务的正上方。",
       "excludeSubtasks": "排除子任务",
       "includeTodayAll": "包含所有项目中今天到期的任务",
       "save": "保存",
@@ -5201,6 +5272,7 @@
     "projectSortedBy": "“{{project}}”按{{order}}排序。如需移动其中的任务，请在该项目的“任务排序”中选择“手动”。",
     "otherDueDateHere": "此处的任务若截止日期不同，仍会按日期顺序排列。",
     "listKeepsOrder": "此列表会自行对这些任务排序。只有排序上相同的任务才能互换位置。",
+    "blockersFirstKeepsOrder": "“阻塞项优先”会让这项任务保持在它阻塞的任务的上方。",
     "noListView": "此项目在 Vikunja 中没有列表视图，因此无法保存其任务顺序。",
     "alreadyFirstUndated": "“{{title}}”已经是第一个没有截止日期的任务",
     "alreadyFirst": "“{{title}}”已经排在最前",
@@ -5240,6 +5312,7 @@
       "saveReview": "保存回顾",
       "changeShares": "更改项目共享对象",
       "changeRelations": "更改任务的前置依赖",
+      "changeTaskRelations": "更改任务的关联",
       "undoSubtaskMove": "撤销“将任务移到其他任务下”",
       "moveUnderTask": "将任务移到其他任务下",
       "removeFromParent": "将任务移出父任务",
