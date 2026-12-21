@@ -21,7 +21,7 @@
 | **macOS** 13 or later (Apple Silicon) | [Disk image](https://github.com/rendyhd/Vicu/releases/latest), signed and notarized |
 | **Linux** (x64, arm64) | [AppImage](https://github.com/rendyhd/Vicu/releases/latest) |
 | **iPhone and iPad** (iOS 17 or later) | [App Store](https://apps.apple.com/us/app/vicu-tasks/id6824149978) |
-| **Android** 8 or later | [Google Play beta or APK](https://github.com/rendyhd/Vicu-Mobile#get-vicu) |
+| **Android** 8 or later | [Google Play](https://play.google.com/store/apps/details?id=com.rendyhd.vicu) or [APK](https://github.com/rendyhd/Vicu-Mobile/releases/latest) |
 | **A browser** | [Vicu web](#vicu-in-a-browser), a container you host yourself (x64, arm64) |
 
 You need a Vikunja server, version **2.4.0 or newer**: your own or [Vikunja Cloud](https://vikunja.cloud/). Enter its address, sign in with a password, single sign-on or an API token, and pick your Inbox.
