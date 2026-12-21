@@ -50,7 +50,9 @@ The AppImage needs no extra libraries. It also carries update information, so to
 
 ### Android {android}
 
-Vicu for Android needs Android 8 or newer. Get it from Google Play as a beta, through Obtainium, or as an APK from the [mobile releases page](https://github.com/rendyhd/Vicu-Mobile/releases/latest). The Play build and the APK are the same signed app. The [Android download section](https://github.com/rendyhd/Vicu-Mobile#get-vicu) has the current steps for joining the beta.
+Vicu for Android needs Android 8 or newer. Get it from [Google Play](https://play.google.com/store/apps/details?id=com.rendyhd.vicu).
+
+You can also install it through Obtainium, or as an APK from the [mobile releases page](https://github.com/rendyhd/Vicu-Mobile/releases/latest). The Play build and the APK are the same signed app, so you can switch between them without losing data.
 
 ### iPhone and iPad {ios}
 
