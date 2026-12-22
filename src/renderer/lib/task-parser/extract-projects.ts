@@ -1,9 +1,20 @@
 import type { ParsedToken } from './types'
 
+const FULLWIDTH_PREFIX: Record<string, string> = {
+  '#': '＃',
+  '+': '＋',
+}
+
+function prefixPattern(prefix: string): string {
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const fw = FULLWIDTH_PREFIX[prefix]
+  return fw ? `(?:${escaped}|${fw})` : escaped
+}
+
 /**
  * Extract a project from input text using the given prefix (# for Todoist, + for Vikunja).
  * Only matches when prefix is followed by a letter (not a digit), so #142 is ignored.
- * Supports quoted projects: #"multi word project"
+ * Supports quoted projects: #"multi word project", and full-width prefixes (＃ / ＋).
  */
 export function extractProject(
   input: string,
@@ -11,11 +22,11 @@ export function extractProject(
   consumed: Array<{ start: number; end: number }>,
 ): { project: string | null; tokens: ParsedToken[] } {
   const tokens: ParsedToken[] = []
-  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pat = prefixPattern(prefix)
 
   // Quoted project: #"multi word"
   const quotedRe = new RegExp(
-    `(?:^|(?<=\\s))${escapedPrefix}(["'])(.+?)\\1`,
+    `(?:^|(?<=[\\s\\u4E00-\\u9FFF]))${pat}(["'])(.+?)\\1`,
   )
   const quotedMatch = quotedRe.exec(input)
   if (quotedMatch) {
@@ -39,7 +50,7 @@ export function extractProject(
 
   // Unquoted project: #word (prefix + letter, not digit)
   const unquotedRe = new RegExp(
-    `(?:^|(?<=\\s))${escapedPrefix}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
+    `(?:^|(?<=[\\s\\u4E00-\\u9FFF]))${pat}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
     'gu',
   )
   let match: RegExpExecArray | null

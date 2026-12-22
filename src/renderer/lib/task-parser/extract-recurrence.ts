@@ -1,5 +1,6 @@
 import type { ParsedToken, ParsedRecurrence } from './types'
 import { WEEKDAY_WORDS } from './extract-dates'
+import { ZH_WEEKDAY_MAP } from './zh-dates'
 import { WEEKDAYS_PATTERN, readRepeatPattern, storedPattern, type RepeatPattern } from '../../../shared/repeat-pattern'
 
 type RecurrenceUnit = ParsedRecurrence['unit']
@@ -93,6 +94,77 @@ const PATTERN_PHRASES: Array<{ re: RegExp; read: (m: RegExpExecArray) => unknown
   },
 ]
 
+const ZH_NUM_MAP: Record<string, number> = {
+  一: 1,
+  二: 2,
+  两: 2,
+  兩: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9,
+  十: 10,
+}
+
+const ZH_UNIT_MAP: Record<string, RecurrenceUnit> = {
+  天: 'day',
+  周: 'week',
+  星期: 'week',
+  个星期: 'week',
+  礼拜: 'week',
+  个礼拜: 'week',
+  月: 'month',
+  个月: 'month',
+  年: 'year',
+}
+
+function zhWeekdaysIn(list: string): number[] {
+  const days: number[] = []
+  for (const ch of list) {
+    const iso = ZH_WEEKDAY_MAP[ch]
+    if (iso !== undefined) days.push(iso === 7 ? 0 : iso)
+  }
+  return [...new Set(days)].sort((a, b) => a - b)
+}
+
+function findZhPatternPhrase(input: string, consumed: ReadonlyArray<{ start: number; end: number }>): PatternPhrase | null {
+  if (!/[\u4E00-\u9FFF]/.test(input)) return null
+  const rules: Array<{ re: RegExp; read: (m: RegExpExecArray) => unknown }> = [
+    // 每个工作日 / 每工作日
+    { re: /每个?工作日/g, read: () => WEEKDAYS_PATTERN },
+    // 每周一、三、五 / 每周一和周四
+    {
+      re: /每(?:周|星期|礼拜)([一二三四五六日天](?:[、,，和与及](?:周|星期|礼拜)?[一二三四五六日天])+)/g,
+      read: (m) => {
+        const days = zhWeekdaysIn(m[1])
+        return days.length > 1 ? { kind: 'weekly', every: 1, days } : null
+      },
+    },
+    // 每月最后一天 / 每2个月最后一天 / 每月15号 / 每2个月15日
+    {
+      re: /每(?:(\d{1,2})个|个)?月(?:(最后一天)|(\d{1,2})[日号])/g,
+      read: (m) => ({
+        kind: 'monthly-date',
+        every: m[1] ? Number(m[1]) : 1,
+        date: m[2] ? -1 : Number(m[3]),
+      }),
+    },
+  ]
+  for (const { re, read } of rules) {
+    for (const match of input.matchAll(re)) {
+      const start = match.index!
+      const end = start + match[0].length
+      if (consumed.some((c) => start < c.end && end > c.start)) continue
+      const pattern = readRepeatPattern(read(match as RegExpExecArray))
+      if (pattern) return { pattern, start, end }
+    }
+  }
+  return null
+}
+
 function findPatternPhrase(input: string, consumed: ReadonlyArray<{ start: number; end: number }>): PatternPhrase | null {
   for (const { re, read } of PATTERN_PHRASES) {
     for (const match of input.matchAll(re)) {
@@ -103,7 +175,7 @@ function findPatternPhrase(input: string, consumed: ReadonlyArray<{ start: numbe
       if (pattern) return { pattern, start, end }
     }
   }
-  return null
+  return findZhPatternPhrase(input, consumed)
 }
 
 /**
@@ -201,6 +273,61 @@ export function extractRecurrence(
       raw: match[0],
     })
     return { recurrence, tokens }
+  }
+
+  // Chinese recurrence: 每周X (single weekday anchor), 每N天/周/个月/年, 每天/每周/每两周/每月/每年.
+  // Intentionally excludes 每日 to avoid false positives in compound nouns like 每日坚果.
+  if (/[\u4E00-\u9FFF]/.test(input)) {
+    const zhWeekdayRe = /每((?:周|星期|礼拜)[一二三四五六日天])/g
+    while ((match = zhWeekdayRe.exec(input)) !== null) {
+      const start = match.index
+      const everyEnd = start + 1
+      const weekdayStart = everyEnd
+      const weekdayEnd = start + match[0].length
+      if (consumed.some((c) => start < c.end && weekdayEnd > c.start)) continue
+      const recurrence: ParsedRecurrence = { interval: 1, unit: 'week' }
+      consumed.push({ start, end: everyEnd })
+      tokens.push({
+        type: 'recurrence',
+        start,
+        end: everyEnd,
+        value: recurrence,
+        raw: input.slice(start, everyEnd),
+      })
+      return { recurrence, tokens, weekday: { start: weekdayStart, end: weekdayEnd } }
+    }
+
+    const zhEveryRe = /每(?:隔一(天|周|星期|礼拜|个月|月|年)|(\d+|一|二|两|三|四|五|六|七|八|九|十)(天|周|个?星期|个?礼拜|个月|年)|(天|周|星期|礼拜|个月|月|年))/g
+    while ((match = zhEveryRe.exec(input)) !== null) {
+      const start = match.index
+      const end = start + match[0].length
+      if (consumed.some((c) => start < c.end && end > c.start)) continue
+      let interval: number
+      let unitRaw: string
+      if (match[1]) {
+        interval = 2
+        unitRaw = match[1]
+      } else if (match[2] && match[3]) {
+        interval = /^\d+$/.test(match[2]) ? Number(match[2]) : (ZH_NUM_MAP[match[2]] ?? 0)
+        unitRaw = match[3]
+      } else {
+        interval = 1
+        unitRaw = match[4]
+      }
+      if (interval < 1) continue
+      const unit = ZH_UNIT_MAP[unitRaw]
+      if (!unit) continue
+      const recurrence: ParsedRecurrence = { interval, unit }
+      consumed.push({ start, end })
+      tokens.push({
+        type: 'recurrence',
+        start,
+        end,
+        value: recurrence,
+        raw: match[0],
+      })
+      return { recurrence, tokens }
+    }
   }
 
   return { recurrence: null, tokens }

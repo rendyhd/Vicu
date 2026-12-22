@@ -288,8 +288,10 @@ function patternDate(
   options: NonNullable<Parameters<typeof extractDate>[2]> & { reference: Date },
 ): ReturnType<typeof extractDate> {
   const { reference } = options
-  const day = { start: phrase.end - 'today'.length, end: phrase.end }
-  const text = `${input.slice(0, day.start)}today${input.slice(day.end)}`
+  const isZh = /[\u4E00-\u9FFF]/.test(input.slice(phrase.start, phrase.end))
+  const marker = isZh ? '今天' : 'today'
+  const day = { start: phrase.end - marker.length, end: phrase.end }
+  const text = `${input.slice(0, day.start)}${marker}${input.slice(day.end)}`
   const others = consumed.map((c) => (c.start === phrase.start && c.end === phrase.end ? { start: c.start, end: day.start } : c))
   const read = extractDate(text, others, { ...options, prefer: day })
   const today = toLocalDate(reference)

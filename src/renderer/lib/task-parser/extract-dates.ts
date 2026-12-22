@@ -3,6 +3,7 @@ import { inNextWeek, nextWeekDay, startOfLocalDay, toLocalDate } from '../due-da
 import { getWeekStart, type WeekStart } from '../../../shared/week-start'
 import { eveningTime, getTimesOfDay, isReadableTimeName, type TimeOfDay } from '../../../shared/when-choices'
 import type { ParsedToken } from './types'
+import { extractZhDatePhrases, type ZhDatePhrase } from './zh-dates'
 
 /**
  * Date extraction for the quick-add parser. Implements section 5.1 of
@@ -153,21 +154,57 @@ export function extractDate(
 
   const results = parser.parse(chronoText, reference, chronoOptions)
 
+  const weekStart = options.weekStart ?? getWeekStart()
   // Use the first phrase that isn't a standalone "now": chrono treats "now" as the current
   // time, but a casual "do this now" must not get a due date.
   const phrases = timePhrases(results.filter((r) => r.text.trim().toLowerCase() !== 'now'), names, working)
-  const usable = (p: TimePhrase): boolean => {
+  const remaining = buildWorkingText(input, consumed)
+  const zhPhrases = extractZhDatePhrases(working, remaining, consumed, {
+    reference,
+    weekStart,
+    timesOfDay,
+    prefer: options.prefer,
+  })
+
+  type Candidate =
+    | { kind: 'en'; start: number; end: number; phrase: TimePhrase }
+    | { kind: 'zh'; start: number; end: number; phrase: ZhDatePhrase }
+
+  const enUsable = (p: TimePhrase): boolean => {
     if (!p.result && p.name?.kind === 'bare') return false
     if (!options.skipTimeOnly) return true
     return p.result ? !namesNoDate(p.result.start) || p.name !== undefined : p.name?.kind !== 'at'
   }
-  const prefer = options.prefer
-  const chosen =
-    (prefer && phrases.find((p) => usable(p) && p.start < prefer.end && p.end > prefer.start)) ||
-    phrases.find(usable)
-  if (!chosen) return none
+  const zhUsable = (p: ZhDatePhrase): boolean => !options.skipTimeOnly || p.namesDate
 
-  const weekStart = options.weekStart ?? getWeekStart()
+  const candidates: Candidate[] = [
+    ...phrases.filter(enUsable).map((phrase): Candidate => ({ kind: 'en', start: phrase.start, end: phrase.end, phrase })),
+    ...zhPhrases.filter(zhUsable).map((phrase): Candidate => ({ kind: 'zh', start: phrase.start, end: phrase.end, phrase })),
+  ].sort((a, b) => a.start - b.start || b.end - a.end)
+
+  const prefer = options.prefer
+  const picked =
+    (prefer && candidates.find((c) => c.start < prefer.end && c.end > prefer.start)) ||
+    candidates[0]
+  if (!picked) return none
+
+  if (picked.kind === 'zh') {
+    const { start, end, dueDate, hasTime } = picked.phrase
+    if (consumed.some((c) => start < c.end && end > c.start)) return none
+    for (const piece of withoutHidden({ start, end }, options.hidden ?? [], input)) {
+      consumed.push(piece)
+      tokens.push({
+        type: 'date',
+        start: piece.start,
+        end: piece.end,
+        value: dueDate,
+        raw: input.slice(piece.start, piece.end),
+      })
+    }
+    return { dueDate, hasTime, tokens }
+  }
+
+  const chosen = picked.phrase
   let dueDate: Date
   let hasTime: boolean
   const result = chosen.result
@@ -639,26 +676,30 @@ export function extractBangToday(
   // `parsedDue(date, false)`, so only the local calendar day of `dueDate` matters.
   const today = startOfLocalDay(reference)
 
-  // Standalone `!`
-  if (trimmed === '!') {
+  // Standalone `!` or full-width `！`
+  if (trimmed === '!' || trimmed === '！') {
     return { title: '', dueDate: today }
   }
 
-  // Match trailing `!` at end of string (not `!word` or `!digit`)
-  const trailingRe = /^(.+?)\s*!$/
+  // Match trailing `!` or `！` at end of string (not `!word` or `!digit`)
+  const trailingRe = /^(.+?)\s*[!！]$/
   const trailingMatch = trailingRe.exec(trimmed)
   if (trailingMatch) {
     return { title: trailingMatch[1].trim(), dueDate: today }
   }
 
-  // Match leading `!` at start of string, but NOT if followed by a priority token
-  // Priority tokens: !1-!4, !urgent, !high, !medium, !low
-  const leadingRe = /^!\s*(.+)$/
+  // Match leading `!` or `！` at start of string, but NOT if followed by a priority token
+  // Priority tokens: !1-!4, !urgent, !high, !medium, !low, !紧急, !高, !中, !低
+  const leadingRe = /^[!！]\s*(.+)$/
   const leadingMatch = leadingRe.exec(trimmed)
   if (leadingMatch) {
     // Check that the text after `!` doesn't start with a priority token
     const rest = leadingMatch[1]
-    if (!/^[1-4](?:\s|$)/.test(rest) && !/^(?:urgent|critical|high|medium|med|low)(?:\s|$)/i.test(rest)) {
+    if (
+      !/^[1-4](?:[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$)/.test(rest) &&
+      !/^(?:urgent|critical|high|medium|med|low)(?:\s|$)/i.test(rest) &&
+      !/^(?:紧急|高|中|低)(?:[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$)/.test(rest)
+    ) {
       return { title: rest.trim(), dueDate: today }
     }
   }

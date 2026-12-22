@@ -20,6 +20,10 @@ const WORD_PRIORITIES: Record<string, number> = {
   medium: 2,
   med: 2,
   low: 1,
+  紧急: 4,
+  高: 3,
+  中: 2,
+  低: 1,
 }
 
 // Todoist inverts: p1 = highest urgency → Vikunja 4
@@ -32,14 +36,14 @@ export function extractPriority(
 ): { priority: number | null; tokens: ParsedToken[] } {
   const tokens: ParsedToken[] = []
 
-  // Word-based priority: !urgent, !critical, !high, !medium, !med, !low (both modes)
-  const wordRe = /(?:^|(?<=\s))!(urgent|critical|high|medium|med|low)(?=\s|$)/gi
+  // Word-based priority: !urgent/!high/!med/!low and Chinese !紧急/!高/!中/!低 (both modes, half or full-width !)
+  const wordRe = /(?:^|(?<=[\s\u4E00-\u9FFF]))[!！](?:(urgent|critical|high|medium|med|low)(?=\s|$)|(紧急|高|中|低)(?=[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$))/gi
   let match: RegExpExecArray | null
   while ((match = wordRe.exec(input)) !== null) {
     const start = match.index
     const end = start + match[0].length
     if (consumed.some((c) => start < c.end && end > c.start)) continue
-    const word = match[1].toLowerCase()
+    const word = (match[1] ?? match[2]).toLowerCase()
     const priority = WORD_PRIORITIES[word]
     consumed.push({ start, end })
     tokens.push({
@@ -72,8 +76,8 @@ export function extractPriority(
       return { priority, tokens }
     }
   } else {
-    // Vikunja: !1-!4 with word boundary
-    const re = /(?:^|(?<=\s))!([1-4])(?=\s|$)/g
+    // Vikunja: !1-!4 (half or full-width !) with boundary
+    const re = /(?:^|(?<=[\s\u4E00-\u9FFF]))[!！]([1-4])(?=[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$)/g
     while ((match = re.exec(input)) !== null) {
       const start = match.index
       const end = start + match[0].length
