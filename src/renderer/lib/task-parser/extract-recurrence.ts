@@ -1,6 +1,6 @@
 import type { ParsedToken, ParsedRecurrence } from './types'
 import { WEEKDAY_WORDS } from './extract-dates'
-import { ZH_WEEKDAY_MAP } from './zh-dates'
+import { ZH_WEEKDAY_MAP, parseZhNumber } from './zh-dates'
 import { WEEKDAYS_PATTERN, readRepeatPattern, storedPattern, type RepeatPattern } from '../../../shared/repeat-pattern'
 
 type RecurrenceUnit = ParsedRecurrence['unit']
@@ -93,21 +93,6 @@ const PATTERN_PHRASES: Array<{ re: RegExp; read: (m: RegExpExecArray) => unknown
     read: (m) => ({ kind: 'monthly-date', every: 1, date: m[1] ? -1 : Number(m[2]) }),
   },
 ]
-
-const ZH_NUM_MAP: Record<string, number> = {
-  一: 1,
-  二: 2,
-  两: 2,
-  兩: 2,
-  三: 3,
-  四: 4,
-  五: 5,
-  六: 6,
-  七: 7,
-  八: 8,
-  九: 9,
-  十: 10,
-}
 
 const ZH_UNIT_MAP: Record<string, RecurrenceUnit> = {
   天: 'day',
@@ -308,7 +293,7 @@ export function extractRecurrence(
         interval = 2
         unitRaw = match[1]
       } else if (match[2] && match[3]) {
-        interval = /^\d+$/.test(match[2]) ? Number(match[2]) : (ZH_NUM_MAP[match[2]] ?? 0)
+        interval = parseZhNumber(match[2]) ?? 0
         unitRaw = match[3]
       } else {
         interval = 1

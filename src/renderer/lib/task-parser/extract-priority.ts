@@ -37,7 +37,7 @@ export function extractPriority(
   const tokens: ParsedToken[] = []
 
   // Word-based priority: !urgent/!high/!med/!low and Chinese !紧急/!高/!中/!低 (both modes, half or full-width !)
-  const wordRe = /(?:^|(?<=[\s\u4E00-\u9FFF]))[!！](?:(urgent|critical|high|medium|med|low)(?=\s|$)|(紧急|高|中|低)(?=[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$))/gi
+  const wordRe = /(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))[!！](?:(urgent|critical|high|medium|med|low)(?=\s|$)|(紧急|高|中|低)(?=[\s.,!?;:()，。！？；：、（）#@＃＠*+＊＋]|$))/gi
   let match: RegExpExecArray | null
   while ((match = wordRe.exec(input)) !== null) {
     const start = match.index
@@ -77,7 +77,7 @@ export function extractPriority(
     }
   } else {
     // Vikunja: !1-!4 (half or full-width !) with boundary
-    const re = /(?:^|(?<=[\s\u4E00-\u9FFF]))[!！]([1-4])(?=[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$)/g
+    const re = /(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))[!！]([1-4])(?=[\s.,!?;:()，。！？；：、（）#@＃＠*+＊＋]|$)/g
     while ((match = re.exec(input)) !== null) {
       const start = match.index
       const end = start + match[0].length

@@ -26,7 +26,7 @@ export function extractProject(
 
   // Quoted project: #"multi word"
   const quotedRe = new RegExp(
-    `(?:^|(?<=[\\s\\u4E00-\\u9FFF]))${pat}(["'])(.+?)\\1`,
+    `(?:^|(?<=[\\s\\u4E00-\\u9FFF，。！？；：、（）【】「」]))${pat}(["'])(.+?)\\1`,
   )
   const quotedMatch = quotedRe.exec(input)
   if (quotedMatch) {
@@ -50,7 +50,7 @@ export function extractProject(
 
   // Unquoted project: #word (prefix + letter, not digit)
   const unquotedRe = new RegExp(
-    `(?:^|(?<=[\\s\\u4E00-\\u9FFF]))${pat}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
+    `(?:^|(?<=[\\s\\u4E00-\\u9FFF，。！？；：、（）【】「」]))${pat}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
     'gu',
   )
   let match: RegExpExecArray | null

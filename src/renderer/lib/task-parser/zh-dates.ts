@@ -4,7 +4,7 @@ import { eveningTime, type TimeOfDay } from '../../../shared/when-choices'
 
 /**
  * Conservative Chinese (Simplified) date and time extraction for the quick-add parser.
- * Shared semantics with Vicu-Mobile (`ExtractDates.kt`); pinned by `test-fixtures/nlp-corpus-v1.json`.
+ * Shared semantics with Vicu-Mobile (`ZhDates.kt`); pinned by `test-fixtures/nlp-corpus-v1.json`.
  */
 
 export interface ZhDatePhrase {
@@ -68,8 +68,19 @@ export const ZH_WEEKDAY_MAP: Record<string, number> = {
   天: 7,
 }
 
-const ZH_PAST_RE =
-  /(?:昨天晚上|昨晚|昨天|前天|去年|上个?月|上(?:周|个?星期|个?礼拜)[一二三四五六日天末]?|\d+个?(?:分钟|小时|天|周|星期|个月|月|年)[之以]?前)/g
+const ZH_PERIOD_PREFIX = '(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上)'
+const ZH_HOUR_NUM = '(?:\\d{1,2}|十二|十一|十|[一二两三四五六七八九])'
+const ZH_CLOCK_BODY = `(${ZH_HOUR_NUM})点(?:(半)|(\\d{1,2})分?|(一刻)|(三刻))?`
+const ZH_OPT_FOLLOWING_TIME = `(?:\\s*(?:(?:${ZH_PERIOD_PREFIX}\\s*)?(?:${ZH_HOUR_NUM}点(?:半|\\d{1,2}分?|一刻|三刻)?|\\d{1,2}:\\d{2})|${ZH_PERIOD_PREFIX}))?`
+
+// Past phrases, including any time/period directly attached to them (e.g. "昨天下午3点", "上周五早上9点").
+const ZH_PAST_RE = new RegExp(
+  `(?:(?:昨天晚上|昨晚|昨天|前天|去年|上个?月|上(?:周|个?星期|个?礼拜)[一二三四五六日天末]?)${ZH_OPT_FOLLOWING_TIME}|\\d+个?(?:分钟|小时|天|周|星期|个月|月|年)[之以]?前)`,
+  'g',
+)
+
+// Enclosed spans whose inner dates/times must stay in the title (e.g. "找小王（明天下午3点）").
+const ENCLOSED_SPAN_RE = /\([^()]*\)|（[^（）]*）|“[^“”]*”|"[^"]*"/g
 
 const ZH_REL_TIME_RE = /(\d+|半|一|二|两|三|四|五|六|七|八|九|十)个?(分钟|小时)[之以]?后/g
 const ZH_REL_DATE_RE = /(\d+|一|二|两|三|四|五|六|七|八|九|十)个?(天|周|星期|个月|年)[之以]?后/g
@@ -79,39 +90,37 @@ const ZH_NEXT_PERIOD_RE = /下(?:个?月|月|(?:周|个?星期|个?礼拜)(?![�
 const ZH_YMD_RE = /(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]/g
 const ZH_WEEKDAY_RE = /(本|这|这个|下|下个)?(?:周|星期|礼拜)([一二三四五六日天])/g
 
-const ZH_PERIOD_PREFIX = '(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上)'
-const ZH_HOUR_NUM = '(?:\\d{1,2}|十二|十一|十|[一二两三四五六七八九])'
-const ZH_CLOCK_POINT_RE = new RegExp(
-  `(?:${ZH_PERIOD_PREFIX}\\s*)?(${ZH_HOUR_NUM})点(?:(半)|(\\d{1,2})分?|(一刻)|(三刻))?`,
-  'g',
-)
+const ZH_CLOCK_POINT_RE = new RegExp(`(?:${ZH_PERIOD_PREFIX}\\s*)?${ZH_CLOCK_BODY}`, 'g')
+const ZH_CLOCK_AFTER_PREFIX_RE = new RegExp(`^\\s*${ZH_CLOCK_BODY}`)
+const ZH_EVENING_CLOCK_LOOKAHEAD_RE = /^\s*(?:\d{1,2}|十二|十一|十|[一二两三四五六七八九])(?:点|:\d{2})/
 const ZH_PERIOD_COLON_RE = new RegExp(`${ZH_PERIOD_PREFIX}\\s*(\\d{1,2}):(\\d{2})`, 'g')
 const ZH_COLON_AFTER_DATE_RE = /(?<!\d)(\d{1,2}):(\d{2})(?!\d)/g
 const ZH_BARE_PERIOD_RE = /(早上|早晨|上午|中午|下午|傍晚|晚上)/g
 
-const ZH_TIME_AFTER_RE = new RegExp(
-  `^[\\s,]*(?:${ZH_PERIOD_PREFIX}|${ZH_HOUR_NUM}点|\\d{1,2}:\\d{2})`,
-)
-const ZH_NOTHING_BEFORE_RE = /^[\s.,!?;:()，。！？；：（）]*$/
-const ZH_NOTHING_AFTER_RE = /^[\s.,!?;:()，。！？；：（）]*$/
+const ZH_TIME_AFTER_RE = new RegExp(`^[\\s,]*(?:${ZH_PERIOD_PREFIX}|${ZH_HOUR_NUM}点|\\d{1,2}:\\d{2})`)
+const ZH_EDGE_GAP_RE = /^[\s.,!?;:()，。！？；：（）]*$/
+const ZH_MERGE_GAP_RE = /^[\s,，]*$/
 
-function parseZhNumber(raw: string): number | null {
+export function parseZhNumber(raw: string): number | null {
   if (/^\d+$/.test(raw)) return Number(raw)
   return ZH_DIGIT_MAP[raw] ?? null
-}
-
-function isWrappedInParens(text: string, start: number, end: number): boolean {
-  const before = start > 0 ? text[start - 1] : ''
-  const after = end < text.length ? text[end] : ''
-  return (before === '(' && after === ')') || (before === '（' && after === '）') || (before === '“' && after === '”') || (before === '"' && after === '"')
 }
 
 function overlapsConsumed(start: number, end: number, consumed: ReadonlyArray<{ start: number; end: number }>): boolean {
   return consumed.some((c) => start < c.end && end > c.start)
 }
 
-function maskZhPast(text: string): string {
-  return text.replace(ZH_PAST_RE, (m) => ' '.repeat(m.length))
+function maskIgnoredSpans(text: string): string {
+  const withoutPast = text.replace(ZH_PAST_RE, (m) => ' '.repeat(m.length))
+  return withoutPast.replace(ENCLOSED_SPAN_RE, (m) => ' '.repeat(m.length))
+}
+
+function parseMinutePart(half: string | undefined, mins: string | undefined, q1: string | undefined, q3: string | undefined): number {
+  if (half) return 30
+  if (mins) return Number(mins)
+  if (q1) return 15
+  if (q3) return 45
+  return 0
 }
 
 function parseClockTime(period: string | undefined, hourRaw: string, minute: number): { hour: number; minute: number } | null {
@@ -132,8 +141,8 @@ function parseClockTime(period: string | undefined, hourRaw: string, minute: num
       // 早上 / 早晨 / 上午
       if (hour < 0 || hour > 12) return null
     }
-  } else {
-    if (hour < 0 || hour > 23) return null
+  } else if (hour < 0 || hour > 23) {
+    return null
   }
   return { hour, minute }
 }
@@ -179,25 +188,10 @@ function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }
 
-export function extractZhDatePhrases(
-  working: string,
-  remaining: string,
-  consumed: ReadonlyArray<{ start: number; end: number }>,
-  options: ZhDateOptions,
-): ZhDatePhrase[] {
-  // Fast path: skip if there are no CJK characters in the input.
-  if (!/[\u4E00-\u9FFF]/.test(working)) return []
-
-  const { reference, weekStart, timesOfDay, prefer } = options
-  const today = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate(), 0, 0, 0, 0)
-  const masked = maskZhPast(working)
-  const atoms: ZhAtom[] = []
-
-  // 1. Relative times: 30分钟后, 2小时后, 半小时后
+function collectRelativeAtoms(masked: string, reference: Date, today: Date, atoms: ZhAtom[]): void {
   for (const m of masked.matchAll(ZH_REL_TIME_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
     const unit = m[2]
     let minutes: number
     if (m[1] === '半') {
@@ -208,31 +202,33 @@ export function extractZhDatePhrases(
       if (!n || n <= 0 || n > 100_000) continue
       minutes = unit === '小时' ? n * 60 : n
     }
-    const moment = new Date(reference.getTime() + minutes * 60_000)
-    atoms.push({ kind: 'relative', start, end, moment })
+    atoms.push({ kind: 'relative', start, end, moment: new Date(reference.getTime() + minutes * 60_000) })
   }
 
-  // 2. Relative dates: 3天后, 2周后, 2个月后, 1年后
   for (const m of masked.matchAll(ZH_REL_DATE_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
     const n = parseZhNumber(m[1])
     if (!n || n <= 0 || n > 100_000) continue
     const unit = m[2]
-    let date: Date
-    if (unit === '天') date = addDays(today, n)
-    else if (unit === '周' || unit === '星期') date = addDays(today, n * 7)
-    else if (unit === '个月') date = addMonths(today, n)
-    else date = addMonths(today, n * 12)
+    const date =
+      unit === '天'
+        ? addDays(today, n)
+        : unit === '周' || unit === '星期'
+          ? addDays(today, n * 7)
+          : unit === '个月'
+            ? addMonths(today, n)
+            : addMonths(today, n * 12)
     atoms.push({ kind: 'date', start, end, date })
   }
+}
 
-  // 3. Explicit calendar dates: (2027年)?10月20日/号
+function collectCalendarAndDayAtoms(masked: string, today: Date, options: ZhDateOptions, atoms: ZhAtom[]): void {
+  const { reference, weekStart, timesOfDay } = options
+
   for (const m of masked.matchAll(ZH_YMD_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
     const year = m[1] ? Number(m[1]) : null
     const month = Number(m[2])
     const day = Number(m[3])
@@ -243,20 +239,16 @@ export function extractZhDatePhrases(
       date = localDate(today.getFullYear(), month, day)
       if (date && date < today) date = localDate(today.getFullYear() + 1, month, day)
     }
-    if (!date) continue
-    atoms.push({ kind: 'date', start, end, date })
+    if (date) atoms.push({ kind: 'date', start, end, date })
   }
 
-  // 4. Relative days: 今天, 明天, 后天, 大后天 (and 今天晚上)
   for (const m of masked.matchAll(ZH_DAY_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
     const word = m[1]
     const offset = word === '今天' ? 0 : word === '明天' ? 1 : word === '后天' ? 2 : 3
     const hasEvening = m[0].endsWith('晚上')
-    // If "今天晚上8点" follows with an explicit clock time, let 晚上 belong to the clock time instead
-    if (hasEvening && /^\s*(?:\d{1,2}|十二|十一|十|[一二两三四五六七八九])(?:点|:\d{2})/.test(masked.slice(end))) {
+    if (hasEvening && ZH_EVENING_CLOCK_LOOKAHEAD_RE.test(masked.slice(end))) {
       atoms.push({ kind: 'date', start, end: start + word.length, date: addDays(today, offset) })
       continue
     }
@@ -264,15 +256,12 @@ export function extractZhDatePhrases(
     atoms.push({ kind: 'date', start, end, date: addDays(today, offset), fixedTime })
   }
 
-  // 5. 今晚 (tonight) — if followed immediately by a clock hour ("今晚8点"), treat 今晚 as today + evening clock
   for (const m of masked.matchAll(ZH_TONIGHT_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
-    const after = masked.slice(end)
-    const clockAfter = new RegExp(`^\\s*(${ZH_HOUR_NUM})点(?:(半)|(\\d{1,2})分?|(一刻)|(三刻))?`).exec(after)
+    const clockAfter = ZH_CLOCK_AFTER_PREFIX_RE.exec(masked.slice(end))
     if (clockAfter) {
-      const minute = clockAfter[2] ? 30 : clockAfter[3] ? Number(clockAfter[3]) : clockAfter[4] ? 15 : clockAfter[5] ? 45 : 0
+      const minute = parseMinutePart(clockAfter[2], clockAfter[3], clockAfter[4], clockAfter[5])
       const parsed = parseClockTime('晚上', clockAfter[1], minute)
       if (parsed) {
         atoms.push({ kind: 'date', start, end: end + clockAfter[0].length, date: today, fixedTime: parsed })
@@ -280,18 +269,13 @@ export function extractZhDatePhrases(
       }
     }
     const fixedTime = periodDefaultTime('晚上', timesOfDay)
-    if (fixedTime) {
-      atoms.push({ kind: 'date', start, end, date: today, fixedTime })
-    }
+    if (fixedTime) atoms.push({ kind: 'date', start, end, date: today, fixedTime })
   }
 
-  // 6. Relative periods: 下周, 下个月, 下月
   for (const m of masked.matchAll(ZH_NEXT_PERIOD_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
-    const isMonth = m[0].includes('月')
-    const date = isMonth
+    const date = m[0].includes('月')
       ? addMonths(today, 1)
       : (() => {
           const [y, mo, d] = nextWeekDay(toLocalDate(reference), weekStart).split('-').map(Number)
@@ -299,24 +283,24 @@ export function extractZhDatePhrases(
         })()
     atoms.push({ kind: 'date', start, end, date })
   }
+}
 
-  // 7. Weekdays: 本周X / 这周X / 下周X / bare 周X (conservative!)
+function collectWeekdayAtoms(masked: string, remaining: string, today: Date, options: ZhDateOptions, atoms: ZhAtom[]): void {
+  const { reference, weekStart, prefer } = options
+
   for (const m of masked.matchAll(ZH_WEEKDAY_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
     const prefix = m[1] ?? ''
     const targetIso = ZH_WEEKDAY_MAP[m[2]]
     if (!targetIso) continue
 
-    const isBare = prefix === ''
-    if (isBare) {
-      // Never match bare weekday followed by 的 ("整理周一的会议纪要")
+    if (prefix === '') {
       if (masked[end] === '的') continue
       const ofEvery = prefer !== undefined && start < prefer.end && end > prefer.start
       const hasTimeAfter = ZH_TIME_AFTER_RE.test(masked.slice(end))
-      const atStart = ZH_NOTHING_BEFORE_RE.test(remaining.slice(0, start))
-      const atEnd = ZH_NOTHING_AFTER_RE.test(remaining.slice(end))
+      const atStart = ZH_EDGE_GAP_RE.test(remaining.slice(0, start))
+      const atEnd = ZH_EDGE_GAP_RE.test(remaining.slice(end))
       if (!ofEvery && !hasTimeAfter && !atStart && !atEnd) continue
     }
 
@@ -328,67 +312,48 @@ export function extractZhDatePhrases(
         })()
       : addDays(today, (targetIso - isoWeekday(today) + 7) % 7)
 
-    atoms.push({
-      kind: 'date',
-      start,
-      end,
-      date,
-      movesWhenTimePassed: !isNext,
-      weekday: true,
-    })
+    atoms.push({ kind: 'date', start, end, date, movesWhenTimePassed: !isNext, weekday: true })
   }
+}
 
-  // 8. Chinese clock times: 下午3点, 下午3点半, 早上9点15分, 14点30分, 下午三点半
+function collectTimeAtoms(masked: string, timesOfDay: readonly TimeOfDay[], atoms: ZhAtom[]): void {
   for (const m of masked.matchAll(ZH_CLOCK_POINT_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
     const period = m[1]
     const hourRaw = m[2]
-    const minute = m[3] ? 30 : m[4] ? Number(m[4]) : m[5] ? 15 : m[6] ? 45 : 0
-    // Conservative: bare Chinese numeral + 点 without period ("一点", "两点") can be casual words ("买一点水果").
-    // Require either a period prefix (下午三点), an Arabic digit (3点), or explicit minutes/半/刻 (三点半).
+    const minute = parseMinutePart(m[3], m[4], m[5], m[6])
     const isArabic = /^\d+$/.test(hourRaw)
     const hasMinutePart = Boolean(m[3] || m[4] || m[5] || m[6])
     if (!period && !isArabic && !hasMinutePart) continue
-    // Also guard against "一点" in "买一点" when preceded by CJK and no period/minutes? Arabic "3点" is safe;
-    // for bare Arabic without period/minutes like "3点", avoid if preceded by a digit (e.g. "23点" already matched as 23).
     const parsed = parseClockTime(period, hourRaw, minute)
-    if (!parsed) continue
-    atoms.push({ kind: 'time', start, end, hour: parsed.hour, minute: parsed.minute })
+    if (parsed) atoms.push({ kind: 'time', start, end, hour: parsed.hour, minute: parsed.minute })
   }
 
-  // 9. Chinese period + HH:MM: 下午3:30, 早上9:15
   for (const m of masked.matchAll(ZH_PERIOD_COLON_RE)) {
     const start = m.index!
     const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
     const parsed = parseClockTime(m[1], m[2], Number(m[3]))
-    if (!parsed) continue
-    atoms.push({ kind: 'time', start, end, hour: parsed.hour, minute: parsed.minute })
+    if (parsed) atoms.push({ kind: 'time', start, end, hour: parsed.hour, minute: parsed.minute })
   }
 
-  // 10. Bare HH:MM (only when it can merge with a Chinese date, e.g. 明天14:00)
   for (const m of masked.matchAll(ZH_COLON_AFTER_DATE_RE)) {
-    const start = m.index!
-    const end = start + m[0].length
     const hour = Number(m[1])
     const minute = Number(m[2])
-    if (hour > 23 || minute > 59) continue
-    atoms.push({ kind: 'time', start, end, hour, minute, needsDate: true })
+    if (hour <= 23 && minute <= 59) {
+      atoms.push({ kind: 'time', start: m.index!, end: m.index! + m[0].length, hour, minute, needsDate: true })
+    }
   }
 
-  // 11. Bare Chinese period word (上午/中午/下午/晚上) — ONLY usable directly after a date ("明天上午")
   for (const m of masked.matchAll(ZH_BARE_PERIOD_RE)) {
-    const start = m.index!
-    const end = start + m[0].length
-    if (isWrappedInParens(masked, start, end)) continue
     const parsed = periodDefaultTime(m[1], timesOfDay)
-    if (!parsed) continue
-    atoms.push({ kind: 'time', start, end, hour: parsed.hour, minute: parsed.minute, needsDate: true })
+    if (parsed) {
+      atoms.push({ kind: 'time', start: m.index!, end: m.index! + m[0].length, hour: parsed.hour, minute: parsed.minute, needsDate: true })
+    }
   }
+}
 
-  // Deduplicate overlapping atoms: earlier start wins, then longer span wins
+function selectNonOverlapping(atoms: ZhAtom[], consumed: ReadonlyArray<{ start: number; end: number }>): ZhAtom[] {
   const sorted = atoms
     .filter((a) => !overlapsConsumed(a.start, a.end, consumed))
     .sort((a, b) => a.start - b.start || b.end - a.end)
@@ -400,8 +365,16 @@ export function extractZhDatePhrases(
       lastEnd = atom.end
     }
   }
+  return selected
+}
 
-  // Merge adjacent date + time (or time + date) with 0+ spaces/commas between them
+function mergeZhAtoms(
+  selected: ZhAtom[],
+  working: string,
+  consumed: ReadonlyArray<{ start: number; end: number }>,
+  reference: Date,
+  today: Date,
+): ZhDatePhrase[] {
   const phrases: ZhDatePhrase[] = []
   for (let i = 0; i < selected.length; i++) {
     const first = selected[i]
@@ -412,7 +385,7 @@ export function extractZhDatePhrases(
       !first.fixedTime &&
       second.kind === 'time' &&
       !overlapsConsumed(first.end, second.start, consumed) &&
-      /^[\s,，]*$/.test(working.slice(first.end, second.start))
+      ZH_MERGE_GAP_RE.test(working.slice(first.end, second.start))
     ) {
       let d = new Date(first.date!.getFullYear(), first.date!.getMonth(), first.date!.getDate(), second.hour!, second.minute!, 0, 0)
       if (first.movesWhenTimePassed && sameDay(d, reference) && d < reference) {
@@ -446,6 +419,26 @@ export function extractZhDatePhrases(
       phrases.push({ start: first.start, end: first.end, dueDate: d, hasTime: true, namesDate: false })
     }
   }
-
   return phrases
+}
+
+export function extractZhDatePhrases(
+  working: string,
+  remaining: string,
+  consumed: ReadonlyArray<{ start: number; end: number }>,
+  options: ZhDateOptions,
+): ZhDatePhrase[] {
+  if (!/[\u4E00-\u9FFF]/.test(working)) return []
+
+  const { reference, timesOfDay } = options
+  const today = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate(), 0, 0, 0, 0)
+  const masked = maskIgnoredSpans(working)
+  const atoms: ZhAtom[] = []
+
+  collectRelativeAtoms(masked, reference, today, atoms)
+  collectCalendarAndDayAtoms(masked, today, options, atoms)
+  collectWeekdayAtoms(masked, remaining, today, options, atoms)
+  collectTimeAtoms(masked, timesOfDay, atoms)
+
+  return mergeZhAtoms(selectNonOverlapping(atoms, consumed), working, consumed, reference, today)
 }

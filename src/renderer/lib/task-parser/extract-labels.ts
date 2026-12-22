@@ -27,7 +27,7 @@ export function extractLabels(
 
   // Quoted labels: @"multi word label" or @'multi word label'
   const quotedRe = new RegExp(
-    `(?:^|(?<=[\\s\\u4E00-\\u9FFF]))${pat}(["'])(.+?)\\1`,
+    `(?:^|(?<=[\\s\\u4E00-\\u9FFF，。！？；：、（）【】「」]))${pat}(["'])(.+?)\\1`,
     'g',
   )
   let match: RegExpExecArray | null
@@ -48,9 +48,9 @@ export function extractLabels(
     }
   }
 
-  // Unquoted labels: @word (must start after whitespace, CJK, or beginning of string)
+  // Unquoted labels: @word (must start after whitespace, CJK, Chinese punctuation, or start of string)
   const unquotedRe = new RegExp(
-    `(?:^|(?<=[\\s\\u4E00-\\u9FFF]))${pat}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
+    `(?:^|(?<=[\\s\\u4E00-\\u9FFF，。！？；：、（）【】「」]))${pat}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
     'gu',
   )
   while ((match = unquotedRe.exec(input)) !== null) {
