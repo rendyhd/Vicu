@@ -1,8 +1,19 @@
 import type { ParsedToken } from './types'
 
+const FULLWIDTH_PREFIX: Record<string, string> = {
+  '@': '＠',
+  '*': '＊',
+}
+
+function prefixPattern(prefix: string): string {
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const fw = FULLWIDTH_PREFIX[prefix]
+  return fw ? `(?:${escaped}|${fw})` : escaped
+}
+
 /**
  * Extract labels from input text using the given prefix (@ for Todoist, * for Vikunja).
- * Supports quoted labels: @"multi word label" and unquoted: @shopping
+ * Supports quoted labels: @"multi word label", unquoted: @shopping, and full-width prefixes (＠ / ＊).
  */
 export function extractLabels(
   input: string,
@@ -12,11 +23,11 @@ export function extractLabels(
   const labels: string[] = []
   const tokens: ParsedToken[] = []
 
-  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pat = prefixPattern(prefix)
 
   // Quoted labels: @"multi word label" or @'multi word label'
   const quotedRe = new RegExp(
-    `(?:^|(?<=\\s))${escapedPrefix}(["'])(.+?)\\1`,
+    `(?:^|(?<=[\\s\\u4E00-\\u9FFF，。！？；：、（）【】「」]))${pat}(["'])(.+?)\\1`,
     'g',
   )
   let match: RegExpExecArray | null
@@ -37,9 +48,9 @@ export function extractLabels(
     }
   }
 
-  // Unquoted labels: @word (must start after whitespace or beginning of string)
+  // Unquoted labels: @word (must start after whitespace, CJK, Chinese punctuation, or start of string)
   const unquotedRe = new RegExp(
-    `(?:^|(?<=\\s))${escapedPrefix}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
+    `(?:^|(?<=[\\s\\u4E00-\\u9FFF，。！？；：、（）【】「」]))${pat}(\\p{L}[\\p{L}\\p{M}\\p{N}_-]*)`,
     'gu',
   )
   while ((match = unquotedRe.exec(input)) !== null) {

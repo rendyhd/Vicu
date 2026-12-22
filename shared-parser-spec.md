@@ -2,7 +2,7 @@
 
 This document defines the exact parser behavior that BOTH Vicu (desktop) and Vicu Android must implement identically. Both apps must produce the same `ParseResult` for the same input string and the same `ParserConfig`.
 
-The date and recurrence rules are the contract in `docs/cross-app-semantics-v1.md` section 5, and the test is the shared corpus `test-fixtures/nlp-corpus-v1.json` (319 cases, reference time Tue 2026-10-06 10:00 local; both apps run the same file). If this document and the corpus disagree, the corpus wins. The desktop implementation is `src/renderer/lib/task-parser/`: there is one parser (the main window, the task title editor and Quick Entry all call it), and the date work is done by chrono-node plus the rules below.
+The date and recurrence rules are the contract in `docs/cross-app-semantics-v1.md` section 5 (including Simplified Chinese quick-add rules in section 5.7), and the test is the shared corpus `test-fixtures/nlp-corpus-v1.json` (388 cases, reference time Tue 2026-10-06 10:00 local; both apps run the same file). If this document and the corpus disagree, the corpus wins. The desktop implementation is `src/renderer/lib/task-parser/`: there is one parser (the main window, the task title editor and Quick Entry all call it), and the date work is done by chrono-node plus the rules below.
 
 ---
 
@@ -249,6 +249,7 @@ Contract: `docs/cross-app-semantics-v1.md` section 5.1; corpus: `test-fixtures/n
 - With time: `tomorrow at 3pm`, `next friday 14:00`, `jan 15 9:30am`, `wed 3pm`
 - Relative times: `in 2 hours`, `in 30 minutes` (the exact time)
 - Special shortcut: the `!` today shortcut (below)
+- Simplified Chinese dates, times, recurrences, durations, full-width triggers and Chinese priority words: see `docs/cross-app-semantics-v1.md` section 5.7.
 
 ### Weekdays
 

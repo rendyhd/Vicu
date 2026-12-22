@@ -844,6 +844,45 @@ more than one word matches those words with single spaces between them).
   they are no longer names, are words of the title.
 - Cases in `nlp-corpus-v1.json` are parsed with the default times of day unless they give `times`.
 
+### 5.7 Chinese quick-add rules
+
+Both apps also support a conservative set of Simplified Chinese quick-add expressions (pinned by
+`nlp-corpus-v1.json`), designed to avoid false positives in unspaced Chinese text:
+
+- **Full-width triggers and priority:** full-width `＃` / `＠` (Todoist) and `＋` / `＊` (Vikunja)
+  work alongside ASCII triggers, including directly after CJK characters or Chinese punctuation
+  (`买菜，＠生活`, `买菜，＃生活`, `开会，！高`) without spaces. Half-width or full-width `!` / `！`
+  supports `!紧急` (4), `!高` (3), `!中` (2), `!低` (1) (and `！1`–`！4` in Vikunja mode),
+  requiring a non-word boundary after the priority word so compound words such as `！高级` stay
+  untouched. Standalone, leading or trailing `！` acts as the today shortcut like `!`.
+- **Dates and times:**
+  - Relative days: `今天`, `明天`, `后天`, `大后天`, and `今晚` / `今天晚上` (today at the evening
+    time, or today at the clock time when immediately followed by one, e.g. `今晚8点`).
+  - Explicit calendar dates: `[YYYY年]M月D日|号` (forward-dated when the year is omitted).
+  - Relative periods: `下周` / `下个星期` / `下个礼拜` (next week start per section 2.1, respecting
+    `weekStart`) and `下个月` / `下月`.
+  - Relative offsets: `N分钟后`, `N小时后`, `半小时后` (exact time), and `N天后`, `N周后`, `N个月后`,
+    `N年后` (date-only). Bare amounts without `后` (`30分钟快手菜`) are not dates.
+  - Weekdays: `下周X` resolves to that weekday in the following week (respecting `weekStart`), while
+    `本周X` / `这周X` resolves to the next matching weekday on or after today (today included, moving
+    to next week if paired with a time that has already passed today). Bare `周X` / `星期X` / `礼拜X`
+    is conservative: it never matches when followed by `的` (`整理周一的会议纪要`), and otherwise
+    only counts as the weekday of `每周X`, before a time/period (`周五下午3点`), or at the start or
+    end of the remaining text (`周五交周报`, `交周报周五`).
+  - Clock times and periods: `[凌晨|早上|早晨|上午|中午|下午|傍晚|晚上]H点[半|MM分|一刻|三刻]`
+    (Arabic digits or Chinese numerals when paired with a period or minutes), period + `HH:MM`
+    (`下午3:30`), and period words directly after a date (`明天上午`, `明天中午`, `今天下午`) mapped
+    to the account's times of day. Bare period words (`买下午茶`) stay in the title.
+  - Past phrases (including any time or period directly attached to them, e.g. `昨天`, `昨天下午3点`,
+    `前天`, `昨晚`, `上周X`, `上个月`, `去年`, `N天前`) and parenthesized or quoted spans
+    (`找小王（明天）`, `找小王（明天下午3点）`) are not due dates.
+- **Recurrence:** `每天`, `每周`, `每两周` / `每隔一周`, `每月` / `每个月`, `每年`, `每N天|周|个月|年`,
+  `每周X` (weekday anchor, same as `every <weekday>`), and set-day phrases `每个工作日`,
+  `每周一、三、五`, `每月15号`, `每月最后一天`. `每日` is intentionally excluded to avoid compound
+  nouns such as `购买每日坚果`.
+- **Length (time blocks):** `持续|时长|共|为期` followed by hours/minutes (`持续30分钟`, `持续1小时30分`,
+  `持续半小时`) follows the same time-block rules as `for 30m` (section 5.4).
+
 ---
 
 ## 6. Routine history
